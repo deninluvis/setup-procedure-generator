@@ -83,6 +83,7 @@ document.addEventListener("click", async (e) => {
     APMSG = null; // approval messages and the request form close on other actions
     REQ = false;
   }
+  if (a.startsWith("rp")) return rpClick(a, t, i);
   if (a == "home") {
     V = { l: null, p: null };
   } else if (a == "openL") {
@@ -364,6 +365,7 @@ document.addEventListener("click", async (e) => {
     T = t.dataset.t;
     MID = null;
     PID = null;
+    RID = null;
     V = { l: null, p: null };
   } else if (a == "goHome") {
     T = S.co.done ? "h" : "co";
@@ -486,6 +488,7 @@ document.addEventListener("click", async (e) => {
     else if (k == "xf") XF = "";
     else if (k == "lf") LF = "";
     else if (k == "pq") PQ = "";
+    else if (k == "rq") RQ = "";
     else AF = "";
     R(true);
     const f = $(`[data-${k}]`);
@@ -740,6 +743,7 @@ document.addEventListener("click", async (e) => {
       lines: [],
       machines: [],
       parts: [],
+      reports: [],
       co: { name: "", depts: [{ id: id(), name: "" }] },
       log: S.log,
       act: S.act,
@@ -785,6 +789,7 @@ document.addEventListener("input", (e) => {
     f.setSelectionRange(pos, pos);
     return;
   }
+  if (rpInput(t)) return;
   if (t.dataset.pq) {
     PQ = t.value;
     const pos = t.selectionStart;

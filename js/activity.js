@@ -113,11 +113,13 @@ function actTrack() {
   if (p && !ACT_ITEM) ACT_ITEM = { id: p.id, snap: copyData(p) };
   if (T != "co" && CO_SNAP) flushCompany();
   if (T == "co" && !CO_SNAP && S.co.done) CO_SNAP = coCopy();
+  rpTrack();
 }
 // Leaving the page or hiding the tab also records changes made so far.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState == "hidden") {
     flushItem(true);
+    rpFlush(true);
     if (CO_SNAP) {
       flushCompany();
       if (T == "co") CO_SNAP = coCopy();

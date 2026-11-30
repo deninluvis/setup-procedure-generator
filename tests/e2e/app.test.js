@@ -1718,3 +1718,149 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   assert.deepEqual(errors, []);
   assert.deepEqual(B.errors, []);
 });
+
+test("daily reports: write today's report, total time, search, PDF, CSV, own reports only", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await page.click("[data-a=tab][data-t=m]");
+  await typeNew(page, "Press 2");
+  await page.click("[data-a=addM]");
+  await page.click("[data-a=goHome]");
+  assert.match(
+    await page.textContent('[data-t="dr"]'),
+    /Today: not written yet/,
+  );
+  await page.click('[data-a=tab][data-t="dr"]');
+  assert.match(await page.textContent(".empty"), /No reports yet/);
+  await page.click("[data-a=rpToday]");
+  // The first work order box is ready to type in.
+  await page.fill('[data-rw="0"][data-rk="no"]', "WO-45871");
+  await page.selectOption('[data-rw="0"][data-rk="at"]', {
+    label: "Machine Press 2",
+  });
+  await page.fill('[data-rw="0"][data-rk="d"]', "Changed the drive belt");
+  await page.fill('[data-rw="0"][data-rk="r"]', "Belt from store 1");
+  await page.fill('[data-rw="0"][data-rk="h"]', "1");
+  await page.fill('[data-rw="0"][data-rk="m"]', "30");
+  await page.click('[data-a=rpAdd][data-k="ot"]');
+  await page.fill('[data-ro="0"][data-rk="d"]', "Cleaned the press area");
+  await page.fill('[data-ro="0"][data-rk="m"]', "45");
+  await page.selectOption('[data-rf="shift"]', "night");
+  assert.match(await page.textContent("#rptot"), /2 h 15 min/);
+  // PDF of the day.
+  const pdf = await download(page, () => menuClick(page, "[data-a=rpPdf]"));
+  assert.match(pdf.name, /^Daily report - Test User - \d{4}-\d\d-\d\d\.pdf$/);
+  const txt = pdf.bytes.toString("latin1");
+  for (const s of [
+    "WO-45871",
+    "Machine Press 2",
+    "Cleaned the press area",
+    "Night",
+  ])
+    assert.ok(txt.includes(s), s);
+  // List: search finds the W/O number; CSV of the shown reports.
+  await page.click("[data-a=rpList]");
+  assert.match(
+    await page.textContent(".card"),
+    /1 work order · 1 other work · 2 h 15 min/,
+  );
+  await page.fill("[data-rq]", "45871");
+  assert.equal(await page.locator("[data-a=rpOpen]").count(), 1);
+  await page.fill("[data-rq]", "nothing like this");
+  assert.match(await page.textContent(".empty"), /No report matches/);
+  await page.click("[data-a=rpClearF]");
+  const csv = await download(page, () => menuClick(page, "[data-a=rpCsv]"));
+  assert.match(
+    csv.bytes.toString("utf8"),
+    /"Work order","WO-45871","Machine Press 2","Changed the drive belt","Belt from store 1","1:30"/,
+  );
+  // Home card shows today's counts; the edit is in the activity log.
+  await page.click("[data-a=goHome]");
+  assert.match(await page.textContent('[data-t="dr"]'), /Today: 1 work order/);
+  assert.ok(
+    await page.evaluate(() =>
+      S.act.some((e) => /Daily report .* edited/.test(e.text)),
+    ),
+  );
+  // Copy for documents: a formatted report on the clipboard.
+  await page.click('[data-a=tab][data-t="dr"]');
+  await page.click("[data-a=rpOpen]");
+  await page.evaluate(() => {
+    window.copyRich = async (html, text) => (
+      (window.COPIED = { html, text }), true
+    );
+  });
+  await page.click("[data-a=rpCopy]");
+  const copied = await page.evaluate(() => window.COPIED);
+  assert.match(copied.text, /DAILY WORK REPORT/);
+  assert.match(
+    copied.text,
+    /1\.1  W\/O WO-45871 · Machine Press 2 · 1 h 30 min/,
+  );
+  assert.match(copied.html, /<table/);
+  assert.match(await page.textContent("#toast"), /Copied the report/);
+  // Day type: a vacation has only a description; a day off has nothing.
+  await page.check('input[name="rpkind"][value="vac"]');
+  assert.equal(await page.locator('[data-rw], [data-rf="shift"]').count(), 0);
+  await page.fill('[data-rf="note"]', "Annual leave");
+  const vpdf = await download(page, () => menuClick(page, "[data-a=rpPdf]"));
+  const vt = vpdf.bytes.toString("latin1");
+  assert.ok(vt.includes("Vacation") && vt.includes("Annual leave"));
+  assert.ok(!vt.includes("WO-45871"), "hidden work is not printed");
+  await page.check('input[name="rpkind"][value="off"]');
+  assert.match(await page.textContent(".empty"), /Day off\. Nothing else/);
+  assert.equal(await page.locator('[data-rf="note"]').count(), 0);
+  await page.click("[data-a=rpList]");
+  assert.match(await page.textContent(".card.rpoff"), /Day off/);
+  assert.match(await page.textContent("#app"), /1 day off/);
+  // Back to a work day: the work orders are still there.
+  await page.click(".card.rpoff");
+  await page.check('input[name="rpkind"][value=""]');
+  assert.equal(
+    await page.inputValue('[data-rw="0"][data-rk="no"]'),
+    "WO-45871",
+  );
+  // A second report moved onto an already written date: asked, and it can
+  // open the existing one instead (the second keeps its own date).
+  const other2 = await page.evaluate(() => {
+    const x = {
+      id: "r2",
+      date: "2026-01-05",
+      by: "Test User",
+      own: SESSION.id,
+      shift: "",
+      wo: [],
+      ot: [],
+    };
+    S.reports.push(x);
+    RID = "r2";
+    R();
+    return S.reports.find((y) => y.id != "r2").date;
+  });
+  await page.fill('[data-rf="date"]', other2);
+  assert.ok(
+    (await page.evaluate(() => window.ASKED)).some((q) =>
+      /already a report/.test(q),
+    ),
+  );
+  assert.equal(
+    await page.evaluate(() => S.reports.find((y) => y.id == "r2").date),
+    "2026-01-05",
+  );
+  assert.notEqual(
+    await page.evaluate(() => RID),
+    "r2",
+    "the written report opened",
+  );
+  // Another login on this computer does not see it.
+  const other = await page.evaluate(() => {
+    SESSION = { ...SESSION, id: "someone-else" };
+    T = "dr";
+    RID = null;
+    R();
+    return document.querySelector(".empty").textContent;
+  });
+  assert.match(other, /No reports yet/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

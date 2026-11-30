@@ -34,6 +34,7 @@ const parseBackup = (j) => {
     lines: j.lines,
     machines: Array.isArray(j.machines) ? j.machines : [],
     parts: Array.isArray(j.parts) ? j.parts : [],
+    reports: Array.isArray(j.reports) ? j.reports : [],
   };
   if (typeof j.logo == "string" && j.logo.startsWith("data:image/"))
     b.logo = j.logo;
@@ -550,6 +551,7 @@ const fileContents = (data) => {
     },
     full: b,
     parts: partsOut(b, b.parts),
+    reports: b.reports,
   };
 };
 
@@ -795,6 +797,271 @@ const partsRows = (S) => [
   ]),
 ];
 
+// ---------- Daily reports ----------
+// S.reports = [{ id, date: "YYYY-MM-DD", by (name), own (login code hash),
+//   shift, day ("" | "off" | "vac"), note, wo: [{ no, d, r, at, h, m }] (work orders completed: number,
+//   description, remarks, line or machine key, hours, minutes),
+//   ot: [{ d, r, h, m }] (other works) }]
+const SHIFTS = { morning: "Morning", afternoon: "Afternoon", night: "Night" };
+// r.day: "" = work day, or one of these. A vacation has a description
+// (r.note); a day off has nothing. Work rows of such a day are kept (in case
+// it is switched back) but not shown, counted or printed.
+const DAY_TYPES = { off: "Day off", vac: "Vacation" };
+const rpRows = (r) =>
+  DAY_TYPES[r.day] ? { wo: [], ot: [] } : { wo: r.wo || [], ot: r.ot || [] };
+// Minutes of a row, or null when no time is filled in.
+const rowMins = (x) => toMinutes(x.h, x.m);
+// Total minutes of a report, or null when no row has a time.
+const rpTotal = (r) => {
+  const t = [...rpRows(r).wo, ...rpRows(r).ot]
+    .map(rowMins)
+    .filter((v) => v != null);
+  return t.length ? t.reduce((a, b) => a + b, 0) : null;
+};
+// "1:05" (hours:minutes) for Excel; "" for null.
+const fmtHM = (mins) =>
+  mins == null
+    ? ""
+    : `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+// The line or machine of a work order ("l:<id>" / "m:<id>"), as "Line 1" /
+// "Machine Press 2"; "" when none or deleted.
+const atName = (S, k) => {
+  const u = k ? partUses(S, { at: [k] })[0] : null;
+  return u ? useName(u) : "";
+};
+// Reports as CSV rows: one row per work order or other work.
+const reportRows = (S, list) => [
+  [
+    "Date",
+    "Name",
+    "Shift",
+    "Type",
+    "W/O no.",
+    "Line / machine",
+    "Description",
+    "Remarks",
+    "Time (h:mm)",
+  ],
+  ...list.flatMap((r) => {
+    const head = [r.date, r.by, (!r.day && SHIFTS[r.shift]) || ""];
+    return [
+      ...(DAY_TYPES[r.day]
+        ? [
+            [
+              ...head,
+              DAY_TYPES[r.day],
+              "",
+              "",
+              r.day == "vac" ? r.note || "" : "",
+              "",
+              "",
+            ],
+          ]
+        : []),
+      ...rpRows(r).wo.map((x) => [
+        ...head,
+        "Work order",
+        x.no,
+        atName(S, x.at),
+        x.d,
+        x.r,
+        fmtHM(rowMins(x)),
+      ]),
+      ...rpRows(r).ot.map((x) => [
+        ...head,
+        "Other work",
+        "",
+        "",
+        x.d,
+        x.r,
+        fmtHM(rowMins(x)),
+      ]),
+    ];
+  }),
+];
+
+// Sort order of reports: by date (newest first, or oldest first when asc);
+// the same date by name, then shift (morning, afternoon, night, none).
+const rpOrder = (asc) => (a, b) => {
+  const sh = (r) => ["morning", "afternoon", "night"].indexOf(r.shift) >>> 0;
+  return (
+    (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) * (asc ? 1 : -1) ||
+    nameKey(a.by).localeCompare(nameKey(b.by)) ||
+    sh(a) - sh(b)
+  );
+};
+// Imported reports to add: not already here (same id), and not a second
+// report for a person and date already written (kept: the one here).
+// Returns { add, skipped }.
+const rpImport = (have, list) => {
+  const key = (r) => (r.own || "") + "|" + r.date,
+    ids = new Set(have.map((r) => r.id)),
+    days = new Set(have.map(key)),
+    add = [];
+  let skipped = 0;
+  for (const r of Array.isArray(list) ? list : []) {
+    if (!r || !r.id || !Array.isArray(r.wo) || ids.has(r.id)) continue;
+    if (days.has(key(r))) {
+      skipped++;
+      continue;
+    }
+    ids.add(r.id);
+    days.add(key(r));
+    add.push({ ...r, ot: r.ot || [] });
+  }
+  return { add, skipped };
+};
+// "1 h 30 min", "45 min", "2 h"; "" for null.
+const fmtDur = (mins) =>
+  mins == null
+    ? ""
+    : [
+        Math.floor(mins / 60) && Math.floor(mins / 60) + " h",
+        (mins % 60 || !mins) && (mins % 60) + " min",
+      ]
+        .filter(Boolean)
+        .join(" ");
+// "Monday, 30 November 2026"
+const longDate = (d) => {
+  const t = new Date(d + "T12:00:00");
+  return isNaN(t)
+    ? String(d || "")
+    : t.toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+};
+// Reports as a formal document to paste into Word or an email:
+// { text, html }. html uses inline styles and plain tables so word
+// processors keep the layout; text is the same as plain text.
+const rpDoc = (S, list) => {
+  const T = [],
+    H = [],
+    cell =
+      "border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left",
+    tbl = (heads, rows, w) =>
+      `<table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:10pt;margin:4px 0 12px">` +
+      `<tr>${heads.map((h, i) => `<th style="${cell};background:#eee;${w[i] ? "width:" + w[i] : ""}">${esc(h)}</th>`).join("")}</tr>` +
+      rows
+        .map(
+          (r) =>
+            `<tr>${r.map((v) => `<td style="${cell}">${esc(v).replace(/\n/g, "<br>")}</td>`).join("")}</tr>`,
+        )
+        .join("") +
+      `</table>`;
+  for (const r of list) {
+    const { wo, ot } = rpRows(r),
+      tot = rpTotal(r),
+      meta = [
+        ["Date", longDate(r.date)],
+        ["Name", r.by || ""],
+        ["Company", (S.co && S.co.name) || ""],
+        ["Shift", (!r.day && SHIFTS[r.shift]) || ""],
+        ["Status", DAY_TYPES[r.day] || "Work day"],
+      ].filter(([, v]) => String(v).trim());
+    // Plain text
+    const t = ["DAILY WORK REPORT", ""];
+    meta.forEach(([k, v]) => t.push(`${(k + ":").padEnd(12)} ${v}`));
+    const desc = r.day == "vac" ? String(r.note || "").trim() : "";
+    if (desc) t.push(`${"Description:".padEnd(12)} ${desc}`);
+    const sec = (n, title, rows) => {
+      t.push("", `${n}. ${title}`);
+      if (!rows.length) t.push("   None.");
+      rows.forEach((x, i) => {
+        t.push(`${n}.${i + 1}  ${x.head}`);
+        if (String(x.d || "").trim())
+          t.push(`     Description: ${String(x.d).trim()}`);
+        if (String(x.r || "").trim())
+          t.push(`     Remarks: ${String(x.r).trim()}`);
+      });
+    };
+    const woRows = wo.map((x) => ({
+        head: [
+          x.no ? "W/O " + x.no : "W/O –",
+          atName(S, x.at),
+          fmtDur(rowMins(x)),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        d: x.d,
+        r: x.r,
+      })),
+      otRows = ot.map((x) => ({
+        head: [
+          String(x.d || "")
+            .trim()
+            .split("\n")[0] || "–",
+          fmtDur(rowMins(x)),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        r: x.r,
+      }));
+    const work = !DAY_TYPES[r.day];
+    if (work) {
+      sec(1, "WORK ORDERS COMPLETED", woRows);
+      sec(2, "OTHER WORKS", otRows);
+      t.push("", `TOTAL WORKING TIME: ${tot == null ? "–" : fmtDur(tot)}`);
+    }
+    T.push(t.join("\n"));
+    // HTML
+    let h =
+      `<div style="font-family:Arial,sans-serif;font-size:10pt"><p style="font-size:14pt;font-weight:bold;margin:0 0 6px">Daily Work Report</p>` +
+      `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;margin-bottom:10px">${meta
+        .map(
+          ([k, v]) =>
+            `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">${esc(k)}</td><td style="padding:2px 0">${esc(v)}</td></tr>`,
+        )
+        .join("")}${
+        desc
+          ? `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">Description</td><td style="padding:2px 0">${esc(desc)}</td></tr>`
+          : ""
+      }</table>`;
+    if (work) {
+      h +=
+        `<p style="font-weight:bold;margin:8px 0 2px">1. Work orders completed</p>` +
+        (wo.length
+          ? tbl(
+              [
+                "No.",
+                "W/O no.",
+                "Line / machine",
+                "Description",
+                "Remarks",
+                "Time",
+              ],
+              wo.map((x, i) => [
+                `1.${i + 1}`,
+                x.no,
+                atName(S, x.at),
+                x.d,
+                x.r,
+                fmtDur(rowMins(x)),
+              ]),
+              ["7%", "12%", "16%", "", "22%", "10%"],
+            )
+          : `<p style="margin:0 0 12px">None.</p>`) +
+        `<p style="font-weight:bold;margin:8px 0 2px">2. Other works</p>` +
+        (ot.length
+          ? tbl(
+              ["No.", "Description", "Remarks", "Time"],
+              ot.map((x, i) => [`2.${i + 1}`, x.d, x.r, fmtDur(rowMins(x))]),
+              ["7%", "", "30%", "10%"],
+            )
+          : `<p style="margin:0 0 12px">None.</p>`) +
+        `<p style="font-weight:bold;margin:8px 0">Total working time: ${esc(tot == null ? "–" : fmtDur(tot))}</p>`;
+    }
+    H.push(h + `</div>`);
+  }
+  return {
+    text: T.join("\n\n" + "-".repeat(48) + "\n\n"),
+    html: H.join(
+      `<hr style="border:0;border-top:1px solid #999;margin:16px 0">`,
+    ),
+  };
+};
 // ---------- Access codes ----------
 // SHA-256 of a text, as 64 hex characters. Plain JavaScript, so it also works
 // when the app is opened as a file (where crypto.subtle may be missing).
@@ -1183,6 +1450,13 @@ if (typeof module !== "undefined")
     partsForPacks,
     mergeParts,
     partsRows,
+    rpTotal,
+    fmtHM,
+    reportRows,
+    rpDoc,
+    rpOrder,
+    rpImport,
+    fmtDur,
     toMinutes,
     fmtTime,
     normCo,

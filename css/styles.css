@@ -1463,3 +1463,34 @@ kbd {
   flex: 1;
   margin: 0;
 }
+/* Daily reports: search and date filters in one wrapping row; total time. */
+.rpbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 12px;
+  margin-top: 16px;
+}
+.rpbar .sbox {
+  flex: 1 1 100%;
+}
+.rpbar .f {
+  flex: 1 1 140px;
+}
+.rptot {
+  margin-top: 16px;
+  font-size: 1.05rem;
+}
+/* A day off or vacation in the reports list. */
+.card.rpoff {
+  border-style: dashed;
+}
+.rpoffbox {
+  margin-top: 12px;
+}
+.rpoffbox h2 {
+  margin-top: 0;
+}
+.rpkind {
+  margin: 4px 0 8px;
+}

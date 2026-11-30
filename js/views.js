@@ -13,6 +13,9 @@ const IC = {
   info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.3"/>'),
   left: icon('<path d="M15 5l-7 7 7 7"/>'),
   right: icon('<path d="M9 5l7 7-7 7"/>'),
+  copy: icon(
+    '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  ),
   gear: icon(
     '<path d="M19.2 9.4 L21.9 9.7 L21.9 14.3 L19.2 14.6 L18.9 15.2 L20.6 17.4 L17.4 20.6 L15.2 18.9 L14.6 19.2 L14.3 21.9 L9.7 21.9 L9.4 19.2 L8.8 18.9 L6.6 20.6 L3.4 17.4 L5.1 15.2 L4.8 14.6 L2.1 14.3 L2.1 9.7 L4.8 9.4 L5.1 8.8 L3.4 6.6 L6.6 3.4 L8.8 5.1 L9.4 4.8 L9.7 2.1 L14.3 2.1 L14.6 4.8 L15.2 5.1 L17.4 3.4 L20.6 6.6 L18.9 8.8Z"/><circle cx="12" cy="12" r="3.2"/>',
   ),
@@ -153,7 +156,7 @@ const HomeV = () =>
 ${apNeeds() ? `<div class="bkbar" role="status"><span>${apNeeds()}</span><button class="lk" data-a="goAp">Open approvals</button></div>` : ""}
 ${backupDue(S) ? `<div class="bkbar" role="status"><span>${S.lastBackup ? `Last backup: ${agoText(S.lastBackup)}` : "No backup yet"}</span><button class="lk" data-a="bk">Back up now</button></div>` : ""}
 ${sbox(`<input type="search" data-hs="1" value="${esc(HS)}" placeholder="Search products, machines, parts" aria-label="Find a product, machine or spare part" aria-controls="hres">`, "hs")}<div id="hres" aria-live="polite">${homeResults()}</div>
-<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
+<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="dr"><b>Daily reports</b><span class="m">${esc(rpHome())}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
 // "2026-11-27" -> "27 Nov 2026".
 const fmtDay = (d) => {
   const [y, m, dd] = String(d).split("-").map(Number);
@@ -519,6 +522,9 @@ function R(keep) {
     h = HomeV();
   } else if (T == "set") {
     h = SetV();
+  } else if (T == "dr") {
+    const r = myReport();
+    h = r ? RpV(r) : RpListV();
   } else if (T == "pt") {
     const x = PID && S.parts.find((y) => y.id == PID);
     h = x ? PartV(x) : PartsV();

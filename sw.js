@@ -34,6 +34,7 @@ const FILES = [
   "js/markup.js",
   "js/approval.js",
   "js/activity.js",
+  "js/reports.js",
   "js/events.js",
   "js/access.js",
   "js/admins.js",
