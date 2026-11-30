@@ -1481,3 +1481,13 @@ kbd {
   margin-top: 16px;
   font-size: 1.05rem;
 }
+/* A day off or vacation in the reports list. */
+.card.rpoff {
+  border-style: dashed;
+}
+.rpoffbox {
+  margin-top: 12px;
+}
+.rpoffbox h2 {
+  margin-top: 0;
+}

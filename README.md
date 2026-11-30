@@ -367,10 +367,19 @@ own reports; admins see everyone's, with a filter by name.
    Press **＋ Add work order** for the next one.
 4. Under **Other works**, add each other job with a description, remarks and time.
 5. The **Total time** of the day is shown at the bottom.
+6. **Copy report** copies the day as a formal document (title, details table, numbered work
+   orders and other works, total time). Paste it into Word or an email: it keeps its tables.
+
+**Days off and vacations:** press **＋ Day off or vacation**, choose **Day off** or
+**Vacation**, the **From** and **To** dates and an optional note, then **Add**. One entry is
+added for each day; days that already have work written are not changed. A single report
+can also be changed with **Day** (Working day, Day off, Vacation). The list shows a count, for
+example "18 working days · 2 days off · 5 vacation days · 140 h".
 
 **⋮ → Download PDF** makes a one-page report with a signature line. On the list, search for a
 W/O number, a word or a machine, and set **From** / **To** dates; **⋮ → Download the reports
-shown** saves them as a CSV for Excel (one row per work order or other work, time as h:mm).
+shown** saves them as a CSV for Excel, and **⋮ → Copy the reports shown** copies them all
+as one document, one day after the other (one row per work order or other work, time as h:mm).
 Changes are recorded in the activity log. Full backups include the reports; when a full backup
 is added to existing data, reports that are not there yet are added.
 

@@ -1782,6 +1782,44 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
       S.act.some((e) => /Daily report .* edited/.test(e.text)),
     ),
   );
+  // Copy for documents: a formatted report on the clipboard.
+  await page.click('[data-a=tab][data-t="dr"]');
+  await page.click("[data-a=rpOpen]");
+  await page.evaluate(() => {
+    window.copyRich = async (html, text) => (
+      (window.COPIED = { html, text }), true
+    );
+  });
+  await page.click("[data-a=rpCopy]");
+  const copied = await page.evaluate(() => window.COPIED);
+  assert.match(copied.text, /DAILY WORK REPORT/);
+  assert.match(
+    copied.text,
+    /1\.1  W\/O WO-45871 · Machine Press 2 · 1 h 30 min/,
+  );
+  assert.match(copied.html, /<table/);
+  assert.match(await page.textContent("#toast"), /Copied the report/);
+  // A vacation over three days, starting with today (which has work, so it stays).
+  await page.click("[data-a=rpList]");
+  await page.click("[data-a=rpOff]");
+  const d3 = await page.evaluate(() => dayRange(today(), "2999-01-01", 3)[2]);
+  await page.fill('[data-roff="to"]', d3);
+  await page.fill('[data-roff="note"]', "Annual leave");
+  await page.click("[data-a=rpOffAdd]");
+  assert.match(
+    await page.textContent("#toast"),
+    /2 days of vacation added\. 1 day has work written/,
+  );
+  assert.match(
+    await page.textContent("#app"),
+    /1 working day · 2 vacation days/,
+  );
+  assert.equal(await page.locator(".card.rpoff").count(), 2);
+  await page.click(".card.rpoff");
+  assert.equal(await page.inputValue('[data-rf="day"]'), "vac");
+  assert.equal(await page.inputValue('[data-rf="note"]'), "Annual leave");
+  const vpdf = await download(page, () => menuClick(page, "[data-a=rpPdf]"));
+  assert.ok(vpdf.bytes.toString("latin1").includes("Vacation"));
   // Another login on this computer does not see it.
   const other = await page.evaluate(() => {
     SESSION = { ...SESSION, id: "someone-else" };

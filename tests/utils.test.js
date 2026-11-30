@@ -982,3 +982,72 @@ test("daily reports: total time, h:mm and CSV rows", () => {
     "0:45",
   ]);
 });
+
+test("daily reports: days off, date ranges and the copied document", () => {
+  const U = require("../js/utils.js");
+  assert.deepEqual(U.dayRange("2026-02-27", "2026-03-02"), [
+    "2026-02-27",
+    "2026-02-28",
+    "2026-03-01",
+    "2026-03-02",
+  ]);
+  assert.deepEqual(U.dayRange("2026-03-02", "2026-03-01"), []);
+  assert.equal(U.dayRange("2026-01-01", "2026-12-31").length, 92);
+  assert.equal(U.fmtDur(90), "1 h 30 min");
+  assert.equal(U.fmtDur(45), "45 min");
+  assert.equal(U.fmtDur(120), "2 h");
+  const S = {
+    co: { name: "ACME <Ltd>" },
+    lines: [],
+    machines: [{ id: "m1", name: "Press 2" }],
+  };
+  const work = {
+      date: "2026-11-30",
+      by: "Sam",
+      shift: "morning",
+      wo: [
+        { no: "4587", at: "m:m1", d: "Changed belt", r: "OK", h: "1", m: "30" },
+      ],
+      ot: [],
+    },
+    vac = {
+      date: "2026-12-01",
+      by: "Sam",
+      day: "vac",
+      note: "Annual leave",
+      wo: [],
+      ot: [],
+    };
+  const doc = U.rpDoc(S, [work, vac]);
+  for (const s of [
+    "DAILY WORK REPORT",
+    "Date:     Monday, 30 November 2026",
+    "Status:   Working day",
+    "1.1  W/O 4587 · Machine Press 2 · 1 h 30 min",
+    "     Description: Changed belt",
+    "2. OTHER WORKS\n   None.",
+    "TOTAL WORKING TIME: 1 h 30 min",
+    "Status:   Vacation",
+    "Note:     Annual leave",
+  ])
+    assert.ok(doc.text.includes(s), s);
+  assert.equal(
+    doc.text.match(/WORK ORDERS COMPLETED/g).length,
+    1,
+    "no work part on a vacation day",
+  );
+  assert.match(doc.html, /<table/);
+  assert.match(doc.html, /ACME &lt;Ltd&gt;/, "HTML is escaped");
+  // CSV: a vacation day is one row.
+  assert.deepEqual(U.reportRows(S, [vac])[1], [
+    "2026-12-01",
+    "Sam",
+    "",
+    "Vacation",
+    "",
+    "",
+    "Annual leave",
+    "",
+    "",
+  ]);
+});
