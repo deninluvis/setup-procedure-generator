@@ -676,7 +676,8 @@ async function loadImport(files) {
   const packs = [],
     bad = [],
     fulls = [],
-    parts = [];
+    parts = [],
+    reports = [];
   let company = null,
     missing = 0;
   const missingList = [];
@@ -690,6 +691,7 @@ async function loadImport(files) {
     if (c.company && !company) company = c.company;
     if (c.full) fulls.push(c.full);
     parts.push(...(c.parts || []));
+    reports.push(...(c.reports || []));
     missing += r.missing;
     missingList.push(...r.missingList);
   }
@@ -698,6 +700,7 @@ async function loadImport(files) {
     names: read.map((r) => r.name),
     packs,
     parts,
+    reports,
     company,
     full,
     bad,
@@ -735,6 +738,7 @@ async function applyImport() {
       act = S.act;
     S = IMP.full;
     S.parts = S.parts || [];
+    S.reports = S.reports || [];
     S.log = log || []; // the logs stay with this browser
     S.act = act || [];
     S.lastBackup = Date.now(); // this data is already in a backup file
@@ -762,12 +766,23 @@ async function applyImport() {
         addItem(S, pk, () => IMP.clash == "replace"),
       ),
       rep = res.filter((r) => r.replaced).length,
-      np = mergeParts(S, partsForPacks(IMP.parts, chosen));
+      np = mergeParts(S, partsForPacks(IMP.parts, chosen)),
+      // Daily reports in a full backup that are not here yet (same id).
+      nr = (IMP.reports || []).filter(
+        (r) =>
+          r &&
+          r.id &&
+          Array.isArray(r.wo) &&
+          !S.reports.some((x) => x.id == r.id),
+      );
+    S.reports.push(...nr.map((r) => ({ ...r, ot: r.ot || [] })));
     msg =
       [
         res.length - rep && `${count(res.length - rep, "item", "items")} added`,
         rep && `${rep} replaced`,
         np && count(np, "spare part", "spare parts") + " added",
+        nr.length &&
+          count(nr.length, "daily report", "daily reports") + " added",
         co && "company details updated",
       ]
         .filter(Boolean)

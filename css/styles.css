@@ -1463,3 +1463,21 @@ kbd {
   flex: 1;
   margin: 0;
 }
+/* Daily reports: search and date filters in one wrapping row; total time. */
+.rpbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 12px;
+  margin-top: 16px;
+}
+.rpbar .sbox {
+  flex: 1 1 100%;
+}
+.rpbar .f {
+  flex: 1 1 140px;
+}
+.rptot {
+  margin-top: 16px;
+  font-size: 1.05rem;
+}

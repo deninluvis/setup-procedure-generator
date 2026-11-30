@@ -34,6 +34,7 @@ const parseBackup = (j) => {
     lines: j.lines,
     machines: Array.isArray(j.machines) ? j.machines : [],
     parts: Array.isArray(j.parts) ? j.parts : [],
+    reports: Array.isArray(j.reports) ? j.reports : [],
   };
   if (typeof j.logo == "string" && j.logo.startsWith("data:image/"))
     b.logo = j.logo;
@@ -550,6 +551,7 @@ const fileContents = (data) => {
     },
     full: b,
     parts: partsOut(b, b.parts),
+    reports: b.reports,
   };
 };
 
@@ -793,6 +795,70 @@ const partsRows = (S) => [
     partUses(S, x).map(useName).join("; "),
     x.note,
   ]),
+];
+
+// ---------- Daily reports ----------
+// S.reports = [{ id, date: "YYYY-MM-DD", by (name), own (login code hash),
+//   shift, wo: [{ no, d, r, at, h, m }] (work orders completed: number,
+//   description, remarks, line or machine key, hours, minutes),
+//   ot: [{ d, r, h, m }] (other works) }]
+const SHIFTS = { morning: "Morning", afternoon: "Afternoon", night: "Night" };
+// Minutes of a row, or null when no time is filled in.
+const rowMins = (x) => toMinutes(x.h, x.m);
+// Total minutes of a report, or null when no row has a time.
+const rpTotal = (r) => {
+  const t = [...(r.wo || []), ...(r.ot || [])]
+    .map(rowMins)
+    .filter((v) => v != null);
+  return t.length ? t.reduce((a, b) => a + b, 0) : null;
+};
+// "1:05" (hours:minutes) for Excel; "" for null.
+const fmtHM = (mins) =>
+  mins == null
+    ? ""
+    : `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+// The line or machine of a work order ("l:<id>" / "m:<id>"), as "Line 1" /
+// "Machine Press 2"; "" when none or deleted.
+const atName = (S, k) => {
+  const u = k ? partUses(S, { at: [k] })[0] : null;
+  return u ? useName(u) : "";
+};
+// Reports as CSV rows: one row per work order or other work.
+const reportRows = (S, list) => [
+  [
+    "Date",
+    "Name",
+    "Shift",
+    "Type",
+    "W/O no.",
+    "Line / machine",
+    "Description",
+    "Remarks",
+    "Time (h:mm)",
+  ],
+  ...list.flatMap((r) => {
+    const head = [r.date, r.by, SHIFTS[r.shift] || ""];
+    return [
+      ...(r.wo || []).map((x) => [
+        ...head,
+        "Work order",
+        x.no,
+        atName(S, x.at),
+        x.d,
+        x.r,
+        fmtHM(rowMins(x)),
+      ]),
+      ...(r.ot || []).map((x) => [
+        ...head,
+        "Other work",
+        "",
+        "",
+        x.d,
+        x.r,
+        fmtHM(rowMins(x)),
+      ]),
+    ];
+  }),
 ];
 
 // ---------- Access codes ----------
@@ -1183,6 +1249,9 @@ if (typeof module !== "undefined")
     partsForPacks,
     mergeParts,
     partsRows,
+    rpTotal,
+    fmtHM,
+    reportRows,
     toMinutes,
     fmtTime,
     normCo,

@@ -25,6 +25,7 @@ let S = { lines: [], machines: [] },
   T = "h",
   MID = null,
   PID = null,
+  RID = null, // open daily report
   PQ = ""; // parts page search text
 // Set up state from saved data (see the Store.load() call at the end).
 function initState(data) {
@@ -32,6 +33,7 @@ function initState(data) {
   S.machines = S.machines || [];
   S.lines = S.lines || [];
   S.parts = S.parts || [];
+  S.reports = S.reports || [];
   S.co = normCo(S.co);
   if (!S.co.done && !S.co.depts.length) S.co.depts = [{ id: id(), name: "" }];
   T = S.co.done ? "h" : "co";

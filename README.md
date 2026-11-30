@@ -17,6 +17,7 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 - Logs for admins: activity (logins, changes, approvals, deletions, exports), print log and code usage
 - Approvals by email: drafts print with a DRAFT watermark until an approver signs them off
 - Spare parts: one list of where each part is kept, linked to the lines and machines that use it
+- Daily reports: work orders completed and other works per day, with time, as PDF or CSV
 
 ## Project structure
 
@@ -180,7 +181,7 @@ panels (**?**). When the app changes, update both.
    and departments (use **+ Add department** for each one). Press **Continue**. (Moving from another computer? Use
    **Import backup** on that screen instead.)
 2. **Home page:** the top bar shows your company logo (or, without a logo, the company
-   name). The page has a search box and **Products**, **Machines** and **Spare parts**.
+   name). The page has a search box and **Products**, **Machines**, **Daily reports** and **Spare parts**.
    When procedures wait for approval or were rejected, a one-line note with **Open approvals** shows at the top.
    When a backup is due, a one-line reminder with **Back up now** shows at the top. Type in the search box to find a product or machine by name, code,
    product line or department, or a spare part by name, part number or location; click a result (or press Enter for the first one) to open it.
@@ -353,6 +354,25 @@ bar at the bottom shows what happened with an **Undo** button for 10 seconds. Ct
 undone, until the page is closed or reloaded. Undo puts back everything as it was before
 that action: if you changed more since then, it asks first, and **Cancel** keeps your
 later work.
+
+## Daily reports
+
+**Home → Daily reports** is a diary of the work you did each day. Each login sees only its
+own reports; admins see everyone's, with a filter by name.
+
+1. Press **＋ Today's report** (it opens today's report if you already started one).
+2. Check the **Date**, the **Shift** (Morning, Afternoon or Night) and **Written by**.
+3. Under **Work orders completed**, fill in the **W/O no.**, the **Line or machine** (optional,
+   from your lists), a **Description**, **Remarks** and the **Time** (hours and minutes).
+   Press **＋ Add work order** for the next one.
+4. Under **Other works**, add each other job with a description, remarks and time.
+5. The **Total time** of the day is shown at the bottom.
+
+**⋮ → Download PDF** makes a one-page report with a signature line. On the list, search for a
+W/O number, a word or a machine, and set **From** / **To** dates; **⋮ → Download the reports
+shown** saves them as a CSV for Excel (one row per work order or other work, time as h:mm).
+Changes are recorded in the activity log. Full backups include the reports; when a full backup
+is added to existing data, reports that are not there yet are added.
 
 ## Spare parts
 

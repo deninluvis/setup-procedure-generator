@@ -50,18 +50,21 @@ test("parseBackup accepts valid backups and rejects others", () => {
     lines: [],
     machines: [],
     parts: [],
+    reports: [],
     co: noCo,
   });
   assert.deepEqual(parseBackup({ lines: [1], machines: [2], parts: [3] }), {
     lines: [1],
     machines: [2],
     parts: [3],
+    reports: [],
     co: noCo,
   });
   assert.deepEqual(parseBackup({ lines: [], machines: "bad" }), {
     lines: [],
     machines: [],
     parts: [],
+    reports: [],
     co: noCo,
   });
   assert.deepEqual(
@@ -933,5 +936,49 @@ test("spare parts: links, export by name, import and merge", () => {
     "Rack B; Line 1 cabinet",
     "Line 1; Machine Press",
     undefined,
+  ]);
+});
+
+test("daily reports: total time, h:mm and CSV rows", () => {
+  const U = require("../js/utils.js");
+  const S = {
+      lines: [{ id: "l1", name: "Line 1", products: [] }],
+      machines: [{ id: "m1", name: "Press 2" }],
+    },
+    r = {
+      date: "2026-11-30",
+      by: "Sam",
+      shift: "night",
+      wo: [
+        { no: "4587", d: "Changed belt", r: "", at: "m:m1", h: "1", m: "30" },
+        { no: "4588", d: "Checked", r: "OK", at: "m:gone" },
+      ],
+      ot: [{ d: "Cleaning", r: "", h: "", m: "45" }],
+    };
+  assert.equal(U.rpTotal(r), 135);
+  assert.equal(U.rpTotal({ wo: [{ no: "1" }], ot: [] }), null);
+  assert.equal(U.fmtHM(135), "2:15");
+  assert.equal(U.fmtHM(5), "0:05");
+  const rows = U.reportRows(S, [r]);
+  assert.equal(rows.length, 4);
+  assert.deepEqual(rows[1], [
+    "2026-11-30",
+    "Sam",
+    "Night",
+    "Work order",
+    "4587",
+    "Machine Press 2",
+    "Changed belt",
+    "",
+    "1:30",
+  ]);
+  assert.equal(rows[2][5], "", "a deleted machine is left out");
+  assert.deepEqual(rows[3].slice(3), [
+    "Other work",
+    "",
+    "",
+    "Cleaning",
+    "",
+    "0:45",
   ]);
 });

@@ -153,7 +153,7 @@ const HomeV = () =>
 ${apNeeds() ? `<div class="bkbar" role="status"><span>${apNeeds()}</span><button class="lk" data-a="goAp">Open approvals</button></div>` : ""}
 ${backupDue(S) ? `<div class="bkbar" role="status"><span>${S.lastBackup ? `Last backup: ${agoText(S.lastBackup)}` : "No backup yet"}</span><button class="lk" data-a="bk">Back up now</button></div>` : ""}
 ${sbox(`<input type="search" data-hs="1" value="${esc(HS)}" placeholder="Search products, machines, parts" aria-label="Find a product, machine or spare part" aria-controls="hres">`, "hs")}<div id="hres" aria-live="polite">${homeResults()}</div>
-<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
+<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="dr"><b>Daily reports</b><span class="m">${esc(rpHome())}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
 // "2026-11-27" -> "27 Nov 2026".
 const fmtDay = (d) => {
   const [y, m, dd] = String(d).split("-").map(Number);
@@ -519,6 +519,9 @@ function R(keep) {
     h = HomeV();
   } else if (T == "set") {
     h = SetV();
+  } else if (T == "dr") {
+    const r = myReport();
+    h = r ? RpV(r) : RpListV();
   } else if (T == "pt") {
     const x = PID && S.parts.find((y) => y.id == PID);
     h = x ? PartV(x) : PartsV();
