@@ -10,7 +10,8 @@ let RQ = "", // search text
   RTO = "",
   RWHO = "", // admins: show one person's reports ("" = everyone)
   RP_SNAP = null, // { id, json } of the open report, to log edits
-  RSUM = null; // open monthly summary: "YYYY-MM"
+  RSUM = null, // open monthly summary: "YYYY-MM"
+  RPM = new Map(); // months opened or closed on the list: "YYYY-MM" -> open
 
 const today = () => dateStamp();
 // Whose reports: the login code (its hash), so a name typo does not matter.
@@ -148,13 +149,28 @@ function RpListV() {
       : !list.length
         ? `<p class="empty">No report matches. <button class="lk" data-a="rpClearF">Clear filters</button></p>`
         : `<p class="m">${rpSummary(list)}</p>`) +
-    list
-      .map(
-        (r) =>
-          `<div class="card${r.day ? " rpoff" : ""}" data-a="rpOpen" data-id="${esc(r.id)}"><b>${esc(fmtDate(r.date))}</b><span class="m">${[isAdmin() && esc(r.by), esc(SHIFTS[r.shift] || ""), esc(rpCounts(r))].filter(Boolean).join(" · ")}</span></div>`,
-      )
-      .join("")
+    rpMonths(list)
   );
+}
+// The list grouped by month, each month a section that opens and closes.
+// The newest month starts open; while searching or filtering, all are open.
+function rpMonths(list) {
+  const months = [...new Set(list.map((r) => String(r.date).slice(0, 7)))],
+    filtering = RQ.trim() || RFROM || RTO;
+  return months
+    .map((ym, k) => {
+      const days = list.filter((r) => String(r.date).slice(0, 7) == ym),
+        open = filtering || (RPM.has(ym) ? RPM.get(ym) : k == 0);
+      return `<details class="sec rpmon" data-rpm="${esc(ym)}"${open ? " open" : ""}><summary><span class="stt">${esc(monthName(ym))}</span><span class="m">${esc(rpSummary(days))}</span></summary>${days
+        .map(
+          (r) =>
+            `<div class="card${r.day ? " rpoff" : ""}" data-a="rpOpen" data-id="${esc(r.id)}"><b>${esc(fmtDate(r.date))}</b><span class="m">${[isAdmin() && esc(r.by), esc((!r.day && SHIFTS[r.shift]) || ""), esc(rpCounts(r))].filter(Boolean).join(" · ")}</span></div>`,
+        )
+        .join(
+          "",
+        )}<button class="lk" data-a="rpSum" data-m="${esc(ym)}">Monthly summary of ${esc(monthName(ym))}</button></details>`;
+    })
+    .join("");
 }
 
 // Hours and minutes boxes of a row. k = "rw" or "ro", i = row.
@@ -278,7 +294,7 @@ async function rpCopy(list) {
 async function rpClick(a, t, i) {
   const r = myReport();
   if (a == "rpSum") {
-    RSUM = today().slice(0, 7);
+    RSUM = t.dataset.m || today().slice(0, 7);
     RID = null;
     return R();
   }

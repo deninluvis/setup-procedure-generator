@@ -1538,3 +1538,17 @@ table.rpsum {
   font-size: 13px;
   color: var(--mut);
 }
+/* Daily reports: one folding section per month. */
+.rpmon > summary .stt {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.rpmon > summary .m {
+  text-align: right;
+}
+.rpmon > .card:first-of-type {
+  margin-top: 8px;
+}
+.rpmon > .lk {
+  margin: 4px 0 8px;
+}

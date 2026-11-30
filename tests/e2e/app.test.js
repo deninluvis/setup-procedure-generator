@@ -1820,9 +1820,41 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
     await page.inputValue('[data-rw="0"][data-rk="no"]'),
     "WO-45871",
   );
-  // Monthly summary of the reports shown, and its copy.
+  // The list is grouped by month: an older month starts closed and opens
+  // when selected; the newest is open.
   await page.click("[data-a=rpList]");
-  await page.click("[data-a=rpSum]");
+  await page.evaluate(() => {
+    S.reports.push({
+      id: "old",
+      date: "2025-03-04",
+      by: "Test User",
+      own: SESSION.id,
+      wo: [],
+      ot: [],
+      day: "off",
+    });
+    R();
+  });
+  assert.equal(await page.locator("details.rpmon").count(), 2);
+  assert.equal(await page.locator("details.rpmon[open]").count(), 1);
+  assert.match(
+    await page.textContent("details.rpmon:not([open]) summary"),
+    /March 2025.*1 day off/,
+  );
+  await page.click("details.rpmon:not([open]) summary");
+  await page.waitForFunction(() => RPM.get("2025-03") === true); // "toggle" comes a moment later
+  await page.evaluate(() => R());
+  assert.equal(
+    await page.locator("details.rpmon[open]").count(),
+    2,
+    "kept open after a redraw",
+  );
+  await page.evaluate(() => {
+    S.reports = S.reports.filter((r) => r.id != "old");
+    R();
+  });
+  // Monthly summary of the reports shown, and its copy.
+  await page.click("details.rpmon [data-a=rpSum]");
   assert.match(await page.textContent("h1"), /Monthly summary/);
   assert.match(await page.textContent("#app"), /Working days\s*1/);
   await page.click("[data-a=rpSumCopy]");
