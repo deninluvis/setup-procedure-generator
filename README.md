@@ -16,6 +16,7 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 - Mark up photos with arrows, circles and numbers
 - Logs for admins: activity (logins, changes, approvals, deletions, exports), print log and code usage
 - Approvals by email: drafts print with a DRAFT watermark until an approver signs them off
+- Spare parts: one list of where each part is kept, linked to the lines and machines that use it
 
 ## Project structure
 
@@ -179,10 +180,10 @@ panels (**?**). When the app changes, update both.
    and departments (use **+ Add department** for each one). Press **Continue**. (Moving from another computer? Use
    **Import backup** on that screen instead.)
 2. **Home page:** the top bar shows your company logo (or, without a logo, the company
-   name). The page has a search box and **Products** and **Machines**.
+   name). The page has a search box and **Products**, **Machines** and **Spare parts**.
    When procedures wait for approval or were rejected, a one-line note with **Open approvals** shows at the top.
    When a backup is due, a one-line reminder with **Back up now** shows at the top. Type in the search box to find a product or machine by name, code,
-   product line or department; click a result (or press Enter for the first one) to open it.
+   product line or department, or a spare part by name, part number or location; click a result (or press Enter for the first one) to open it.
    Everything else is in **⚙ Settings** (top bar): **Edit company details** (logo, name,
    departments), **Backup and sharing**, **Approvals**, **Appearance** (same as the device, light or
    dark), the **keyboard shortcuts** (on a computer), **Help**, **Storage**, and for
@@ -222,6 +223,10 @@ panels (**?**). When the app changes, update both.
    procedure.
    Under **Machine settings**, press **＋ Add setting** for each parameter, value and
    unit (for example "Mould temperature · 220 · °C"). They print as a table after the tools.
+   Under **Spare parts** you see the parts of this machine (or of the product's line) and
+   where they are kept; choose one in **Add a spare part** to link it. They print as a table
+   after the machine settings; untick **Print spare part locations** in the **⋮** menu to
+   leave the Location column out.
 7. Add steps. Each step has an optional headline, a description and up to 3 photos
    (pick several at once, or press **＋ Add another photo**; in the PDF they print side by side).
    - Tap a photo to see it full screen, with **✎ Mark up**, **Remove**, and
@@ -348,6 +353,24 @@ bar at the bottom shows what happened with an **Undo** button for 10 seconds. Ct
 undone, until the page is closed or reloaded. Undo puts back everything as it was before
 that action: if you changed more since then, it asks first, and **Cancel** keeps your
 later work.
+
+## Spare parts
+
+**Home → Spare parts** keeps one list of spare parts and where each is kept.
+
+1. Press **＋ New part** and type the name, for example "Bearing 6204".
+2. Fill in the **Part number**, the **Locations** (for example "Store 2, rack B, shelf 3";
+   press **＋ Add location** or Enter when the part is kept in more than one place;
+   locations you used before are suggested) and an optional **Note**.
+3. Under **Used in**, choose each product line and machine that uses the part.
+4. When a part moves, change its location once: every line and machine shows the new one.
+   The activity log (admins) keeps where it was. In the PDF, each location starts on its own line.
+
+Find a part from the Home search (name, part number or location) or the search box on
+the Spare parts page. **⋮ → Download the list** saves a CSV for Excel. Parts are not
+part of approvals, so changing a part or its location never changes an approval.
+Backups include all parts; exporting products or machines includes their parts, and
+importing matches parts by part number (or name), keeping the locations already there.
 
 ## Storage
 

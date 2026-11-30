@@ -7,6 +7,15 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.2.0 · 2026-11-30
+
+- New **Spare parts** page (Home): keep where each part is stored (one or more locations), with its part number and a note.
+- Link a part to the product lines and machines that use it. Their pages show the parts and locations.
+- Find parts from the Home search by name, part number or location.
+- The PDF has a Spare parts table. Untick **Print spare part locations** to leave the locations out.
+- Download the parts list as a CSV for Excel.
+- Backups, exports and imports include spare parts. Parts never affect approvals.
+
 ## 1.1.0 · 2026-11-28
 
 - Home is cleaner: the Approvals card is gone.

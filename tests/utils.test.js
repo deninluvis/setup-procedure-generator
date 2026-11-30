@@ -49,16 +49,19 @@ test("parseBackup accepts valid backups and rejects others", () => {
   assert.deepEqual(parseBackup({ lines: [] }), {
     lines: [],
     machines: [],
+    parts: [],
     co: noCo,
   });
-  assert.deepEqual(parseBackup({ lines: [1], machines: [2] }), {
+  assert.deepEqual(parseBackup({ lines: [1], machines: [2], parts: [3] }), {
     lines: [1],
     machines: [2],
+    parts: [3],
     co: noCo,
   });
   assert.deepEqual(parseBackup({ lines: [], machines: "bad" }), {
     lines: [],
     machines: [],
+    parts: [],
     co: noCo,
   });
   assert.deepEqual(
@@ -502,62 +505,173 @@ test("tracking dots encode and decode the reference", () => {
   assert.deepEqual(refBits("XYZ"), []);
 });
 
-test('stableJson gives the same text whatever the key order', () => {
-  const { stableJson } = require('../js/utils.js');
-  assert.equal(stableJson({ b: 1, a: [2, { d: 3, c: null }] }), stableJson({ a: [2, { c: null, d: 3 }], b: 1 }));
+test("stableJson gives the same text whatever the key order", () => {
+  const { stableJson } = require("../js/utils.js");
+  assert.equal(
+    stableJson({ b: 1, a: [2, { d: 3, c: null }] }),
+    stableJson({ a: [2, { c: null, d: 3 }], b: 1 }),
+  );
   assert.equal(stableJson({ a: undefined, b: 1 }), '{"b":1}');
 });
 
 test('approval fingerprint ignores "Approved by" and the approval, but not content', async () => {
-  const { apFingerprint } = require('../js/utils.js');
-  const p = { name: 'Widget', rev: '1', by: 'Alex', steps: [{ h: 'Fit', t: 'Do it', img: 'data:image/jpeg;base64,AAAA', subs: [] }], tools: [{ n: 'Wrench', s: '', q: '1' }, { n: ' ', s: '', q: '' }] };
-  const fp = await apFingerprint(p, 'product', 'Press');
-  assert.equal(fp, await apFingerprint({ ...p, appr: 'Sam', ap: { st: 'approved' }, id: 'x' }, 'product', 'Press'));
-  assert.equal(fp, await apFingerprint({ ...p, tools: [p.tools[0]] }, 'product', 'Press'), 'empty tool rows do not count');
-  assert.notEqual(fp, await apFingerprint({ ...p, rev: '2' }, 'product', 'Press'));
-  assert.notEqual(fp, await apFingerprint({ ...p, steps: [{ ...p.steps[0], img: 'data:image/jpeg;base64,AAAB' }] }, 'product', 'Press'));
-  assert.notEqual(fp, await apFingerprint({ ...p, steps: [{ ...p.steps[0], warn: '' }] }, 'product', 'Press'), 'adding a note counts');
-  assert.notEqual(fp, await apFingerprint(p, 'product', 'Assembly'));
+  const { apFingerprint } = require("../js/utils.js");
+  const p = {
+    name: "Widget",
+    rev: "1",
+    by: "Alex",
+    steps: [
+      { h: "Fit", t: "Do it", img: "data:image/jpeg;base64,AAAA", subs: [] },
+    ],
+    tools: [
+      { n: "Wrench", s: "", q: "1" },
+      { n: " ", s: "", q: "" },
+    ],
+  };
+  const fp = await apFingerprint(p, "product", "Press");
+  assert.equal(
+    fp,
+    await apFingerprint(
+      { ...p, appr: "Sam", ap: { st: "approved" }, id: "x" },
+      "product",
+      "Press",
+    ),
+  );
+  assert.equal(
+    fp,
+    await apFingerprint({ ...p, tools: [p.tools[0]] }, "product", "Press"),
+    "empty tool rows do not count",
+  );
+  assert.notEqual(
+    fp,
+    await apFingerprint({ ...p, rev: "2" }, "product", "Press"),
+  );
+  assert.notEqual(
+    fp,
+    await apFingerprint(
+      { ...p, steps: [{ ...p.steps[0], img: "data:image/jpeg;base64,AAAB" }] },
+      "product",
+      "Press",
+    ),
+  );
+  assert.notEqual(
+    fp,
+    await apFingerprint(
+      { ...p, steps: [{ ...p.steps[0], warn: "" }] },
+      "product",
+      "Press",
+    ),
+    "adding a note counts",
+  );
+  assert.notEqual(fp, await apFingerprint(p, "product", "Assembly"));
 });
 
-test('approver codes sign approvals that only check out unchanged and from listed approvers', async () => {
-  const { apKeys, apSign, apCheck } = require('../js/utils.js');
-  const a = await apKeys('abcd-efgh-jkmn-pqrs'), b = await apKeys('ABCD EFGH JKMN PQRS'), other = await apKeys('ZZZZ-ZZZZ-ZZZZ-ZZZZ');
-  assert.equal(a.pub, b.pub, 'case, spaces and dashes do not matter');
+test("approver codes sign approvals that only check out unchanged and from listed approvers", async () => {
+  const { apKeys, apSign, apCheck } = require("../js/utils.js");
+  const a = await apKeys("abcd-efgh-jkmn-pqrs"),
+    b = await apKeys("ABCD EFGH JKMN PQRS"),
+    other = await apKeys("ZZZZ-ZZZZ-ZZZZ-ZZZZ");
+  assert.equal(a.pub, b.pub, "case, spaces and dashes do not matter");
   assert.notEqual(a.pub, other.pub);
-  const payload = { decision: 'approved', fp: 'abc', approver: 'Sam', at: '2026-11-17T10:00:00Z' };
-  const file = { format: 'setup-procedures-approval', version: 1, payload, pub: a.pub, sig: await apSign(a.priv, payload) };
-  const list = [['Sam', a.pub]];
+  const payload = {
+    decision: "approved",
+    fp: "abc",
+    approver: "Sam",
+    at: "2026-11-17T10:00:00Z",
+  };
+  const file = {
+    format: "setup-procedures-approval",
+    version: 1,
+    payload,
+    pub: a.pub,
+    sig: await apSign(a.priv, payload),
+  };
+  const list = [["Sam", a.pub]];
   assert.equal((await apCheck(file, list)).ok, true);
-  assert.equal((await apCheck(file, list)).name, 'Sam');
-  assert.match((await apCheck({ ...file, payload: { ...payload, fp: 'abd' } }, list)).why, /changed since it was signed/);
-  assert.match((await apCheck(file, [['Other', other.pub]])).why, /not \(or no longer\) on the list/);
-  assert.match((await apCheck({ format: 'x' }, list)).why, /not an approval file/);
-  const forged = { ...file, pub: other.pub, sig: await apSign(other.priv, payload) };
-  assert.equal((await apCheck(forged, list)).ok, false, 'a different code cannot sign for Sam');
+  assert.equal((await apCheck(file, list)).name, "Sam");
+  assert.match(
+    (await apCheck({ ...file, payload: { ...payload, fp: "abd" } }, list)).why,
+    /changed since it was signed/,
+  );
+  assert.match(
+    (await apCheck(file, [["Other", other.pub]])).why,
+    /not \(or no longer\) on the list/,
+  );
+  assert.match(
+    (await apCheck({ format: "x" }, list)).why,
+    /not an approval file/,
+  );
+  const forged = {
+    ...file,
+    pub: other.pub,
+    sig: await apSign(other.priv, payload),
+  };
+  assert.equal(
+    (await apCheck(forged, list)).ok,
+    false,
+    "a different code cannot sign for Sam",
+  );
 });
 
-test('itemDiff describes what changed in plain words', () => {
-  const { itemDiff } = require('../js/utils.js');
-  const co = { depts: [{ id: 'd1', name: 'Press' }, { id: 'd2', name: 'Assembly' }] };
-  const a = { name: 'Widget', code: 'W1', rev: '3', dept: 'd1', prod: ['x'], pack: [], ppe: [], tools: [{ n: '', s: '', q: '' }], steps: [{ t: 'a' }, { t: 'b' }], by: 'Alex' };
-  assert.deepEqual(itemDiff(a, { ...a, tools: [] }, co, 'product'), [], 'empty tool rows do not count');
-  const b = { ...a, rev: '4', dept: 'd2', prod: ['x', 'y'], ppe: ['gloves'], tools: [{ n: 'Wrench', s: '', q: '1' }], steps: [{ t: 'a' }, { t: 'B' }, { t: 'c' }], by: '', ap: { st: 'approved' }, appr: 'Sam' };
-  assert.deepEqual(itemDiff(a, b, co, 'product'), [
+test("itemDiff describes what changed in plain words", () => {
+  const { itemDiff } = require("../js/utils.js");
+  const co = {
+    depts: [
+      { id: "d1", name: "Press" },
+      { id: "d2", name: "Assembly" },
+    ],
+  };
+  const a = {
+    name: "Widget",
+    code: "W1",
+    rev: "3",
+    dept: "d1",
+    prod: ["x"],
+    pack: [],
+    ppe: [],
+    tools: [{ n: "", s: "", q: "" }],
+    steps: [{ t: "a" }, { t: "b" }],
+    by: "Alex",
+  };
+  assert.deepEqual(
+    itemDiff(a, { ...a, tools: [] }, co, "product"),
+    [],
+    "empty tool rows do not count",
+  );
+  const b = {
+    ...a,
+    rev: "4",
+    dept: "d2",
+    prod: ["x", "y"],
+    ppe: ["gloves"],
+    tools: [{ n: "Wrench", s: "", q: "1" }],
+    steps: [{ t: "a" }, { t: "B" }, { t: "c" }],
+    by: "",
+    ap: { st: "approved" },
+    appr: "Sam",
+  };
+  assert.deepEqual(itemDiff(a, b, co, "product"), [
     'Revision "3" → "4"',
     'Department "Press" → "Assembly"',
-    'Product photos 1 → 2',
-    'Safety equipment',
-    'Tools required',
-    'Steps 2 → 3',
-    'Step 2 changed',
-    'Prepared by cleared',
+    "Product photos 1 → 2",
+    "Safety equipment",
+    "Tools required",
+    "Steps 2 → 3",
+    "Step 2 changed",
+    "Prepared by cleared",
   ]);
-  assert.deepEqual(itemDiff({ ...a, code: '' }, a, co, 'machine'), ['Asset ID set to "W1"']);
+  assert.deepEqual(itemDiff({ ...a, code: "" }, a, co, "machine"), [
+    'Asset ID set to "W1"',
+  ]);
 });
 
 test("steps and sub-steps can hold several photos (img, then more)", async () => {
-  const { photosOf, setPhotos, apContent, apFingerprint } = require("../js/utils.js");
+  const {
+    photosOf,
+    setPhotos,
+    apContent,
+    apFingerprint,
+  } = require("../js/utils.js");
   const A = "data:image/jpeg;base64,AAAA",
     B = "data:image/jpeg;base64,BBBB",
     C = "data:image/jpeg;base64,CCCC";
@@ -568,7 +682,10 @@ test("steps and sub-steps can hold several photos (img, then more)", async () =>
   setPhotos(o, [A, B, C]);
   assert.deepEqual(o, { t: "x", img: A, more: [B, C] });
   assert.deepEqual(photosOf(o), [A, B, C]);
-  setPhotos(o, photosOf(o).filter((x) => x != A));
+  setPhotos(
+    o,
+    photosOf(o).filter((x) => x != A),
+  );
   assert.deepEqual(o, { t: "x", img: B, more: [C] });
 
   // Backup: step-1.jpg, step-1 (2).jpg …; restored exactly; each listed.
@@ -584,7 +701,14 @@ test("steps and sub-steps can hold several photos (img, then more)", async () =>
             name: "W",
             prod: [],
             pack: [],
-            steps: [{ t: "a", img: A, more: [B], subs: [{ t: "s", img: C, more: [A] }] }],
+            steps: [
+              {
+                t: "a",
+                img: A,
+                more: [B],
+                subs: [{ t: "s", img: C, more: [A] }],
+              },
+            ],
           },
         ],
       },
@@ -596,7 +720,11 @@ test("steps and sub-steps can hold several photos (img, then more)", async () =>
   assert.equal(st.img, "photos/Line/W/step-1.jpg");
   assert.deepEqual(st.more, ["photos/Line/W/step-1 (2).jpg"]);
   assert.equal(st.subs[0].img, "photos/Line/W/step-1-1.jpg");
-  assert.deepEqual(st.subs[0].more, ["photos/Line/W/step-1.jpg"], "same photo reused");
+  assert.deepEqual(
+    st.subs[0].more,
+    ["photos/Line/W/step-1.jpg"],
+    "same photo reused",
+  );
   const json = JSON.parse(JSON.stringify(data));
   assert.equal(imgPaths(json).size, 3);
   const back = restoreImgs(json, new Map(files));
@@ -615,15 +743,27 @@ test("steps and sub-steps can hold several photos (img, then more)", async () =>
   assert.equal(apContent(p, "product", "", h).steps[0].more, undefined);
   assert.notEqual(
     await apFingerprint(p, "product", ""),
-    await apFingerprint({ ...p, steps: [{ ...p.steps[0], more: [B] }] }, "product", ""),
+    await apFingerprint(
+      { ...p, steps: [{ ...p.steps[0], more: [B] }] },
+      "product",
+      "",
+    ),
   );
 });
 
 test("imported products join a line whose name differs only in spaces or capitals", () => {
   const { addItem, nameKey } = require("../js/utils.js");
   assert.equal(nameKey("  Line  1 "), "line 1");
-  const S = { co: { depts: [] }, lines: [{ id: "l", name: "Line 1", products: [] }], machines: [] };
-  addItem(S, { kind: "product", line: "line  1", item: { name: "W", steps: [] } }, () => false);
+  const S = {
+    co: { depts: [] },
+    lines: [{ id: "l", name: "Line 1", products: [] }],
+    machines: [],
+  };
+  addItem(
+    S,
+    { kind: "product", line: "line  1", item: { name: "W", steps: [] } },
+    () => false,
+  );
   assert.equal(S.lines.length, 1);
   assert.equal(S.lines[0].products.length, 1);
 });
@@ -656,7 +796,9 @@ test("pdfChecks lists what is missing before printing", () => {
       "Step 2.1 has no text.",
     ],
   );
-  assert.ok(pdfChecks({ steps: [] }, "product").includes("There are no steps."));
+  assert.ok(
+    pdfChecks({ steps: [] }, "product").includes("There are no steps."),
+  );
 });
 
 test("machine settings count for approvals and change history only when there are some", async () => {
@@ -665,11 +807,18 @@ test("machine settings count for approvals and change history only when there ar
     co = { depts: [] };
   assert.equal(
     await apFingerprint(p, "product", ""),
-    await apFingerprint({ ...p, set: [{ n: " ", v: "", u: "" }] }, "product", ""),
+    await apFingerprint(
+      { ...p, set: [{ n: " ", v: "", u: "" }] },
+      "product",
+      "",
+    ),
     "empty rows do not count",
   );
   const q = { ...p, set: [{ n: "Temperature", v: "220", u: "°C" }] };
-  assert.notEqual(await apFingerprint(p, "product", ""), await apFingerprint(q, "product", ""));
+  assert.notEqual(
+    await apFingerprint(p, "product", ""),
+    await apFingerprint(q, "product", ""),
+  );
   assert.deepEqual(settingsOf(q), q.set);
   assert.deepEqual(itemDiff(p, q, co, "product"), ["Machine settings"]);
 });
@@ -702,7 +851,87 @@ test("the app version is the same in js/version.js, package.json and CHANGELOG.m
   assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(require("../package.json").version, ver);
   assert.ok(
-    fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8").includes(`## ${ver} · ${date}`),
+    fs
+      .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
+      .includes(`## ${ver} · ${date}`),
     "CHANGELOG.md has an entry for this version",
   );
+});
+
+test("spare parts: links, export by name, import and merge", () => {
+  const U = require("../js/utils.js");
+  const p1 = { id: "p1", name: "Widget" },
+    S = {
+      lines: [{ id: "l1", name: "Line 1", products: [p1] }],
+      machines: [{ id: "m1", name: "Press" }],
+      parts: [
+        {
+          id: "a",
+          name: "Bearing",
+          no: "6204",
+          locs: ["Rack B", " ", "Line 1 cabinet"],
+          at: ["l:l1", "m:m1", "m:gone"],
+        },
+        { id: "b", name: "Belt", no: "", locs: ["Shelf 2"], at: ["m:m1"] },
+        { id: "c", name: "Spring", no: "S1", locs: [], at: [] },
+      ],
+    };
+  // Deleted machines are skipped; products use their line's parts.
+  assert.deepEqual(
+    U.partUses(S, S.parts[0]).map((u) => u.key),
+    ["l:l1", "m:m1"],
+  );
+  assert.equal(U.itemKey(S, p1, false), "l:l1");
+  assert.deepEqual(
+    U.partsOfKey(S, U.itemKey(S, p1, false)).map((x) => x.id),
+    ["a"],
+  );
+  // Export of the product: only its parts, links as names.
+  const out = U.partsForItems(S, [{ p: p1, kind: "product", line: "Line 1" }]);
+  assert.deepEqual(out, [
+    {
+      name: "Bearing",
+      no: "6204",
+      locs: ["Rack B", "Line 1 cabinet"],
+      note: "",
+      at: [{ line: "Line 1" }, { machine: "Press" }],
+    },
+  ]);
+  // Import into another browser: new ids, links found by name.
+  const T = {
+    lines: [{ id: "x1", name: "line 1", products: [] }],
+    machines: [],
+    parts: [
+      { id: "k", name: "Bearing 6204", no: "6204", locs: ["Store 1"], at: [] },
+    ],
+  };
+  const both = U.partsOut(S, S.parts);
+  // Only parts of the chosen items come along.
+  assert.deepEqual(
+    U.partsForPacks(both, [{ kind: "product", line: "Line 1", item: {} }]).map(
+      (x) => x.name,
+    ),
+    ["Bearing"],
+  );
+  assert.equal(U.mergeParts(T, both), 2); // Belt and Spring are new
+  const k = T.parts.find((x) => x.id == "k");
+  assert.deepEqual(k.locs, ["Store 1"], "an existing location is kept");
+  assert.deepEqual(k.at, ["l:x1"], "Press does not exist here");
+  assert.equal(T.parts.length, 3);
+  // Importing again adds nothing.
+  assert.equal(U.mergeParts(T, both), 0);
+  assert.equal(T.parts.length, 3);
+  // Full backups carry the parts as names too.
+  assert.equal(
+    U.fileContents({ ...S, co: {} }).parts[0].at[1].machine,
+    "Press",
+  );
+  // CSV rows.
+  assert.deepEqual(U.partsRows(S)[1], [
+    "Bearing",
+    "6204",
+    "Rack B; Line 1 cabinet",
+    "Line 1; Machine Press",
+    undefined,
+  ]);
 });

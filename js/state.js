@@ -3,7 +3,7 @@
 // files (views, undo, transfer, pdf, events, app) use these globals.
 const $ = (s) => document.querySelector(s);
 // Screens: T = "co" company setup, "h" home, "p" products, "m" machines,
-// "x" export & import.
+// "x" export & import, "pt" spare parts (PID = the open part).
 let S = { lines: [], machines: [] },
   // Export & import page: tree grouping ("line" or "dept") and filter text
   GRP = "line",
@@ -14,6 +14,7 @@ let S = { lines: [], machines: [] },
   LASTMISS = [], // photos missing in the last import, shown with the result
   WM = false, // add a company/department watermark to downloaded PDFs
   PS = "medium", // photo size in the PDF: "small", "medium" or "large"
+  PL = true, // print the location column in the PDF's spare parts table
   THEME = "auto", // "auto" (follow the device), "light" or "dark"
   V = { l: null, p: null },
   // Export & import page: export ticks, pending import, collapsed tree groups, result message
@@ -22,12 +23,15 @@ let S = { lines: [], machines: [] },
   COL = new Set(),
   XMSG = "",
   T = "h",
-  MID = null;
+  MID = null,
+  PID = null,
+  PQ = ""; // parts page search text
 // Set up state from saved data (see the Store.load() call at the end).
 function initState(data) {
   S = data && typeof data == "object" ? data : {};
   S.machines = S.machines || [];
   S.lines = S.lines || [];
+  S.parts = S.parts || [];
   S.co = normCo(S.co);
   if (!S.co.done && !S.co.depts.length) S.co.depts = [{ id: id(), name: "" }];
   T = S.co.done ? "h" : "co";
@@ -90,6 +94,7 @@ function loadView() {
     if (typeof v.help == "boolean") HELPS.x = v.help; // older setting
     if (typeof v.wm == "boolean") WM = v.wm;
     if (PHOTO_SIZES[v.ps]) PS = v.ps;
+    if (typeof v.pl == "boolean") PL = v.pl;
     if (["auto", "light", "dark"].includes(v.theme)) THEME = v.theme;
     if (v.helps && typeof v.helps == "object")
       for (const k in HELPS)
@@ -117,6 +122,7 @@ function saveView() {
         helps: HELPS,
         wm: WM,
         ps: PS,
+        pl: PL,
         theme: THEME,
       }),
     );

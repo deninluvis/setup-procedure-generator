@@ -26,6 +26,13 @@ const psBox = () =>
     )
     .join("")}</select></label>`;
 
+// Print the Location column in the spare parts table (only shown when the
+// procedure has spare parts).
+const plBox = (p, mm) =>
+  partsOfKey(S, itemKey(S, p, mm)).length
+    ? `<label class="chk"><input type="checkbox" data-pl="1"${PL ? " checked" : ""}> <span>Print spare part locations</span></label>`
+    : "";
+
 const wmBox = (p) => {
   const lines = wmLines(p);
   return `<label class="chk"><input type="checkbox" data-wm="1"${WM && lines.length ? " checked" : ""}${lines.length ? "" : " disabled"}> <span>Add watermark to the PDF${lines.length ? `: <b>${lines.map(esc).join(" · ")}</b>` : " (enter a company name first)"}</span></label>`;
@@ -415,6 +422,66 @@ async function mkPdf(o) {
       cells.forEach((lines, c) => {
         d.rect(x, y, cols[c], rh);
         d.setFont("helvetica", c == 1 ? "bold" : "normal");
+        lines.forEach((l, k) => d.text(l, x + 2, y + 5.8 + k * 4.6));
+        x += cols[c];
+      });
+      y += rh;
+    });
+    y += 4;
+  }
+  // Spare parts: Part | Part no. (| Location, when "Print spare part
+  // locations" is ticked). Not for an approver's review copy.
+  const spares = own ? partsOfKey(S, itemKey(S, p, mm)) : [];
+  if (spares.length) {
+    sec("Spare parts");
+    const cols = PL ? [CW - 115, 45, 70] : [CW - 60, 60],
+      heads = PL ? ["Part", "Part no.", "Location"] : ["Part", "Part no."],
+      hh = 8;
+    const header = () => {
+      let x = M;
+      d.setDrawColor(...K);
+      d.setLineWidth(0.3);
+      d.setFont("helvetica", "bold");
+      d.setFontSize(9);
+      tc(K);
+      heads.forEach((t, c) => {
+        d.rect(x, y, cols[c], hh);
+        d.text(t, x + 2, y + 5.4);
+        x += cols[c];
+      });
+      y += hh;
+    };
+    need(hh + 9 + 2);
+    header();
+    spares.forEach((r) => {
+      d.setFont("helvetica", "normal");
+      d.setFontSize(10);
+      // Each location starts on its own line.
+      const cells = [r.name, r.no, partLocs(r)]
+          .slice(0, cols.length)
+          .map((v, c) =>
+            []
+              .concat(v)
+              .flatMap((t) =>
+                d.splitTextToSize(String(t || "").trim(), cols[c] - 4),
+              ),
+          ),
+        rh = Math.max(
+          9,
+          Math.max(...cells.map((x) => x.length || 1)) * 4.6 + 4.4,
+        );
+      if (y + rh > B) {
+        d.addPage();
+        y = M + 4;
+        header();
+      }
+      let x = M;
+      d.setDrawColor(...K);
+      d.setLineWidth(0.3);
+      tc(K);
+      cells.forEach((lines, c) => {
+        d.rect(x, y, cols[c], rh);
+        d.setFont("helvetica", c == 2 ? "bold" : "normal");
         lines.forEach((l, k) => d.text(l, x + 2, y + 5.8 + k * 4.6));
         x += cols[c];
       });

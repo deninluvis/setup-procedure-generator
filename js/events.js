@@ -73,7 +73,7 @@ document.addEventListener("click", async (e) => {
   if (t.closest(".kmenu")) MENU = ""; // an option was chosen
   if (VIEW && !/^(view|phMv)$/.test(t.dataset.a)) VIEW = null; // viewer closes
   if (t.dataset.a != "pickLine") PICK = "";
-  if (!/^(addOpen|addL|addP|addM)$/.test(t.dataset.a)) ADDING = "";
+  if (!/^(addOpen|addL|addP|addM|addPart)$/.test(t.dataset.a)) ADDING = "";
   const a = t.dataset.a,
     i = +t.dataset.i,
     j = +t.dataset.j,
@@ -205,6 +205,8 @@ document.addEventListener("click", async (e) => {
     c.appr = "";
     if (to) list.push(c);
     else list.splice(list.indexOf(p) + 1, 0, c);
+    // A copied machine uses the same spare parts.
+    if (mm) for (const x of partsOfKey(S, "m:" + p.id)) x.at.push("m:" + c.id);
     logAct(
       "change",
       `Duplicated ${itemLabel(p, mm ? "machine" : "product", mm ? null : L())} as "${name}"${to ? ` in line "${to.name}"` : ""}`,
@@ -238,6 +240,12 @@ document.addEventListener("click", async (e) => {
       dst.products.push(p);
     }
     S.lines = S.lines.filter((x) => x.id != src.id);
+    // Spare parts of the old line now belong to the line it merged into.
+    for (const x of S.parts)
+      if ((x.at || []).includes("l:" + src.id))
+        x.at = [
+          ...new Set(x.at.map((k) => (k == "l:" + src.id ? "l:" + dst.id : k))),
+        ];
     logAct("change", `Line "${src.name}" merged into "${dst.name}"`);
     V = { l: dst.id, p: null };
   } else if (a == "phMv") {
@@ -355,6 +363,7 @@ document.addEventListener("click", async (e) => {
   } else if (a == "tab") {
     T = t.dataset.t;
     MID = null;
+    PID = null;
     V = { l: null, p: null };
   } else if (a == "goHome") {
     T = S.co.done ? "h" : "co";
@@ -439,7 +448,7 @@ document.addEventListener("click", async (e) => {
       list = lineItems(S, l.id);
     if (!list.length) return alert("This line has no products yet.");
     exportZip(
-      planItems(list),
+      planItems(list, null, partsForItems(S, list)),
       `${safeName(l.name, "Line")} - line - ${dateStamp()}.zip`,
       t,
     ).then(() => R(true)); // closes the ⋮ menu once the file is saved
@@ -476,6 +485,7 @@ document.addEventListener("click", async (e) => {
     if (k == "hs") HS = "";
     else if (k == "xf") XF = "";
     else if (k == "lf") LF = "";
+    else if (k == "pq") PQ = "";
     else AF = "";
     R(true);
     const f = $(`[data-${k}]`);
@@ -590,6 +600,83 @@ document.addEventListener("click", async (e) => {
     R(true);
     $(`[data-a=tgl][data-g="${CSS.escape(t.dataset.g)}"]`).focus();
     return;
+  } else if (a == "openPart") {
+    T = "pt";
+    PID = t.dataset.id;
+    MID = null;
+    V = { l: null, p: null };
+  } else if (a == "partsHome") {
+    PID = null;
+  } else if (a == "addPart") {
+    if (!nw || !nw.trim()) return needName("Enter a part name.");
+    const x = {
+      id: id(),
+      name: nw.trim(),
+      no: "",
+      locs: [""],
+      note: "",
+      at: [],
+    };
+    S.parts.push(x);
+    logAct("change", `Spare part "${x.name}" created`);
+    PID = x.id;
+    focus = '[data-pf="no"]';
+  } else if (a == "addLoc") {
+    const x = S.parts.find((y) => y.id == PID);
+    x.locs = [...(x.locs && x.locs.length ? x.locs : [""]), ""];
+    save();
+    R(true);
+    $(`[data-ploc="${x.locs.length - 1}"]`).focus();
+    return;
+  } else if (a == "rmLoc") {
+    const x = S.parts.find((y) => y.id == PID),
+      v = String((x.locs || [])[i] || "").trim();
+    if (v) {
+      remember(`Location "${v}" removed`);
+      logAct("change", `Spare part "${x.name}" location removed: "${v}"`);
+    }
+    x.locs = (x.locs || []).filter((_, k) => k != i);
+    save();
+    return R(true);
+  } else if (a == "delPart") {
+    const x = S.parts.find((y) => y.id == PID);
+    if (
+      !(await ask(
+        `"${x.name || "Untitled part"}" is removed from the list and from ${count(partUses(S, x).length, "line or machine", "lines and machines")}. You can undo this until you close or reload the page.`,
+        { title: "Delete this part?", ok: "Delete part", danger: true },
+      ))
+    )
+      return R(true);
+    remember(`Part "${x.name}" deleted`);
+    logAct("delete", `Spare part "${x.name}" deleted`);
+    S.parts = S.parts.filter((y) => y !== x);
+    PID = null;
+  } else if (a == "rmUse") {
+    // On a part page: the open part; on a product/machine page: data-id.
+    const x = S.parts.find((y) => y.id == (t.dataset.id || PID)),
+      k = t.dataset.k,
+      u = partUses(S, x).find((v) => v.key == k);
+    remember(`"${x.name}" removed from ${u ? useName(u) : "the list"}`);
+    x.at = (x.at || []).filter((v) => v != k);
+    logAct(
+      "change",
+      `Spare part "${x.name}" no longer used in ${u ? useName(u) : "a removed line or machine"}`,
+    );
+    save();
+    return R(true);
+  } else if (a == "openUse") {
+    const k = t.dataset.k,
+      key = k.slice(2);
+    if (k.startsWith("m:")) {
+      T = "m";
+      MID = key;
+    } else {
+      T = "p";
+      V = { l: key, p: null };
+    }
+  } else if (a == "partsCsv") {
+    csvFile(`spare-parts-${dateStamp()}.csv`, partsRows(S)).then(() => R(true));
+    return;
   } else if (a == "openHit") {
     const [kind, hid] = t.dataset.k.split(":");
     if (kind == "m") {
@@ -619,15 +706,16 @@ document.addEventListener("click", async (e) => {
   } else if (a == "exItem") {
     const p = P(),
       kind = T == "m" ? "machine" : "product";
+    const one = [
+      {
+        p,
+        kind,
+        line: kind == "product" ? L().name : "",
+        dept: deptName(deptOf(p, S.co), S.co),
+      },
+    ];
     exportZip(
-      planItems([
-        {
-          p,
-          kind,
-          line: kind == "product" ? L().name : "",
-          dept: deptName(deptOf(p, S.co), S.co),
-        },
-      ]),
+      planItems(one, null, partsForItems(S, one)),
       `${safeName(p.name, kind)} - ${kind} - ${dateStamp()}.zip`,
       t,
     ).then(() => R(true)); // closes the ⋮ menu once the file is saved
@@ -651,6 +739,7 @@ document.addEventListener("click", async (e) => {
     S = {
       lines: [],
       machines: [],
+      parts: [],
       co: { name: "", depts: [{ id: id(), name: "" }] },
       log: S.log,
       act: S.act,
@@ -694,6 +783,26 @@ document.addEventListener("input", (e) => {
     const f = $("[data-xf]");
     f.focus();
     f.setSelectionRange(pos, pos);
+    return;
+  }
+  if (t.dataset.pq) {
+    PQ = t.value;
+    const pos = t.selectionStart;
+    R(true);
+    const f = $("[data-pq]");
+    f.focus();
+    f.setSelectionRange(pos, pos);
+    return;
+  }
+  if (t.dataset.pf || t.dataset.ploc !== undefined) {
+    const x = S.parts.find((y) => y.id == PID);
+    if (!x) return;
+    if (t.dataset.pf) x[t.dataset.pf] = t.value;
+    else {
+      x.locs = x.locs && x.locs.length ? x.locs : [""];
+      x.locs[+t.dataset.ploc] = t.value;
+    }
+    save();
     return;
   }
   if (t.dataset.co) {
@@ -787,6 +896,44 @@ document.addEventListener("change", async (e) => {
   if (t.dataset.ps) {
     PS = t.value;
     saveView();
+    return;
+  }
+  if (t.dataset.pl) {
+    PL = t.checked;
+    saveView();
+    return;
+  }
+  // A part's location was changed (the activity log keeps where it was).
+  if (t.dataset.ploc !== undefined && t.value.trim() != t.defaultValue.trim()) {
+    const x = S.parts.find((y) => y.id == PID),
+      was = t.defaultValue.trim(),
+      now = t.value.trim();
+    if (x)
+      logAct(
+        "change",
+        was
+          ? `Spare part "${x.name}" location changed from "${was}" to "${now || "(empty)"}"`
+          : `Spare part "${x.name}" location added: "${now}"`,
+      );
+    t.defaultValue = t.value;
+    return;
+  }
+  // Link a part to a line or machine: on the part page (data-use = key) or
+  // on a product/machine page (data-addpart = key, value = part id).
+  if (t.dataset.use || t.dataset.addpart) {
+    const k = t.dataset.addpart || t.value,
+      x = S.parts.find((y) => y.id == (t.dataset.addpart ? t.value : PID));
+    if (!x || !k) return;
+    x.at = [...(x.at || []), k];
+    const u = partUses(S, x).find((v) => v.key == k);
+    logAct(
+      "change",
+      `Spare part "${x.name}" used in ${u ? useName(u) : "a line or machine"}`,
+    );
+    save();
+    R(true);
+    const el = $(t.dataset.use ? "[data-use]" : "[data-addpart]");
+    if (el) el.focus();
     return;
   }
   // Safety equipment tick boxes: kept in the fixed PPE order.
@@ -920,6 +1067,18 @@ document.addEventListener("keydown", (e) => {
     const next = $(`[data-set="${+e.target.dataset.set + 1}"][data-sk="n"]`);
     if (next) next.focus();
     else $("[data-a=addSet]").click();
+    return;
+  }
+  // Enter in a location box: the next one, or a new one.
+  if (
+    e.key == "Enter" &&
+    e.target.dataset &&
+    e.target.dataset.ploc !== undefined
+  ) {
+    e.preventDefault();
+    const next = $(`[data-ploc="${+e.target.dataset.ploc + 1}"]`);
+    if (next) next.focus();
+    else $("[data-a=addLoc]").click();
     return;
   }
   if (e.key == "Enter" && e.target.dataset && e.target.dataset.hs) {
