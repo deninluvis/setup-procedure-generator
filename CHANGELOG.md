@@ -7,6 +7,11 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.5.1 · 2026-11-30
+
+- **New app icon:** a gear with step lines, on the browser tab, the installed app and the phone home screen. To see it on an installed app, install the app again.
+- User guide: the icon is on the cover.
+
 ## 1.5.0 · 2026-11-30
 
 - **Install as an app** in Settings: an **Install app** button in Chrome and Edge, and the steps for iPhone, iPad and other browsers. On an iPhone or iPad the installed app keeps its own data, so move it with a backup.
