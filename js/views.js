@@ -163,6 +163,21 @@ const fmtDay = (d) => {
   const [y, m, dd] = String(d).split("-").map(Number);
   return `${dd} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1] || ""} ${y}`;
 };
+// Settings → Install as an app: what to do on this device.
+const installHtml = () =>
+  `<h2>Install as an app</h2>${
+    isInstalled()
+      ? `<p class="m">Installed. The app opens from its own icon and works offline.</p>`
+      : !/^https?:$/.test(location.protocol)
+        ? `<p class="m">To install, open the app from its web address, not from a file on this computer.</p>`
+        : INSTALL_EV
+          ? `<p class="m">Open the app from its own icon, without the browser bars. It works offline.</p><button class="b" data-a="install">Install app</button><p class="m">The app uses the same data as this browser.</p>`
+          : /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+              (/Macintosh/.test(navigator.userAgent) &&
+                navigator.maxTouchPoints > 1)
+            ? `<p class="m">In Safari, select <b>Share</b>, then <b>Add to Home Screen</b>.</p><p class="m">NOTE: The Home Screen app keeps its own data. To move your data, export a full backup here and import it in the app.</p>`
+            : `<p class="m">Open the browser menu and select <b>Install app</b> or <b>Add to Home screen</b>. In Chrome or Edge on a computer, you can also select the install icon in the address bar.</p>`
+  }`;
 // Settings (⚙ in the top bar): company, backup, approvals, storage, logs, clear data.
 const SetV = () =>
   `<button class="lk" data-a="goHome">← Home</button><h1>Settings</h1>
@@ -179,6 +194,7 @@ const SetV = () =>
         `<label><input type="radio" name="theme" value="${k}"${THEME == k ? " checked" : ""}> ${n}</label>`,
     )
     .join("")}</div>
+${installHtml()}
 <h2 class="kbd-only">Keyboard shortcuts</h2><table class="log kbd-only"><tbody><tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Make the PDF of the open product or machine.</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add a step after the step you are in (or at the end).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo the last removal (when you do not type in a box).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Shows that your work is saved. The app saves automatically.</td></tr><tr><td><kbd>Esc</kbd></td><td>Close a menu, a photo or a question.</td></tr></tbody></table><p class="m kbd-only">On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
 <h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p>
 <h2>Help</h2><p class="m">Step-by-step instructions for authors, approvers and admins.</p><a class="b2" href="docs/user-guide.pdf" target="_blank" rel="noopener">Open the user guide (PDF)</a>

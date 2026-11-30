@@ -1000,6 +1000,31 @@ test("from a web address the app works offline after the first visit", async () 
   }
 });
 
+test("Settings offers Install app when the browser can install it", async () => {
+  const site = await serve();
+  try {
+    const { ctx, page, errors } = await open(site.url);
+    await setupCompany(page);
+    await settings(page);
+    assert.doesNotMatch(await page.textContent("#app"), /Installed\./);
+    assert.equal(await page.$("[data-a=install]"), null);
+    // Fake the browser's install offer; the person accepts it.
+    await page.evaluate(() => {
+      const e = new Event("beforeinstallprompt", { cancelable: true });
+      e.prompt = () => (window.PROMPTED = true);
+      e.userChoice = Promise.resolve({ outcome: "accepted" });
+      dispatchEvent(e);
+    });
+    await page.click("[data-a=install]");
+    await page.waitForFunction(() => window.PROMPTED && !INSTALL_EV);
+    await page.waitForSelector("[data-a=install]", { state: "detached" });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally {
+    site.close();
+  }
+});
+
 test("on a slow network the app opens from the stored copy within seconds", async () => {
   const site = await serve();
   try {

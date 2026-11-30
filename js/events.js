@@ -434,6 +434,13 @@ document.addEventListener("click", async (e) => {
     S.machines.push(m);
     logAct("change", `Created ${itemLabel(m, "machine")}`);
     MID = m.id;
+  } else if (a == "install") {
+    const ev = INSTALL_EV;
+    if (ev) {
+      ev.prompt();
+      const c = await ev.userChoice.catch(() => ({}));
+      if (c.outcome == "accepted") INSTALL_EV = null;
+    }
   } else if (a == "bk") {
     exportZip(
       planBackup(backupState()),

@@ -35,6 +35,18 @@ const startApp = () =>
 if (hasAccess()) startApp();
 else showLock(startApp);
 
+// Install as an app: keep the browser's offer for the Install app button in Settings.
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  INSTALL_EV = e;
+  if (T == "set") R(true);
+});
+addEventListener("appinstalled", () => {
+  INSTALL_EV = null;
+  toast("App installed", false);
+  if (T == "set") R(true);
+});
+
 // Offline support when opened from a web address (not needed for file://).
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol))
   navigator.serviceWorker.register("sw.js").catch(() => {});

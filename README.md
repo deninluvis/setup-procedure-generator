@@ -69,11 +69,13 @@ stored in `vendor/`.
 ### Install as an app (optional)
 
 When the app is opened from a web address (for example GitHub Pages, or `npm start`),
-the browser can install it like a normal app and it keeps working offline:
+the browser can install it like a normal app and it keeps working offline. **Settings → Install as an app**
+shows what to do on your device (with an **Install app** button in Chrome and Edge):
 
 - **Chrome / Edge (computer):** click the install icon at the right of the address bar.
 - **Android (Chrome):** menu ⋮ → **Add to Home screen** / **Install app**.
-- **iPhone / iPad (Safari):** Share → **Add to Home Screen**.
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen**. The Home Screen app keeps its own
+  data, separate from Safari: export a full backup in Safari and import it in the app.
 
 After the first visit the app opens with no connection, and a line under the top bar says
 **Offline: everything still works**. When online, it picks up updates automatically. On a

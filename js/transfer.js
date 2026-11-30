@@ -826,11 +826,8 @@ async function dl(name, data) {
       // Installed on a phone's home screen, the browser ignores the file name
       // of a download (iPhones save it under a random name); the share sheet
       // keeps it ("Save to Files", Drive, email…).
-      const installed =
-        navigator.standalone ||
-        (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
       if (
-        installed &&
+        isInstalled() &&
         /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
         navigator.canShare &&
         navigator.canShare({ files: [file] })
