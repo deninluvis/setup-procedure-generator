@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="6" fill="#000"/>
-  <rect x="7" y="5.5" width="18" height="22" rx="2.5" fill="none" stroke="#fff" stroke-width="2.5"/>
-  <rect x="11" y="3" width="10" height="5" rx="1.5" fill="#fff"/>
-  <path d="M10.5 14.5l2 2 3.5-3.8M10.5 21.5l2 2 3.5-3.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18.5 15h3M18.5 22h3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+  <path fill="#fff" fill-rule="evenodd" d="M16.06 9.79 L17.94 10.07 L17.94 11.93 L16.06 12.21 L15.43 13.72 L16.56 15.25 L15.25 16.56 L13.72 15.43 L12.21 16.06 L11.93 17.94 L10.07 17.94 L9.79 16.06 L8.28 15.43 L6.75 16.56 L5.44 15.25 L6.57 13.72 L5.94 12.21 L4.06 11.93 L4.06 10.07 L5.94 9.79 L6.57 8.28 L5.44 6.75 L6.75 5.44 L8.28 6.57 L9.79 5.94 L10.07 4.06 L11.93 4.06 L12.21 5.94 L13.72 6.57 L15.25 5.44 L16.56 6.75 L15.43 8.28Z M13.20 11 a2.2 2.2 0 1 0 -4.4 0 a2.2 2.2 0 1 0 4.4 0Z"/>
+<path d="M20 9h6M20 16h6M6 23h20" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M6 27.5h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
 </svg>
