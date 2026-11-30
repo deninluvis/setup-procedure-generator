@@ -13,6 +13,7 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - Work orders completed: W/O no., line or machine, description, remarks and time.
 - Other works: description, remarks and time. The day's total time is shown.
 - Shift (Morning, Afternoon, Night) on each report.
+- One report per person and day; the list is sorted by date, then name and shift.
 - Each login sees only its own reports. Admins see everyone's, with a filter by name.
 - Download a day as PDF, or the reports shown (search and date range) as CSV for Excel.
 - Each report is a Work day, a Day off or a Vacation (with a description). The list counts working days, days off and vacation days.

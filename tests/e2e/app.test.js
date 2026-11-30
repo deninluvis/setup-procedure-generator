@@ -1820,6 +1820,38 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
     await page.inputValue('[data-rw="0"][data-rk="no"]'),
     "WO-45871",
   );
+  // A second report moved onto an already written date: asked, and it can
+  // open the existing one instead (the second keeps its own date).
+  const other2 = await page.evaluate(() => {
+    const x = {
+      id: "r2",
+      date: "2026-01-05",
+      by: "Test User",
+      own: SESSION.id,
+      shift: "",
+      wo: [],
+      ot: [],
+    };
+    S.reports.push(x);
+    RID = "r2";
+    R();
+    return S.reports.find((y) => y.id != "r2").date;
+  });
+  await page.fill('[data-rf="date"]', other2);
+  assert.ok(
+    (await page.evaluate(() => window.ASKED)).some((q) =>
+      /already a report/.test(q),
+    ),
+  );
+  assert.equal(
+    await page.evaluate(() => S.reports.find((y) => y.id == "r2").date),
+    "2026-01-05",
+  );
+  assert.notEqual(
+    await page.evaluate(() => RID),
+    "r2",
+    "the written report opened",
+  );
   // Another login on this computer does not see it.
   const other = await page.evaluate(() => {
     SESSION = { ...SESSION, id: "someone-else" };

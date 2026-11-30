@@ -360,7 +360,9 @@ later work.
 **Home → Daily reports** is a diary of the work you did each day. Each login sees only its
 own reports; admins see everyone's, with a filter by name.
 
-1. Press **＋ Today's report** (it opens today's report if you already started one).
+1. Press **＋ Today's report** (it opens today's report if you already started one). Each person
+   has one report per day: changing a report's date to a day that is already written asks to
+   open that report instead.
 2. Choose **Work day**, **Day off** or **Vacation** at the top, and check the **Date** and
    **Written by**. A day off needs nothing else; a vacation has one **Description** box.
    For a work day, choose the **Shift** (Morning, Afternoon or Night) and go on below.
@@ -376,8 +378,10 @@ own reports; admins see everyone's, with a filter by name.
 W/O number, a word or a machine, and set **From** / **To** dates; **⋮ → Download the reports
 shown** saves them as a CSV for Excel, and **⋮ → Copy the reports shown** copies them all
 as one document, one day after the other (one row per work order or other work, time as h:mm).
-Changes are recorded in the activity log. Full backups include the reports; when a full backup
-is added to existing data, reports that are not there yet are added.
+The list is sorted newest date first; reports of the same date by name, then shift. Copies and
+CSVs go oldest first. Changes are recorded in the activity log. Full backups include the
+reports; when a full backup is added to existing data, reports that are not there yet are
+added, except a second report for a person and date already written (the one here is kept).
 
 ## Spare parts
 

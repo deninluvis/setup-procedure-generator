@@ -63,7 +63,7 @@ function rpShown() {
               .includes(q),
           )),
     )
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    .sort(rpOrder(false));
 }
 // Home card text: today's report of this login.
 function rpHome() {
@@ -261,7 +261,7 @@ async function rpClick(a, t, i) {
     return;
   }
   if (a == "rpCopyAll") {
-    const list = rpShown().slice().reverse(); // oldest first
+    const list = rpShown().sort(rpOrder(true)); // oldest first
     if (!list.length) return R(true), alert("No reports to copy.");
     await rpCopy(list);
     return R(true);
@@ -279,7 +279,7 @@ async function rpClick(a, t, i) {
     return R(true);
   }
   if (a == "rpCsv") {
-    const list = rpShown().slice().reverse(); // oldest first
+    const list = rpShown().sort(rpOrder(true)); // oldest first
     if (!list.length) return R(true), alert("No reports to download.");
     const span = list.length
       ? `${list[0].date} to ${list[list.length - 1].date}`
@@ -378,6 +378,26 @@ function rpInput(t) {
     return false;
   const r = myReport();
   if (!r) return true;
+  // One report per person and date: a date that is already written asks to
+  // open that report instead, and this report keeps its date.
+  if (d.rf == "date") {
+    const dup = S.reports.find(
+      (x) => x !== r && x.date == t.value && (x.own || "") == (r.own || ""),
+    );
+    if (dup) {
+      t.value = r.date;
+      ask(
+        `There is already a report for ${fmtDate(dup.date)}. Each day has one report. This report keeps its date.`,
+        { title: "Date already written", ok: "Open that report" },
+      ).then((open) => {
+        if (open) {
+          RID = dup.id;
+          R();
+        }
+      });
+      return true;
+    }
+  }
   if (d.rf) r[d.rf] = t.value;
   else (d.rw !== undefined ? r.wo[+d.rw] : r.ot[+d.ro])[d.rk] = t.value;
   save();

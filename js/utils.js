@@ -880,6 +880,37 @@ const reportRows = (S, list) => [
   }),
 ];
 
+// Sort order of reports: by date (newest first, or oldest first when asc);
+// the same date by name, then shift (morning, afternoon, night, none).
+const rpOrder = (asc) => (a, b) => {
+  const sh = (r) => ["morning", "afternoon", "night"].indexOf(r.shift) >>> 0;
+  return (
+    (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) * (asc ? 1 : -1) ||
+    nameKey(a.by).localeCompare(nameKey(b.by)) ||
+    sh(a) - sh(b)
+  );
+};
+// Imported reports to add: not already here (same id), and not a second
+// report for a person and date already written (kept: the one here).
+// Returns { add, skipped }.
+const rpImport = (have, list) => {
+  const key = (r) => (r.own || "") + "|" + r.date,
+    ids = new Set(have.map((r) => r.id)),
+    days = new Set(have.map(key)),
+    add = [];
+  let skipped = 0;
+  for (const r of Array.isArray(list) ? list : []) {
+    if (!r || !r.id || !Array.isArray(r.wo) || ids.has(r.id)) continue;
+    if (days.has(key(r))) {
+      skipped++;
+      continue;
+    }
+    ids.add(r.id);
+    days.add(key(r));
+    add.push({ ...r, ot: r.ot || [] });
+  }
+  return { add, skipped };
+};
 // "1 h 30 min", "45 min", "2 h"; "" for null.
 const fmtDur = (mins) =>
   mins == null
@@ -1423,6 +1454,8 @@ if (typeof module !== "undefined")
     fmtHM,
     reportRows,
     rpDoc,
+    rpOrder,
+    rpImport,
     fmtDur,
     toMinutes,
     fmtTime,

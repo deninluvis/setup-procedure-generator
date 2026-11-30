@@ -1055,3 +1055,48 @@ test("daily reports: day off, vacation and the copied document", () => {
     ["2026-12-02", "Sam", "", "Day off", "", "", "", "", ""],
   ]);
 });
+
+test("daily reports: order and one report per person and date on import", () => {
+  const U = require("../js/utils.js");
+  const r = (id, date, by, shift, own = by) => ({
+    id,
+    date,
+    by,
+    shift,
+    own,
+    wo: [],
+  });
+  const list = [
+    r("a", "2026-11-29", "Sam", "night"),
+    r("b", "2026-11-30", "zoe", ""),
+    r("c", "2026-11-30", "Sam", "night"),
+    r("d", "2026-11-30", "Sam", "morning", "Sam2"),
+  ];
+  assert.deepEqual(
+    list
+      .slice()
+      .sort(U.rpOrder(false))
+      .map((x) => x.id),
+    ["d", "c", "b", "a"],
+  );
+  assert.deepEqual(
+    list
+      .slice()
+      .sort(U.rpOrder(true))
+      .map((x) => x.id),
+    ["a", "d", "c", "b"],
+  );
+  const res = U.rpImport(list, [
+    r("a", "2026-11-29", "Sam", "night"), // already here
+    r("x", "2026-11-30", "Sam", ""), // Sam already wrote 30 Nov
+    r("y", "2026-12-01", "Sam", ""),
+    r("z", "2026-12-01", "Sam", ""), // two in the file for the same day
+    { id: "bad" },
+  ]);
+  assert.deepEqual(
+    res.add.map((x) => x.id),
+    ["y"],
+  );
+  assert.equal(res.skipped, 2);
+  assert.deepEqual(res.add[0].ot, []);
+});

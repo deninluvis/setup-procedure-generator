@@ -767,15 +767,11 @@ async function applyImport() {
       ),
       rep = res.filter((r) => r.replaced).length,
       np = mergeParts(S, partsForPacks(IMP.parts, chosen)),
-      // Daily reports in a full backup that are not here yet (same id).
-      nr = (IMP.reports || []).filter(
-        (r) =>
-          r &&
-          r.id &&
-          Array.isArray(r.wo) &&
-          !S.reports.some((x) => x.id == r.id),
-      );
-    S.reports.push(...nr.map((r) => ({ ...r, ot: r.ot || [] })));
+      // Daily reports in a full backup that are not here yet (one per
+      // person and date: the one here is kept).
+      rpi = rpImport(S.reports, IMP.reports),
+      nr = rpi.add;
+    S.reports.push(...nr);
     msg =
       [
         res.length - rep && `${count(res.length - rep, "item", "items")} added`,
@@ -783,6 +779,8 @@ async function applyImport() {
         np && count(np, "spare part", "spare parts") + " added",
         nr.length &&
           count(nr.length, "daily report", "daily reports") + " added",
+        rpi.skipped &&
+          `${count(rpi.skipped, "daily report", "daily reports")} skipped (date already written)`,
         co && "company details updated",
       ]
         .filter(Boolean)
