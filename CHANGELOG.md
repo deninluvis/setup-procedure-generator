@@ -7,6 +7,10 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.4.1 · 2026-11-30
+
+- **New browser tab icon:** a bolder clipboard that is easy to see in a small tab. Older browsers get it too.
+
 ## 1.4.0 · 2026-11-30
 
 - **Monthly summary** on the Daily reports page: working days, days off, vacation days, days not written, work orders, other works, total time and time per line or machine. **Copy summary** copies it as a document.
