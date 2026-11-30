@@ -9,7 +9,8 @@ let RQ = "", // search text
   RFROM = "", // date range "YYYY-MM-DD" (empty = open)
   RTO = "",
   RWHO = "", // admins: show one person's reports ("" = everyone)
-  RP_SNAP = null; // { id, json } of the open report, to log edits
+  RP_SNAP = null, // { id, json } of the open report, to log edits
+  RSUM = null; // open monthly summary: "YYYY-MM"
 
 const today = () => dateStamp();
 // Whose reports: the login code (its hash), so a name typo does not matter.
@@ -73,6 +74,46 @@ function rpHome() {
   return r ? "Today: " + rpCounts(r) : "Today: not written yet";
 }
 
+// Home: a reminder when yesterday has no report (only for people who write
+// daily reports).
+const yesterday = () => {
+  const t = new Date();
+  t.setDate(t.getDate() - 1);
+  return dateStamp(t);
+};
+function rpMissing() {
+  const mine = S.reports.filter((x) => (x.own || "") == ownKey());
+  if (!mine.length || mine.some((x) => x.date == yesterday())) return "";
+  return `<div class="bkbar" role="status"><span>Yesterday's daily report is not written</span><button class="lk" data-a="rpYest">Write it</button></div>`;
+}
+
+// Monthly summary page: day counts, work and time per line or machine, for
+// the reports the list shows (an admin's name filter applies).
+function RpSumV() {
+  const list = rpShown(),
+    names = new Set(list.map((r) => nameKey(r.by))),
+    who =
+      names.size > 1
+        ? "Everyone"
+        : (list[0] && list[0].by) || (SESSION && SESSION.who) || "",
+    st = rpMonth(S, list, RSUM, today()),
+    row = (k, v) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`;
+  return (
+    `<button class="lk" data-a="rpList">← All reports</button><h1>Monthly summary</h1>
+<div class="row" style="flex-wrap:wrap;align-items:flex-end"><label class="f">Month<input type="month" data-rsum="1" value="${esc(RSUM)}"></label><button class="b2" data-a="rpSumCopy">${IC.copy} Copy summary</button></div>
+<p class="m">${esc(who)} · ${esc(monthName(RSUM))}</p>
+<h2>Days</h2><table class="rpsum"><tbody>${row("Working days", st.work)}${row("Days off", st.off)}${row("Vacation days", st.vac)}${who == "Everyone" ? "" : row("Days not written", st.missing.length)}</tbody></table>` +
+    (who != "Everyone" && st.missing.length
+      ? `<p class="m">Not written: ${esc(dayRanges(st.missing))} ${esc(monthName(RSUM))}. Mark days without work as <b>Day off</b>.</p>`
+      : "") +
+    `<h2>Work</h2><table class="rpsum"><tbody>${row("Work orders completed", `${st.wo} · ${fmtDur(st.woMin) || "–"}`)}${row("Other works", `${st.ot} · ${fmtDur(st.otMin) || "–"}`)}${row("Total working time", fmtDur(st.total) || "–")}</tbody></table>
+<h2>Time per line or machine</h2>` +
+    (st.by.length
+      ? `<table class="rpsum"><thead><tr><th>Line / machine</th><th>Work orders</th><th>Time</th></tr></thead><tbody>${st.by.map((e) => `<tr><td>${esc(e.name)}</td><td>${e.n}</td><td>${fmtDur(e.min) || "–"}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="empty">No work orders in this month.</p>`)
+  );
+}
+
 // "12 working days · 2 days off · 5 vacation days · 86 h 30 min"
 function rpSummary(list) {
   const n = (k) => list.filter((r) => (r.day || "") == k).length,
@@ -94,7 +135,7 @@ function RpListV() {
       : [];
   return (
     `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Daily reports", () => `<button data-a="rpCopyAll">Copy the reports shown (for documents)</button><button data-a="rpCsv">Download the reports shown (CSV for Excel)</button>`)}<p class="m">${isAdmin() ? "Reports of everyone who logs in on this computer." : "Your own reports. Other people's reports are not shown."}</p>
-<button class="b" data-a="rpToday">＋ Today's report</button>` +
+<div class="row" style="flex-wrap:wrap"><button class="b" data-a="rpToday">＋ Today's report</button>${S.reports.some(canSee) ? `<button class="b2" data-a="rpSum">Monthly summary</button>` : ""}</div>` +
     (mine.length
       ? `<div class="rpbar">${sbox(`<input type="search" data-rq="1" value="${esc(RQ)}" placeholder="Search W/O no., words, machines" aria-label="Search the reports">`, "rq")}<label class="f">From<input type="date" data-rd="from" value="${esc(RFROM)}"></label><label class="f">To<input type="date" data-rd="to" value="${esc(RTO)}"></label>${
           names.length > 1
@@ -236,14 +277,35 @@ async function rpCopy(list) {
 // Clicks on data-a="rp…" (from the click handler in events.js).
 async function rpClick(a, t, i) {
   const r = myReport();
-  if (a == "rpToday") {
-    let x = S.reports.find(
-      (y) => y.date == today() && (y.own || "") == ownKey(),
-    );
+  if (a == "rpSum") {
+    RSUM = today().slice(0, 7);
+    RID = null;
+    return R();
+  }
+  if (a == "rpSumCopy") {
+    const list = rpShown(),
+      names = new Set(list.map((r) => nameKey(r.by))),
+      who =
+        names.size > 1
+          ? "Everyone"
+          : (list[0] && list[0].by) || (SESSION && SESSION.who) || "",
+      doc = rpMonthDoc(S, rpMonth(S, list, RSUM, today()), RSUM, who);
+    if (await window.copyRich(doc.html, doc.text))
+      toast(
+        "Copied the summary. Paste it into Word, a document or an email.",
+        false,
+      );
+    else alert("Could not copy the summary.");
+    return;
+  }
+  if (a == "rpToday" || a == "rpYest") {
+    const day = a == "rpYest" ? yesterday() : today();
+    let x = S.reports.find((y) => y.date == day && (y.own || "") == ownKey());
     if (!x) {
+      T = "dr";
       x = {
         id: id(),
-        date: today(),
+        date: day,
         by: (SESSION && SESSION.who) || "",
         own: ownKey(),
         shift: "",
@@ -254,7 +316,9 @@ async function rpClick(a, t, i) {
       logAct("change", `Daily report ${x.date} created`);
       save();
     }
+    T = "dr";
     RID = x.id;
+    RSUM = null;
     R();
     const f = $('[data-rw="0"][data-rk="no"]');
     if (f) f.focus();
@@ -272,6 +336,7 @@ async function rpClick(a, t, i) {
   }
   if (a == "rpList") {
     RID = null;
+    RSUM = null;
     return R();
   }
   if (a == "rpClearF") {
@@ -364,6 +429,13 @@ function rpInput(t) {
       R(true);
       const el = $(`input[name="rpkind"][value="${t.value}"]`);
       if (el) el.focus();
+    }
+    return true;
+  }
+  if (d.rsum) {
+    if (/^\d{4}-\d\d$/.test(t.value)) {
+      RSUM = t.value;
+      R(true);
     }
     return true;
   }

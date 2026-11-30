@@ -1820,6 +1820,18 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
     await page.inputValue('[data-rw="0"][data-rk="no"]'),
     "WO-45871",
   );
+  // Monthly summary of the reports shown, and its copy.
+  await page.click("[data-a=rpList]");
+  await page.click("[data-a=rpSum]");
+  assert.match(await page.textContent("h1"), /Monthly summary/);
+  assert.match(await page.textContent("#app"), /Working days\s*1/);
+  await page.click("[data-a=rpSumCopy]");
+  assert.match(
+    await page.evaluate(() => window.COPIED.text),
+    /MONTHLY WORK SUMMARY[\s\S]*Machine Press 2: +1 work order +\(1 h 30 min\)/,
+  );
+  await page.click("[data-a=rpList]");
+  await page.click("[data-a=rpOpen]");
   // A second report moved onto an already written date: asked, and it can
   // open the existing one instead (the second keeps its own date).
   const other2 = await page.evaluate(() => {
@@ -1852,6 +1864,24 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
     "r2",
     "the written report opened",
   );
+  // Home reminds about a missing report for yesterday; "Write it" opens it.
+  await page.evaluate(() => {
+    T = "h";
+    R();
+  });
+  assert.match(
+    await page.textContent(".bkbar"),
+    /Yesterday's daily report is not written/,
+  );
+  await page.click("[data-a=rpYest]");
+  assert.equal(
+    await page.inputValue('[data-rf="date"]'),
+    await page.evaluate(() => yesterday()),
+  );
+  await page.click("[data-a=goHome]");
+  assert.equal(await page.locator("[data-a=rpYest]").count(), 0);
+  // The top bar says the work is saved.
+  await page.waitForFunction(() => /Saved/.test($("#svd").textContent));
   // Another login on this computer does not see it.
   const other = await page.evaluate(() => {
     SESSION = { ...SESSION, id: "someone-else" };

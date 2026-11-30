@@ -181,7 +181,8 @@ panels (**?**). When the app changes, update both.
    and departments (use **+ Add department** for each one). Press **Continue**. (Moving from another computer? Use
    **Import backup** on that screen instead.)
 2. **Home page:** the top bar shows your company logo (or, without a logo, the company
-   name). The page has a search box and **Products**, **Machines**, **Daily reports** and **Spare parts**.
+   name) and **✓ Saved** (the app saves every change at once; "Not saved" in red means the
+   browser's storage is full). The page has a search box and **Products**, **Machines**, **Daily reports** and **Spare parts**.
    When procedures wait for approval or were rejected, a one-line note with **Open approvals** shows at the top.
    When a backup is due, a one-line reminder with **Back up now** shows at the top. Type in the search box to find a product or machine by name, code,
    product line or department, or a spare part by name, part number or location; click a result (or press Enter for the first one) to open it.
@@ -373,6 +374,14 @@ own reports; admins see everyone's, with a filter by name.
 5. The **Total time** of the day is shown at the bottom.
 6. **Copy report** copies the day as a formal document (title, details table, numbered work
    orders and other works, total time). Paste it into Word or an email: it keeps its tables.
+
+**Monthly summary** (on the Daily reports page) shows, for a month: working days, days off,
+vacation days, days not written, work orders and other works with their time, the total
+working time and the time per line or machine. **Copy summary** copies it as a document for
+Word or an email. Admins see the summary of the name chosen in the list filter (or everyone).
+
+If you write daily reports and yesterday has no report, the Home page shows a reminder with
+**Write it**.
 
 **⋮ → Download PDF** makes a one-page report with a signature line. On the list, search for a
 W/O number, a word or a machine, and set **From** / **To** dates; **⋮ → Download the reports
