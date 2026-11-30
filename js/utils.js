@@ -654,9 +654,14 @@ const addItem = (S, pk, replace) => {
 };
 
 // ---------- Spare parts ----------
-// S.parts = [{ id, name, no (part number), loc (location), note,
+// S.parts = [{ id, name, no (part number), locs: [location, …], note,
 //   at: ["l:<line id>", "m:<machine id>"] }]: where each part is used.
 const partKeys = (x) => (Array.isArray(x.at) ? x.at : []);
+// A part's locations that are filled in.
+const partLocs = (x) =>
+  (Array.isArray(x.locs) ? x.locs : [])
+    .map((v) => String(v ?? "").trim())
+    .filter(Boolean);
 // The lines and machines a part is used in: [{ key, kind, name }]. Links to
 // lines or machines that were deleted are skipped.
 const partUses = (S, part) =>
@@ -689,7 +694,7 @@ const partsOut = (S, parts) =>
   (parts || []).map((x) => ({
     name: String(x.name || ""),
     no: String(x.no || ""),
-    loc: String(x.loc || ""),
+    locs: partLocs(x),
     note: String(x.note || ""),
     at: partUses(S, x).map((u) => ({ [u.kind]: u.name })),
   }));
@@ -734,7 +739,7 @@ const partsForPacks = (parts, packs) => {
 };
 // Add imported parts (as partsOut makes them) to S. A part with the same part
 // number (or, without one, the same name) is the same part: its links are
-// added, and its location and note are kept (filled in only when empty).
+// added, and its locations and note are kept (filled in only when empty).
 // Links go to lines and machines with that name. Returns how many were new.
 const mergeParts = (S, parts) => {
   S.parts = S.parts || [];
@@ -754,14 +759,14 @@ const mergeParts = (S, parts) => {
           id: id(),
           name: str(x.name),
           no: str(x.no),
-          loc: str(x.loc),
+          locs: partLocs(x),
           note: str(x.note),
           at: [],
         }),
       );
       added++;
     } else {
-      if (!str(p.loc).trim()) p.loc = str(x.loc);
+      if (!partLocs(p).length) p.locs = partLocs(x);
       if (!str(p.note).trim()) p.note = str(x.note);
     }
     for (const u of Array.isArray(x.at) ? x.at : []) {
@@ -780,11 +785,11 @@ const mergeParts = (S, parts) => {
 };
 // Parts list as CSV rows (header first).
 const partsRows = (S) => [
-  ["Part", "Part number", "Location", "Used in", "Note"],
+  ["Part", "Part number", "Locations", "Used in", "Note"],
   ...(S.parts || []).map((x) => [
     x.name,
     x.no,
-    x.loc,
+    partLocs(x).join("; "),
     partUses(S, x).map(useName).join("; "),
     x.note,
   ]),
@@ -1169,6 +1174,7 @@ if (typeof module !== "undefined")
     esc,
     parseBackup,
     partUses,
+    partLocs,
     useName,
     partsOfKey,
     itemKey,

@@ -1633,8 +1633,10 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await typeNew(page, "Bearing 6204");
   await page.click("[data-a=addPart]");
   await page.fill('[data-pf="no"]', "SKF-6204");
-  await page.fill('[data-pf="loc"]', "Store 2, rack B");
-  await page.press('[data-pf="loc"]', "Tab"); // change event
+  await page.fill('[data-ploc="0"]', "Store 2, rack B");
+  await page.press('[data-ploc="0"]', "Enter"); // a second location box
+  await page.fill('[data-ploc="1"]', "Line 1 cabinet");
+  await page.press('[data-ploc="1"]', "Tab"); // change event
   // Used in: a line and a machine.
   const opts = await page.locator("[data-use] option").allTextContents();
   assert.deepEqual(opts, ["Choose…", "Line 1", "Machine Press 2"]);
@@ -1644,9 +1646,7 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   // The location change is in the activity log.
   assert.ok(
     await page.evaluate(() =>
-      S.act.some((e) =>
-        /moved from "\(no location\)" to "Store 2, rack B"/.test(e.text),
-      ),
+      S.act.some((e) => /location added: "Store 2, rack B"/.test(e.text)),
     ),
   );
   // Product page shows the parts of its line, with the location.
@@ -1654,13 +1654,14 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await page.click("[data-a=openP]");
   assert.match(
     await page.textContent('[data-sec="parts"]'),
-    /Bearing 6204.*SKF-6204.*Store 2, rack B/,
+    /Bearing 6204.*SKF-6204.*Locations: Store 2, rack B; Line 1 cabinet/,
   );
   // PDF: the table, with or without the location.
   let pdf = await download(page, () => menuClick(page, "[data-a=pdf]"));
   let txt = pdf.bytes.toString("latin1");
   assert.match(txt, /Spare parts/);
   assert.match(txt, /Store 2, rack B/);
+  assert.match(txt, /Line 1 cabinet/);
   await openMenu(page);
   await page.uncheck("[data-pl]");
   pdf = await download(page, () => page.click(".kmenu [data-a=pdf]"));
@@ -1680,7 +1681,7 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   assert.match(csv.name, /^spare-parts-.*\.csv$/);
   assert.match(
     csv.bytes.toString("utf8"),
-    /"Bearing 6204","SKF-6204","Store 2, rack B","Line 1; Machine Press 2"/,
+    /"Bearing 6204","SKF-6204","Store 2, rack B; Line 1 cabinet","Line 1; Machine Press 2"/,
   );
   // Removing a link from the product page; Undo puts it back.
   await page.click("[data-a=goHome]");
@@ -1708,9 +1709,11 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await B.page.waitForFunction(() => !IMP);
   assert.match(await B.page.textContent("#app"), /1 spare part added/);
   const parts = await B.page.evaluate(() =>
-    S.parts.map((x) => [x.name, x.loc, partUses(S, x).map((u) => u.name)]),
+    S.parts.map((x) => [x.name, x.locs, partUses(S, x).map((u) => u.name)]),
   );
-  assert.deepEqual(parts, [["Bearing 6204", "Store 2, rack B", ["Line 1"]]]);
+  assert.deepEqual(parts, [
+    ["Bearing 6204", ["Store 2, rack B", "Line 1 cabinet"], ["Line 1"]],
+  ]);
   await B.ctx.close();
   assert.deepEqual(errors, []);
   assert.deepEqual(B.errors, []);

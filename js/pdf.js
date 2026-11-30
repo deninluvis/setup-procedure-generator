@@ -456,10 +456,15 @@ async function mkPdf(o) {
     spares.forEach((r) => {
       d.setFont("helvetica", "normal");
       d.setFontSize(10);
-      const cells = [r.name, r.no, r.loc]
+      // Each location starts on its own line.
+      const cells = [r.name, r.no, partLocs(r)]
           .slice(0, cols.length)
           .map((v, c) =>
-            d.splitTextToSize(String(v || "").trim(), cols[c] - 4),
+            []
+              .concat(v)
+              .flatMap((t) =>
+                d.splitTextToSize(String(t || "").trim(), cols[c] - 4),
+              ),
           ),
         rh = Math.max(
           9,

@@ -374,14 +374,24 @@ const MV = () =>
   add("Machine name", "addM", "New machine");
 // ---------- Spare parts ----------
 const partHit = (x, q) =>
-  [x.name, x.no, x.loc, x.note, ...partUses(S, x).map((u) => u.name)].some(
-    (v) =>
-      String(v || "")
-        .toLowerCase()
-        .includes(q),
+  [
+    x.name,
+    x.no,
+    ...partLocs(x),
+    x.note,
+    ...partUses(S, x).map((u) => u.name),
+  ].some((v) =>
+    String(v || "")
+      .toLowerCase()
+      .includes(q),
   );
 const partLine = (x) =>
-  [x.no, x.loc && "Location: " + x.loc]
+  [
+    x.no,
+    partLocs(x).length &&
+      (partLocs(x).length > 1 ? "Locations: " : "Location: ") +
+        partLocs(x).join("; "),
+  ]
     .filter((v) => String(v || "").trim())
     .map(esc)
     .join(" · ");
@@ -415,11 +425,7 @@ function PartsV() {
 function PartV(x) {
   const uses = partUses(S, x),
     have = new Set(uses.map((u) => u.key)),
-    locs = [
-      ...new Set(
-        S.parts.map((y) => String(y.loc || "").trim()).filter(Boolean),
-      ),
-    ].sort(),
+    locs = [...new Set(S.parts.flatMap(partLocs))].sort(),
     free = [
       ...S.lines.map((l) => [
         "l:" + l.id,
@@ -434,7 +440,7 @@ function PartV(x) {
     `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu(esc(x.name) || "New part", () => `<button class="d" data-a="delPart">Delete part</button>`)}
 <label class="f">Part name<input data-pf="name" value="${esc(x.name)}"></label>
 <label class="f">Part number<input data-pf="no" value="${esc(x.no)}" placeholder="e.g. SKF 6204-2RS"></label>
-<label class="f">Location<input data-pf="loc" list="partLocs" value="${esc(x.loc)}" placeholder="e.g. Store 2, rack B, shelf 3"></label><datalist id="partLocs">${locs.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+<span class="f">Locations</span><p class="m">Add each place where this part is kept.</p>${(x.locs && x.locs.length ? x.locs : [""]).map((v, i) => `<div class="drow"><input data-ploc="${i}" list="partLocs" value="${esc(v)}" placeholder="${i ? "e.g. Line 1 cabinet, drawer 2" : "e.g. Store 2, rack B, shelf 3"}" aria-label="Location ${i + 1}"><button class="sm" data-a="rmLoc" data-i="${i}" aria-label="Remove location ${i + 1}">${IC.x}</button></div>`).join("")}<button class="b2" data-a="addLoc">＋ Add location</button><datalist id="partLocs">${locs.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
 <label class="f">Note<textarea data-pf="note" rows="2" placeholder="e.g. Order from the supplier when 2 are left">${esc(x.note)}</textarea></label>
 <h2>Used in</h2><p class="m">The product lines and machines that use this part.</p>` +
     (uses.length

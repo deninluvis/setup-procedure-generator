@@ -9,7 +9,7 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 
 ## 1.2.0 · 2026-11-30
 
-- New **Spare parts** page (Home): keep where each part is stored, with its part number and a note.
+- New **Spare parts** page (Home): keep where each part is stored (one or more locations), with its part number and a note.
 - Link a part to the product lines and machines that use it. Their pages show the parts and locations.
 - Find parts from the Home search by name, part number or location.
 - The PDF has a Spare parts table. Untick **Print spare part locations** to leave the locations out.

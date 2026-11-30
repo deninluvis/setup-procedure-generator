@@ -869,11 +869,11 @@ test("spare parts: links, export by name, import and merge", () => {
           id: "a",
           name: "Bearing",
           no: "6204",
-          loc: "Rack B",
+          locs: ["Rack B", " ", "Line 1 cabinet"],
           at: ["l:l1", "m:m1", "m:gone"],
         },
-        { id: "b", name: "Belt", no: "", loc: "Shelf 2", at: ["m:m1"] },
-        { id: "c", name: "Spring", no: "S1", loc: "", at: [] },
+        { id: "b", name: "Belt", no: "", locs: ["Shelf 2"], at: ["m:m1"] },
+        { id: "c", name: "Spring", no: "S1", locs: [], at: [] },
       ],
     };
   // Deleted machines are skipped; products use their line's parts.
@@ -892,7 +892,7 @@ test("spare parts: links, export by name, import and merge", () => {
     {
       name: "Bearing",
       no: "6204",
-      loc: "Rack B",
+      locs: ["Rack B", "Line 1 cabinet"],
       note: "",
       at: [{ line: "Line 1" }, { machine: "Press" }],
     },
@@ -902,7 +902,7 @@ test("spare parts: links, export by name, import and merge", () => {
     lines: [{ id: "x1", name: "line 1", products: [] }],
     machines: [],
     parts: [
-      { id: "k", name: "Bearing 6204", no: "6204", loc: "Store 1", at: [] },
+      { id: "k", name: "Bearing 6204", no: "6204", locs: ["Store 1"], at: [] },
     ],
   };
   const both = U.partsOut(S, S.parts);
@@ -915,7 +915,7 @@ test("spare parts: links, export by name, import and merge", () => {
   );
   assert.equal(U.mergeParts(T, both), 2); // Belt and Spring are new
   const k = T.parts.find((x) => x.id == "k");
-  assert.equal(k.loc, "Store 1", "an existing location is kept");
+  assert.deepEqual(k.locs, ["Store 1"], "an existing location is kept");
   assert.deepEqual(k.at, ["l:x1"], "Press does not exist here");
   assert.equal(T.parts.length, 3);
   // Importing again adds nothing.
@@ -930,7 +930,7 @@ test("spare parts: links, export by name, import and merge", () => {
   assert.deepEqual(U.partsRows(S)[1], [
     "Bearing",
     "6204",
-    "Rack B",
+    "Rack B; Line 1 cabinet",
     "Line 1; Machine Press",
     undefined,
   ]);

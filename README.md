@@ -359,17 +359,18 @@ later work.
 **Home → Spare parts** keeps one list of spare parts and where each is kept.
 
 1. Press **＋ New part** and type the name, for example "Bearing 6204".
-2. Fill in the **Part number**, the **Location** (for example "Store 2, rack B, shelf 3";
+2. Fill in the **Part number**, the **Locations** (for example "Store 2, rack B, shelf 3";
+   press **＋ Add location** or Enter when the part is kept in more than one place;
    locations you used before are suggested) and an optional **Note**.
 3. Under **Used in**, choose each product line and machine that uses the part.
 4. When a part moves, change its location once: every line and machine shows the new one.
-   The activity log (admins) keeps where it was.
+   The activity log (admins) keeps where it was. In the PDF, each location starts on its own line.
 
 Find a part from the Home search (name, part number or location) or the search box on
 the Spare parts page. **⋮ → Download the list** saves a CSV for Excel. Parts are not
 part of approvals, so changing a part or its location never changes an approval.
 Backups include all parts; exporting products or machines includes their parts, and
-importing matches parts by part number (or name), keeping the location already there.
+importing matches parts by part number (or name), keeping the locations already there.
 
 ## Storage
 

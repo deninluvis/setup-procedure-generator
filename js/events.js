@@ -609,11 +609,35 @@ document.addEventListener("click", async (e) => {
     PID = null;
   } else if (a == "addPart") {
     if (!nw || !nw.trim()) return needName("Enter a part name.");
-    const x = { id: id(), name: nw.trim(), no: "", loc: "", note: "", at: [] };
+    const x = {
+      id: id(),
+      name: nw.trim(),
+      no: "",
+      locs: [""],
+      note: "",
+      at: [],
+    };
     S.parts.push(x);
     logAct("change", `Spare part "${x.name}" created`);
     PID = x.id;
     focus = '[data-pf="no"]';
+  } else if (a == "addLoc") {
+    const x = S.parts.find((y) => y.id == PID);
+    x.locs = [...(x.locs && x.locs.length ? x.locs : [""]), ""];
+    save();
+    R(true);
+    $(`[data-ploc="${x.locs.length - 1}"]`).focus();
+    return;
+  } else if (a == "rmLoc") {
+    const x = S.parts.find((y) => y.id == PID),
+      v = String((x.locs || [])[i] || "").trim();
+    if (v) {
+      remember(`Location "${v}" removed`);
+      logAct("change", `Spare part "${x.name}" location removed: "${v}"`);
+    }
+    x.locs = (x.locs || []).filter((_, k) => k != i);
+    save();
+    return R(true);
   } else if (a == "delPart") {
     const x = S.parts.find((y) => y.id == PID);
     if (
@@ -770,9 +794,14 @@ document.addEventListener("input", (e) => {
     f.setSelectionRange(pos, pos);
     return;
   }
-  if (t.dataset.pf) {
+  if (t.dataset.pf || t.dataset.ploc !== undefined) {
     const x = S.parts.find((y) => y.id == PID);
-    if (x) x[t.dataset.pf] = t.value;
+    if (!x) return;
+    if (t.dataset.pf) x[t.dataset.pf] = t.value;
+    else {
+      x.locs = x.locs && x.locs.length ? x.locs : [""];
+      x.locs[+t.dataset.ploc] = t.value;
+    }
     save();
     return;
   }
@@ -875,12 +904,16 @@ document.addEventListener("change", async (e) => {
     return;
   }
   // A part's location was changed (the activity log keeps where it was).
-  if (t.dataset.pf == "loc" && t.value.trim() != t.defaultValue.trim()) {
-    const x = S.parts.find((y) => y.id == PID);
+  if (t.dataset.ploc !== undefined && t.value.trim() != t.defaultValue.trim()) {
+    const x = S.parts.find((y) => y.id == PID),
+      was = t.defaultValue.trim(),
+      now = t.value.trim();
     if (x)
       logAct(
         "change",
-        `Spare part "${x.name}" moved from "${t.defaultValue.trim() || "(no location)"}" to "${t.value.trim() || "(no location)"}"`,
+        was
+          ? `Spare part "${x.name}" location changed from "${was}" to "${now || "(empty)"}"`
+          : `Spare part "${x.name}" location added: "${now}"`,
       );
     t.defaultValue = t.value;
     return;
@@ -1034,6 +1067,18 @@ document.addEventListener("keydown", (e) => {
     const next = $(`[data-set="${+e.target.dataset.set + 1}"][data-sk="n"]`);
     if (next) next.focus();
     else $("[data-a=addSet]").click();
+    return;
+  }
+  // Enter in a location box: the next one, or a new one.
+  if (
+    e.key == "Enter" &&
+    e.target.dataset &&
+    e.target.dataset.ploc !== undefined
+  ) {
+    e.preventDefault();
+    const next = $(`[data-ploc="${+e.target.dataset.ploc + 1}"]`);
+    if (next) next.focus();
+    else $("[data-a=addLoc]").click();
     return;
   }
   if (e.key == "Enter" && e.target.dataset && e.target.dataset.hs) {
