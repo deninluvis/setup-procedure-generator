@@ -7,6 +7,11 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.5.0 · 2026-11-30
+
+- **Install as an app** in Settings: an **Install app** button in Chrome and Edge, and the steps for iPhone, iPad and other browsers. On an iPhone or iPad the installed app keeps its own data, so move it with a backup.
+- User guide: how to install the app.
+
 ## 1.4.1 · 2026-11-30
 
 - **New browser tab icon:** a bolder clipboard that is easy to see in a small tab. Older browsers get it too.

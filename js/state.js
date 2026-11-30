@@ -110,6 +110,15 @@ const L = () => S.lines.find((x) => x.id == V.l),
     return l && l.products.find((x) => x.id == V.p);
   };
 
+// Install as an app: INSTALL_EV = the browser's install offer (Chrome, Edge,
+// Android), kept by app.js until the person selects Install app.
+let INSTALL_EV = null;
+const isInstalled = () =>
+  !!(
+    navigator.standalone ||
+    (window.matchMedia && matchMedia("(display-mode: standalone)").matches)
+  );
+
 // ---------- View settings ----------
 // "Group by" and collapsed groups on the Export & import page are remembered
 // in this browser only (a convenience, not part of your data or backups).
