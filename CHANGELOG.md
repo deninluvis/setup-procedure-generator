@@ -18,6 +18,7 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - Download a day as PDF, or the reports shown (search and date range) as CSV for Excel.
 - Each report is a Work day, a Day off or a Vacation (with a description). The list counts working days, days off and vacation days.
 - **Copy report**: copies a day as a formal document that keeps its tables when pasted into Word or an email. The list's ⋮ copies all reports shown.
+- User guide updated: Spare parts, Daily reports, and Approvals in Settings.
 
 ## 1.2.0 · 2026-11-30
 
