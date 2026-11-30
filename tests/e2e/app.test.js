@@ -702,7 +702,7 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
 
 test("steps can be reordered by drag and drop", async () => {
   const { ctx, page, errors } = await open();
-  await page.setViewportSize({ width: 1200, height: 2400 }); // all steps on screen
+  await page.setViewportSize({ width: 1200, height: 3000 }); // all steps on screen
   await setupCompany(page);
   await newProduct(page);
   await page.fill('[data-s="0"]', "A");
@@ -1616,4 +1616,102 @@ test("undo warns before also undoing later changes", async () => {
   assert.equal(await page.locator("[data-tool]").count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test("spare parts: list, locations, used in lines and machines, search, PDF, CSV, export", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await newProduct(page); // Line 1 / Widget A
+  await page.click("[data-a=goHome]");
+  await page.click("[data-a=tab][data-t=m]");
+  await typeNew(page, "Press 2");
+  await page.click("[data-a=addM]");
+  // Home card → Parts page → new part.
+  await page.click("[data-a=goHome]");
+  await page.click("[data-a=tab][data-t=pt]");
+  assert.match(await page.textContent(".empty"), /No spare parts yet/);
+  await typeNew(page, "Bearing 6204");
+  await page.click("[data-a=addPart]");
+  await page.fill('[data-pf="no"]', "SKF-6204");
+  await page.fill('[data-pf="loc"]', "Store 2, rack B");
+  await page.press('[data-pf="loc"]', "Tab"); // change event
+  // Used in: a line and a machine.
+  const opts = await page.locator("[data-use] option").allTextContents();
+  assert.deepEqual(opts, ["Choose…", "Line 1", "Machine Press 2"]);
+  await page.selectOption("[data-use]", { label: "Line 1" });
+  await page.selectOption("[data-use]", { label: "Machine Press 2" });
+  assert.match(await page.textContent(".uses"), /Line 1.*Machine Press 2/);
+  // The location change is in the activity log.
+  assert.ok(
+    await page.evaluate(() =>
+      S.act.some((e) =>
+        /moved from "\(no location\)" to "Store 2, rack B"/.test(e.text),
+      ),
+    ),
+  );
+  // Product page shows the parts of its line, with the location.
+  await page.click('[data-a=openUse][data-k^="l:"]');
+  await page.click("[data-a=openP]");
+  assert.match(
+    await page.textContent('[data-sec="parts"]'),
+    /Bearing 6204.*SKF-6204.*Store 2, rack B/,
+  );
+  // PDF: the table, with or without the location.
+  let pdf = await download(page, () => menuClick(page, "[data-a=pdf]"));
+  let txt = pdf.bytes.toString("latin1");
+  assert.match(txt, /Spare parts/);
+  assert.match(txt, /Store 2, rack B/);
+  await openMenu(page);
+  await page.uncheck("[data-pl]");
+  pdf = await download(page, () => page.click(".kmenu [data-a=pdf]"));
+  txt = pdf.bytes.toString("latin1");
+  assert.match(txt, /SKF-6204/);
+  assert.doesNotMatch(txt, /Store 2, rack B/);
+  // Export of the product carries the part; import elsewhere links it again.
+  const zip = await download(page, () => menuClick(page, "[data-a=exItem]"));
+  // Home search finds the part by location.
+  await page.click("[data-a=goHome]");
+  await page.fill("[data-hs]", "rack b");
+  await page.click("#hres [data-a=openPart]");
+  assert.equal(await page.inputValue('[data-pf="name"]'), "Bearing 6204");
+  // CSV for Excel.
+  await page.click("[data-a=partsHome]");
+  const csv = await download(page, () => menuClick(page, "[data-a=partsCsv]"));
+  assert.match(csv.name, /^spare-parts-.*\.csv$/);
+  assert.match(
+    csv.bytes.toString("utf8"),
+    /"Bearing 6204","SKF-6204","Store 2, rack B","Line 1; Machine Press 2"/,
+  );
+  // Removing a link from the product page; Undo puts it back.
+  await page.click("[data-a=goHome]");
+  await page.click("[data-a=tab][data-t=p]");
+  await page.click("[data-a=openL]");
+  await page.click("[data-a=openP]");
+  await page.click('[data-sec="parts"] [data-a=rmUse]');
+  assert.equal(await page.locator('[data-sec="parts"] .prow').count(), 0);
+  await page.click("#toast [data-undo]");
+  assert.equal(await page.locator('[data-sec="parts"] .prow').count(), 1);
+  await ctx.close();
+
+  // A fresh browser: importing the product brings the part, linked to Line 1.
+  const B = await open();
+  await setupCompany(B.page);
+  const f = path.join(
+    fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sp-")),
+    "parts-export.zip",
+  );
+  fs.writeFileSync(f, zip.bytes);
+  await settings(B.page, "[data-a=goX]");
+  await B.page.click("[data-a=xtab][data-t=im]");
+  await B.page.setInputFiles("[data-imp]", f);
+  await B.page.click("[data-a=iDo]");
+  await B.page.waitForFunction(() => !IMP);
+  assert.match(await B.page.textContent("#app"), /1 spare part added/);
+  const parts = await B.page.evaluate(() =>
+    S.parts.map((x) => [x.name, x.loc, partUses(S, x).map((u) => u.name)]),
+  );
+  assert.deepEqual(parts, [["Bearing 6204", "Store 2, rack B", ["Line 1"]]]);
+  await B.ctx.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(B.errors, []);
 });

@@ -33,6 +33,7 @@ const parseBackup = (j) => {
   const b = {
     lines: j.lines,
     machines: Array.isArray(j.machines) ? j.machines : [],
+    parts: Array.isArray(j.parts) ? j.parts : [],
   };
   if (typeof j.logo == "string" && j.logo.startsWith("data:image/"))
     b.logo = j.logo;
@@ -267,7 +268,8 @@ const planBackup = (S) => {
 // Products and machines -> { data, files }, to share with another app.
 // list: [{ p, kind: "product" | "machine", line, dept }] (line and dept are names).
 // company: optional { co, logo } to include company name, departments and logo.
-const planItems = (list, company) => {
+// parts: optional spare parts for these items, from partsForItems().
+const planItems = (list, company, parts) => {
   const pl = imgPlanner();
   const data = {
     format: "setup-procedures-items",
@@ -291,6 +293,7 @@ const planItems = (list, company) => {
             ),
     })),
   };
+  if (parts && parts.length) data.parts = parts; // from partsForItems()
   if (company) {
     data.company = {
       name: company.co.name,
@@ -511,7 +514,8 @@ const backupPacks = (b) => [
   })),
 ];
 
-// What an imported file holds: { packs, company, full } or null if not valid.
+// What an imported file holds: { packs, company, full, parts } or null if not valid.
+// parts: spare parts with their links as names (see partsOut).
 // full is the whole backup (for "replace everything"); company is
 // { name, depts: [names], logo? } or null.
 const fileContents = (data) => {
@@ -526,7 +530,14 @@ const fileContents = (data) => {
             logo: c.logo || undefined,
           }
         : null;
-    return packs.length || company ? { packs, company, full: null } : null;
+    return packs.length || company
+      ? {
+          packs,
+          company,
+          full: null,
+          parts: Array.isArray(data.parts) ? data.parts : [],
+        }
+      : null;
   }
   const b = parseBackup(data);
   if (!b) return null;
@@ -538,6 +549,7 @@ const fileContents = (data) => {
       logo: b.logo,
     },
     full: b,
+    parts: partsOut(b, b.parts),
   };
 };
 
@@ -640,6 +652,143 @@ const addItem = (S, pk, replace) => {
   list.push(it);
   return { kind: pk.kind, lineId, item: it, replaced: false };
 };
+
+// ---------- Spare parts ----------
+// S.parts = [{ id, name, no (part number), loc (location), note,
+//   at: ["l:<line id>", "m:<machine id>"] }]: where each part is used.
+const partKeys = (x) => (Array.isArray(x.at) ? x.at : []);
+// The lines and machines a part is used in: [{ key, kind, name }]. Links to
+// lines or machines that were deleted are skipped.
+const partUses = (S, part) =>
+  partKeys(part)
+    .map((k) => {
+      const ln = k.startsWith("l:"),
+        o = (ln ? S.lines : S.machines).find((x) => x.id == k.slice(2));
+      return o && { key: k, kind: ln ? "line" : "machine", name: o.name };
+    })
+    .filter(Boolean);
+// "Line 1" / "Machine Press 2" for a part's link (no "Line Line 1").
+const useName = (u) => {
+  const w = u.kind == "line" ? "Line" : "Machine";
+  return nameKey(u.name).startsWith(w.toLowerCase())
+    ? u.name
+    : `${w} ${u.name}`;
+};
+// Parts used by one line ("l:<id>") or machine ("m:<id>").
+const partsOfKey = (S, key) =>
+  (S.parts || []).filter((x) => partKeys(x).includes(key));
+// The key of the line a product is in, or of a machine.
+const itemKey = (S, p, machine) => {
+  if (machine) return "m:" + p.id;
+  const l = S.lines.find((x) => x.products.includes(p));
+  return l ? "l:" + l.id : "";
+};
+// Parts for a file: links as names ({line} or {machine}), because imported
+// lines and machines get new ids.
+const partsOut = (S, parts) =>
+  (parts || []).map((x) => ({
+    name: String(x.name || ""),
+    no: String(x.no || ""),
+    loc: String(x.loc || ""),
+    note: String(x.note || ""),
+    at: partUses(S, x).map((u) => ({ [u.kind]: u.name })),
+  }));
+// Parts used by exported items (list as for planItems).
+const partsForItems = (S, list) => {
+  const keys = new Set(
+    list.map(({ p, kind, line }) => {
+      if (kind == "machine") return "m:" + p.id;
+      const l = S.lines.find((x) => nameKey(x.name) == nameKey(line));
+      return l ? "l:" + l.id : "";
+    }),
+  );
+  return partsOut(
+    S,
+    (S.parts || []).filter((x) => partKeys(x).some((k) => keys.has(k))),
+  );
+};
+// Parts in a file that belong to the chosen imported items (same line or
+// machine name), so importing one product does not bring every part.
+const partsForPacks = (parts, packs) => {
+  const want = new Set(
+    packs.map((pk) =>
+      pk.kind == "machine"
+        ? "m|" + nameKey(pk.item.name)
+        : "l|" + nameKey(String(pk.line || "").trim() || "Imported"),
+    ),
+  );
+  return (parts || []).filter(
+    (x) =>
+      x &&
+      Array.isArray(x.at) &&
+      x.at.some(
+        (u) =>
+          u &&
+          want.has(
+            u.machine != null
+              ? "m|" + nameKey(u.machine)
+              : "l|" + nameKey(u.line),
+          ),
+      ),
+  );
+};
+// Add imported parts (as partsOut makes them) to S. A part with the same part
+// number (or, without one, the same name) is the same part: its links are
+// added, and its location and note are kept (filled in only when empty).
+// Links go to lines and machines with that name. Returns how many were new.
+const mergeParts = (S, parts) => {
+  S.parts = S.parts || [];
+  const str = (v) => String(v ?? "");
+  let added = 0;
+  for (const x of Array.isArray(parts) ? parts : []) {
+    if (!x || typeof x != "object") continue;
+    const no = nameKey(x.no),
+      nm = nameKey(x.name);
+    if (!no && !nm) continue;
+    let p = S.parts.find((y) =>
+      no ? nameKey(y.no) == no : !nameKey(y.no) && nameKey(y.name) == nm,
+    );
+    if (!p) {
+      S.parts.push(
+        (p = {
+          id: id(),
+          name: str(x.name),
+          no: str(x.no),
+          loc: str(x.loc),
+          note: str(x.note),
+          at: [],
+        }),
+      );
+      added++;
+    } else {
+      if (!str(p.loc).trim()) p.loc = str(x.loc);
+      if (!str(p.note).trim()) p.note = str(x.note);
+    }
+    for (const u of Array.isArray(x.at) ? x.at : []) {
+      if (!u || typeof u != "object") continue;
+      const ln = u.line != null,
+        o = ln
+          ? S.lines.find((l) => nameKey(l.name) == nameKey(u.line))
+          : u.machine != null
+            ? S.machines.find((m) => nameKey(m.name) == nameKey(u.machine))
+            : null,
+        k = o && (ln ? "l:" : "m:") + o.id;
+      if (k && !partKeys(p).includes(k)) p.at = [...partKeys(p), k];
+    }
+  }
+  return added;
+};
+// Parts list as CSV rows (header first).
+const partsRows = (S) => [
+  ["Part", "Part number", "Location", "Used in", "Note"],
+  ...(S.parts || []).map((x) => [
+    x.name,
+    x.no,
+    x.loc,
+    partUses(S, x).map(useName).join("; "),
+    x.note,
+  ]),
+];
 
 // ---------- Access codes ----------
 // SHA-256 of a text, as 64 hex characters. Plain JavaScript, so it also works
@@ -1019,6 +1168,15 @@ if (typeof module !== "undefined")
     id,
     esc,
     parseBackup,
+    partUses,
+    useName,
+    partsOfKey,
+    itemKey,
+    partsOut,
+    partsForItems,
+    partsForPacks,
+    mergeParts,
+    partsRows,
     toMinutes,
     fmtTime,
     normCo,

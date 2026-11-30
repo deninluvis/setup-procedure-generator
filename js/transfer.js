@@ -471,6 +471,7 @@ const itemHelp = (mm) => {
 <li><b>Safety equipment (PPE).</b> Select each item that the operator must wear. Each item prints as a safety sign at the top of the PDF. Type other items in <b>Other safety equipment</b>.</li>
 <li><b>Tools required.</b> Select <b>＋ Add tool</b>. Type the tool and the size or specification. Push Enter to add the next tool. The tools print as a table before the procedure.</li>
 <li><b>Machine settings.</b> Select <b>＋ Add setting</b>. Type the parameter, the value and the unit, for example "Mould temperature, 220, °C". Push Enter to add the next setting. The settings print as a table after the tools.</li>
+<li><b>Spare parts.</b> Select a part in <b>Add a spare part</b>. The list shows where each part is kept. Make new parts and change locations on the <b>Spare parts</b> page.</li>
 <li><b>Steps.</b> Write one step for each action:
 <ul>
 <li>Type a short <b>headline</b>. The headline is optional and prints in bold.</li>
@@ -650,7 +651,11 @@ async function exportSelected(btn) {
     );
   const one = list.length == 1 && !co;
   exportZip(
-    planItems(list, co ? { co: S.co, logo: S.logo } : null),
+    planItems(
+      list,
+      co ? { co: S.co, logo: S.logo } : null,
+      partsForItems(S, list),
+    ),
     one
       ? `${safeName(list[0].p.name, list[0].kind)} - ${list[0].kind} - ${dateStamp()}.zip`
       : `setup-procedures-export-${dateStamp()}.zip`,
@@ -670,7 +675,8 @@ async function loadImport(files) {
   }
   const packs = [],
     bad = [],
-    fulls = [];
+    fulls = [],
+    parts = [];
   let company = null,
     missing = 0;
   const missingList = [];
@@ -683,6 +689,7 @@ async function loadImport(files) {
     packs.push(...c.packs.map((pk) => ({ ...pk, file: r.name })));
     if (c.company && !company) company = c.company;
     if (c.full) fulls.push(c.full);
+    parts.push(...(c.parts || []));
     missing += r.missing;
     missingList.push(...r.missingList);
   }
@@ -690,6 +697,7 @@ async function loadImport(files) {
   IMP = {
     names: read.map((r) => r.name),
     packs,
+    parts,
     company,
     full,
     bad,
@@ -726,6 +734,7 @@ async function applyImport() {
     const log = S.log,
       act = S.act;
     S = IMP.full;
+    S.parts = S.parts || [];
     S.log = log || []; // the logs stay with this browser
     S.act = act || [];
     S.lastBackup = Date.now(); // this data is already in a backup file
@@ -752,11 +761,13 @@ async function applyImport() {
     const res = chosen.map((pk) =>
         addItem(S, pk, () => IMP.clash == "replace"),
       ),
-      rep = res.filter((r) => r.replaced).length;
+      rep = res.filter((r) => r.replaced).length,
+      np = mergeParts(S, partsForPacks(IMP.parts, chosen));
     msg =
       [
         res.length - rep && `${count(res.length - rep, "item", "items")} added`,
         rep && `${rep} replaced`,
+        np && count(np, "spare part", "spare parts") + " added",
         co && "company details updated",
       ]
         .filter(Boolean)

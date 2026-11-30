@@ -152,8 +152,8 @@ const HomeV = () =>
   `<h1>${S.logo ? esc(S.co.name) : "Setup procedures"}</h1>
 ${apNeeds() ? `<div class="bkbar" role="status"><span>${apNeeds()}</span><button class="lk" data-a="goAp">Open approvals</button></div>` : ""}
 ${backupDue(S) ? `<div class="bkbar" role="status"><span>${S.lastBackup ? `Last backup: ${agoText(S.lastBackup)}` : "No backup yet"}</span><button class="lk" data-a="bk">Back up now</button></div>` : ""}
-${sbox(`<input type="search" data-hs="1" value="${esc(HS)}" placeholder="Search products, machines, lines" aria-label="Find a product or machine" aria-controls="hres">`, "hs")}<div id="hres" aria-live="polite">${homeResults()}</div>
-<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button></div>`;
+${sbox(`<input type="search" data-hs="1" value="${esc(HS)}" placeholder="Search products, machines, parts" aria-label="Find a product, machine or spare part" aria-controls="hres">`, "hs")}<div id="hres" aria-live="polite">${homeResults()}</div>
+<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
 // "2026-11-27" -> "27 Nov 2026".
 const fmtDay = (d) => {
   const [y, m, dd] = String(d).split("-").map(Number);
@@ -372,6 +372,100 @@ const MV = () =>
     )
     .join("") +
   add("Machine name", "addM", "New machine");
+// ---------- Spare parts ----------
+const partHit = (x, q) =>
+  [x.name, x.no, x.loc, x.note, ...partUses(S, x).map((u) => u.name)].some(
+    (v) =>
+      String(v || "")
+        .toLowerCase()
+        .includes(q),
+  );
+const partLine = (x) =>
+  [x.no, x.loc && "Location: " + x.loc]
+    .filter((v) => String(v || "").trim())
+    .map(esc)
+    .join(" · ");
+// Parts list: search, one card per part, "＋ New part".
+function PartsV() {
+  const q = PQ.trim().toLowerCase(),
+    list = S.parts.filter((x) => !q || partHit(x, q));
+  return (
+    `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Spare parts", () => `<button data-a="partsCsv">Download the list (CSV for Excel)</button>`)}<p class="m">Where each spare part is kept, and the lines and machines that use it.</p>` +
+    (S.parts.length
+      ? sbox(
+          `<input type="search" data-pq="1" value="${esc(PQ)}" placeholder="Search parts, numbers, locations" aria-label="Search spare parts">`,
+          "pq",
+        )
+      : "") +
+    (!S.parts.length
+      ? `<p class="empty">No spare parts yet. Press <b>＋ New part</b> to add one.</p>`
+      : !list.length
+        ? `<p class="empty">No part matches "${esc(PQ.trim())}". <button class="lk" data-a="sClear" data-k="pq">Clear search</button></p>`
+        : "") +
+    list
+      .map((x) => {
+        const uses = partUses(S, x);
+        return `<div class="card" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${uses.length ? `<br>Used in: ${uses.map((u) => esc(useName(u))).join(", ")}` : ""}</span></div>`;
+      })
+      .join("") +
+    add("Part name, e.g. Bearing 6204", "addPart", "New part")
+  );
+}
+// One part: name, number, location, note, and where it is used.
+function PartV(x) {
+  const uses = partUses(S, x),
+    have = new Set(uses.map((u) => u.key)),
+    locs = [
+      ...new Set(
+        S.parts.map((y) => String(y.loc || "").trim()).filter(Boolean),
+      ),
+    ].sort(),
+    free = [
+      ...S.lines.map((l) => [
+        "l:" + l.id,
+        useName({ kind: "line", name: l.name }),
+      ]),
+      ...S.machines.map((m) => [
+        "m:" + m.id,
+        useName({ kind: "machine", name: m.name }),
+      ]),
+    ].filter(([k]) => !have.has(k));
+  return (
+    `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu(esc(x.name) || "New part", () => `<button class="d" data-a="delPart">Delete part</button>`)}
+<label class="f">Part name<input data-pf="name" value="${esc(x.name)}"></label>
+<label class="f">Part number<input data-pf="no" value="${esc(x.no)}" placeholder="e.g. SKF 6204-2RS"></label>
+<label class="f">Location<input data-pf="loc" list="partLocs" value="${esc(x.loc)}" placeholder="e.g. Store 2, rack B, shelf 3"></label><datalist id="partLocs">${locs.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+<label class="f">Note<textarea data-pf="note" rows="2" placeholder="e.g. Order from the supplier when 2 are left">${esc(x.note)}</textarea></label>
+<h2>Used in</h2><p class="m">The product lines and machines that use this part.</p>` +
+    (uses.length
+      ? `<div class="uses">${uses.map((u) => `<span class="use"><button class="lk" data-a="openUse" data-k="${esc(u.key)}">${esc(useName(u))}</button><button class="sm" data-a="rmUse" data-k="${esc(u.key)}" aria-label="Remove ${esc(useName(u))}">${IC.x}</button></span>`).join("")}</div>`
+      : `<p class="empty">Not linked yet. Choose a line or machine below.</p>`) +
+    (free.length
+      ? `<label class="f">Add a line or machine<select data-use="1"><option value="">Choose…</option>${free.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></label>`
+      : S.lines.length || S.machines.length
+        ? ""
+        : `<p class="m">Add product lines or machines first.</p>`)
+  );
+}
+// "Spare parts" section on a product page (parts of its line) or machine page.
+function itemPartsHtml(p, mm) {
+  const key = itemKey(S, p, mm),
+    list = partsOfKey(S, key),
+    free = S.parts.filter((x) => !list.includes(x)),
+    where = mm ? "this machine" : `the line "${esc(L().name)}"`;
+  return (
+    `<p class="m">Spare parts for ${where}, and where they are kept. Change a location on the <button class="lk" data-a="tab" data-t="pt">Spare parts</button> page.</p>` +
+    list
+      .map(
+        (x) =>
+          `<div class="prow"><button class="lk" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b></button><span class="m">${partLine(x) || "No location yet"}</span><button class="sm" data-a="rmUse" data-id="${esc(x.id)}" data-k="${esc(key)}" aria-label="Remove ${esc(x.name)} from ${mm ? "this machine" : "this line"}">${IC.x}</button></div>`,
+      )
+      .join("") +
+    (free.length
+      ? `<label class="f">Add a spare part<select data-addpart="${esc(key)}"><option value="">Choose…</option>${free.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.no ? " · " + esc(x.no) : ""}</option>`).join("")}</select></label>`
+      : `<p class="m">${S.parts.length ? "All spare parts are added." : "No spare parts yet."} Add new parts on the <button class="lk" data-a="tab" data-t="pt">Spare parts</button> page.</p>`)
+  );
+}
 // A selector for an element in #app built from its data-* attributes, so the
 // same field can be found again after the page is re-drawn.
 const selectorOf = (el) => {
@@ -419,6 +513,9 @@ function R(keep) {
     h = HomeV();
   } else if (T == "set") {
     h = SetV();
+  } else if (T == "pt") {
+    const x = PID && S.parts.find((y) => y.id == PID);
+    h = x ? PartV(x) : PartsV();
   } else if (T == "m" && !MID) {
     h = MV();
   } else if (T == "p" && !V.l) {
@@ -469,7 +566,7 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("dupP", "Duplicate into which line?")
-            : `<div class="kopt">${wmBox(p)}${psBox()}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
+            : `<div class="kopt">${wmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
         `<button class="apb" id="apbadge" data-a="apInfo" aria-expanded="${AP_OPEN}" aria-controls="apbox" title="Approval status">${apBadgeNow(p)}</button><button class="kb hb" data-a="help" aria-expanded="${HELPS.item}" aria-label="How to fill in this ${mm ? "machine" : "product"}" title="Help">?</button>`,
       ) +
       `${apBox(p)}${HELPS.item ? itemHelp(mm) : ""}
@@ -481,6 +578,7 @@ ${sec("pack", mm ? "Control panel / nameplate photos" : "Packaging photos", coun
 ${sec("ppe", "Safety equipment (PPE)", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "item", "items"), ppeHtml(p))}
 ${sec("tools", "Tools required", count((p.tools || []).filter((t) => String(t.n || "").trim()).length, "tool", "tools"), toolsHtml(p))}
 ${sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p))}
+${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(S, p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}
 ${sec(
   "steps",
   "Steps",
@@ -584,10 +682,11 @@ function homeResults() {
         .includes(q),
     ),
   );
-  if (!hits.length)
-    return `<p class="m">No product or machine matches "${esc(HS.trim())}".</p>`;
+  const parts = S.parts.filter((x) => partHit(x, q));
+  if (!hits.length && !parts.length)
+    return `<p class="m">Nothing matches "${esc(HS.trim())}".</p>`;
   return (
-    `<p class="m">${count(hits.length, "match", "matches")}${hits.length > 50 ? ", showing the first 50" : ""}. Press Enter to open the first one.</p>` +
+    `<p class="m">${count(hits.length + parts.length, "match", "matches")}${hits.length > 50 ? ", showing the first 50 products and machines" : ""}. Press Enter to open the first one.</p>` +
     hits
       .slice(0, 50)
       .map(
@@ -600,6 +699,13 @@ function homeResults() {
             .filter((x) => String(x || "").trim())
             .map(esc)
             .join(" · ")}</span></button>`,
+      )
+      .join("") +
+    parts
+      .slice(0, 50)
+      .map(
+        (x) =>
+          `<button class="card hit" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${["Spare part", partLine(x)].filter(Boolean).join(" · ")}</span></button>`,
       )
       .join("")
   );
