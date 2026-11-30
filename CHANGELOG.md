@@ -7,6 +7,14 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.4.0 · 2026-11-30
+
+- **Monthly summary** on the Daily reports page: working days, days off, vacation days, days not written, work orders, other works, total time and time per line or machine. **Copy summary** copies it as a document.
+- The Daily reports list is grouped by month; each month opens and closes, and shows its counts and total time.
+- Home reminds you when yesterday's daily report is not written, with **Write it**.
+- **✓ Saved** in the top bar shows that your work is saved ("Not saved" in red when storage is full).
+- User guide updated: Saved indicator, reminder, months and the monthly summary.
+
 ## 1.3.0 · 2026-11-30
 
 - New **Daily reports** page (Home): write what you did each day.

@@ -1062,6 +1062,142 @@ const rpDoc = (S, list) => {
     ),
   };
 };
+// Monthly summary of reports (list: one person's, or the ones shown) for
+// "YYYY-MM": day counts, work orders and other works with their time, time
+// per line or machine, and the days up to now (YYYY-MM-DD) with no report.
+const rpMonth = (S, list, ym, now) => {
+  const days = list.filter((r) => String(r.date).slice(0, 7) == ym),
+    n = (k) => days.filter((r) => (r.day || "") == k).length,
+    by = new Map(),
+    st = { wo: 0, ot: 0, woMin: 0, otMin: 0 };
+  for (const r of days) {
+    const { wo, ot } = rpRows(r);
+    st.wo += wo.length;
+    st.ot += ot.length;
+    for (const x of wo) {
+      const m = rowMins(x) || 0,
+        k = atName(S, x.at) || "Not chosen",
+        e = by.get(k) || { name: k, n: 0, min: 0 };
+      e.n++;
+      e.min += m;
+      st.woMin += m;
+      by.set(k, e);
+    }
+    for (const x of ot) st.otMin += rowMins(x) || 0;
+  }
+  const [y, m] = ym.split("-").map(Number),
+    last = new Date(y, m, 0).getDate(),
+    written = new Set(days.map((r) => r.date)),
+    missing = [];
+  for (let d = 1; d <= last; d++) {
+    const ds = `${ym}-${String(d).padStart(2, "0")}`;
+    if (ds > now) break;
+    if (!written.has(ds)) missing.push(ds);
+  }
+  return {
+    ...st,
+    work: n(""),
+    off: n("off"),
+    vac: n("vac"),
+    total: st.woMin + st.otMin,
+    by: [...by.values()].sort(
+      (a, b) => b.min - a.min || a.name.localeCompare(b.name),
+    ),
+    missing,
+  };
+};
+// Days of a month as "1–9, 12, 14–15" (dates "YYYY-MM-DD", in order).
+const dayRanges = (dates) => {
+  const n = dates.map((d) => +String(d).slice(8, 10)),
+    out = [];
+  for (let i = 0; i < n.length; i++) {
+    let j = i;
+    while (j + 1 < n.length && n[j + 1] == n[j] + 1) j++;
+    out.push(j > i ? `${n[i]}–${n[j]}` : `${n[i]}`);
+    i = j;
+  }
+  return out.join(", ");
+};
+// "November 2026"
+const monthName = (ym) => {
+  const [y, m] = String(ym).split("-").map(Number);
+  return m >= 1 && m <= 12
+    ? `${"January February March April May June July August September October November December".split(" ")[m - 1]} ${y}`
+    : String(ym);
+};
+// The monthly summary as a document to paste: { text, html }.
+// who: the person's name, or "Everyone".
+const rpMonthDoc = (S, st, ym, who) => {
+  const meta = [
+      ["Month", monthName(ym)],
+      ["Name", who],
+      ["Company", (S.co && S.co.name) || ""],
+    ].filter(([, v]) => String(v || "").trim()),
+    days = [
+      ["Working days", st.work],
+      ["Days off", st.off],
+      ["Vacation days", st.vac],
+      ...(who == "Everyone" ? [] : [["Days not written", st.missing.length]]),
+    ],
+    work = [
+      ["Work orders completed", st.wo, fmtDur(st.woMin) || "–"],
+      ["Other works", st.ot, fmtDur(st.otMin) || "–"],
+    ],
+    tot = fmtDur(st.total) || "–";
+  const t = ["MONTHLY WORK SUMMARY", ""];
+  meta.forEach(([k, v]) => t.push(`${(k + ":").padEnd(12)} ${v}`));
+  t.push("", "1. DAYS");
+  days.forEach(([k, v]) => t.push(`   ${(k + ":").padEnd(20)} ${v}`));
+  t.push("", "2. WORK");
+  work.forEach(([k, v, m]) =>
+    t.push(`   ${(k + ":").padEnd(24)} ${v}  (${m})`),
+  );
+  t.push(`   ${"Total working time:".padEnd(24)} ${tot}`);
+  t.push("", "3. TIME PER LINE OR MACHINE");
+  if (!st.by.length) t.push("   None.");
+  st.by.forEach((e) =>
+    t.push(
+      `   ${(e.name + ":").padEnd(24)} ${e.n} work order${e.n == 1 ? "" : "s"}  (${fmtDur(e.min) || "–"})`,
+    ),
+  );
+  const cell =
+      "border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top",
+    tbl = (heads, rows) =>
+      `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;margin:4px 0 12px;min-width:60%">` +
+      `<tr>${heads.map((h) => `<th style="${cell};background:#eee">${esc(h)}</th>`).join("")}</tr>` +
+      rows
+        .map(
+          (r) =>
+            `<tr>${r.map((v) => `<td style="${cell}">${esc(v)}</td>`).join("")}</tr>`,
+        )
+        .join("") +
+      `</table>`;
+  const html =
+    `<div style="font-family:Arial,sans-serif;font-size:10pt"><p style="font-size:14pt;font-weight:bold;margin:0 0 6px">Monthly Work Summary</p>` +
+    `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;margin-bottom:10px">${meta
+      .map(
+        ([k, v]) =>
+          `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">${esc(k)}</td><td style="padding:2px 0">${esc(v)}</td></tr>`,
+      )
+      .join("")}</table>` +
+    `<p style="font-weight:bold;margin:8px 0 2px">1. Days</p>` +
+    tbl(["Days", "Number"], days) +
+    `<p style="font-weight:bold;margin:8px 0 2px">2. Work</p>` +
+    tbl(
+      ["Work", "Number", "Time"],
+      [...work, ["Total working time", "", tot]],
+    ) +
+    `<p style="font-weight:bold;margin:8px 0 2px">3. Time per line or machine</p>` +
+    (st.by.length
+      ? tbl(
+          ["Line / machine", "Work orders", "Time"],
+          st.by.map((e) => [e.name, e.n, fmtDur(e.min) || "–"]),
+        )
+      : `<p style="margin:0 0 12px">None.</p>`) +
+    `</div>`;
+  return { text: t.join("\n"), html };
+};
+
 // ---------- Access codes ----------
 // SHA-256 of a text, as 64 hex characters. Plain JavaScript, so it also works
 // when the app is opened as a file (where crypto.subtle may be missing).
@@ -1455,6 +1591,10 @@ if (typeof module !== "undefined")
     reportRows,
     rpDoc,
     rpOrder,
+    rpMonth,
+    rpMonthDoc,
+    monthName,
+    dayRanges,
     rpImport,
     fmtDur,
     toMinutes,

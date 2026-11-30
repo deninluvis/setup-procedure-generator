@@ -372,6 +372,9 @@ document.addEventListener(
       saveView();
       if (id == "item" && !e.target.open) R(true); // shown only while open
     }
+    // A month on the Daily reports list (kept until the page is reloaded).
+    if (e.target.dataset && e.target.dataset.rpm)
+      RPM.set(e.target.dataset.rpm, e.target.open);
     const k = e.target.dataset && e.target.dataset.sec;
     if (k) {
       if (e.target.open) SECS.delete(k);

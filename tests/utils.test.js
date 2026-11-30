@@ -1100,3 +1100,78 @@ test("daily reports: order and one report per person and date on import", () => 
   assert.equal(res.skipped, 2);
   assert.deepEqual(res.add[0].ot, []);
 });
+
+test("daily reports: monthly summary and its document", () => {
+  const U = require("../js/utils.js");
+  const S = {
+    co: { name: "ACME" },
+    lines: [{ id: "l1", name: "Line 1", products: [] }],
+    machines: [{ id: "m1", name: "Press 2" }],
+  };
+  const list = [
+    {
+      date: "2026-11-02",
+      by: "Sam",
+      wo: [
+        { no: "1", at: "m:m1", h: "1", m: "30" },
+        { no: "2", at: "m:m1", m: "30" },
+        { no: "3", at: "l:l1", m: "45" },
+        { no: "4" },
+      ],
+      ot: [{ d: "Clean", m: "20" }],
+    },
+    {
+      date: "2026-11-03",
+      by: "Sam",
+      day: "off",
+      wo: [{ no: "9", at: "m:m1", h: "8" }],
+      ot: [],
+    },
+    {
+      date: "2026-11-04",
+      by: "Sam",
+      day: "vac",
+      note: "Leave",
+      wo: [],
+      ot: [],
+    },
+    { date: "2026-10-31", by: "Sam", wo: [{ no: "5", h: "3" }], ot: [] },
+  ];
+  const st = U.rpMonth(S, list, "2026-11", "2026-11-06");
+  assert.deepEqual([st.work, st.off, st.vac, st.wo, st.ot], [1, 1, 1, 4, 1]);
+  assert.equal(st.woMin, 165);
+  assert.equal(st.total, 185);
+  assert.deepEqual(st.by, [
+    { name: "Machine Press 2", n: 2, min: 120 },
+    { name: "Line 1", n: 1, min: 45 },
+    { name: "Not chosen", n: 1, min: 0 },
+  ]);
+  assert.deepEqual(st.missing, ["2026-11-01", "2026-11-05", "2026-11-06"]);
+  assert.equal(U.monthName("2026-11"), "November 2026");
+  assert.equal(
+    U.dayRanges([
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-05",
+      "2026-11-07",
+      "2026-11-08",
+    ]),
+    "1–3, 5, 7–8",
+  );
+  const doc = U.rpMonthDoc(S, st, "2026-11", "Sam");
+  for (const s of [
+    "MONTHLY WORK SUMMARY",
+    "Month:       November 2026",
+    "   Working days:        1",
+    "   Days not written:    3",
+    "   Work orders completed:   4  (2 h 45 min)",
+    "   Total working time:      3 h 5 min",
+    "   Machine Press 2:         2 work orders  (2 h)",
+  ])
+    assert.ok(doc.text.includes(s), s);
+  assert.match(doc.html, /<table/);
+  assert.ok(
+    !U.rpMonthDoc(S, st, "2026-11", "Everyone").text.includes("not written"),
+  );
+});

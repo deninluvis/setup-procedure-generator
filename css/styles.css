@@ -1494,3 +1494,61 @@ kbd {
 .rpkind {
   margin: 4px 0 8px;
 }
+/* "Saved" in the top bar. */
+.svd {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--mut);
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.svd.fail {
+  color: var(--dg);
+  font-weight: 600;
+}
+/* On narrow phones only the tick shows (the text stays for screen readers). */
+@media (max-width: 380px) {
+  .svd.saved span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+.rpsum td:last-child,
+.rpsum th:not(:first-child) {
+  white-space: nowrap;
+}
+/* Monthly summary tables: plain rows, also on phones. */
+table.rpsum {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+}
+.rpsum th,
+.rpsum td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--bd);
+}
+.rpsum th {
+  font-size: 13px;
+  color: var(--mut);
+}
+/* Daily reports: one folding section per month. */
+.rpmon > summary .stt {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.rpmon > summary .m {
+  text-align: right;
+}
+.rpmon > .card:first-of-type {
+  margin-top: 8px;
+}
+.rpmon > .lk {
+  margin: 4px 0 8px;
+}

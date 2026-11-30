@@ -366,6 +366,7 @@ document.addEventListener("click", async (e) => {
     MID = null;
     PID = null;
     RID = null;
+    RSUM = null;
     V = { l: null, p: null };
   } else if (a == "goHome") {
     T = S.co.done ? "h" : "co";

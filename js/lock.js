@@ -192,6 +192,9 @@ function userBar() {
       : `<p class="off" role="status">Offline: everything still works. Approval emails wait in your email app until you are back online.</p>`;
   return (
     `<div class="ubar">${isApprover() ? `<span class="ubt">${brand}</span>` : `<button class="ubt" data-a="goHome" aria-label="Home">${brand}</button>`}<span class="sp"></span>` +
+    (S.co.done
+      ? `<span id="svd" class="svd ${SAVE_ST}" role="status" title="Your work is saved in this browser">${saveHtml()}</span>`
+      : "") +
     (gear
       ? `<button class="kb ub${T == "set" ? " on" : ""}" data-a="goSet" aria-label="Settings" title="Settings">${IC.gear.replace('width="1em" height="1em"', 'width="22" height="22"')}</button>`
       : "") +

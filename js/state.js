@@ -45,12 +45,37 @@ function initState(data) {
 let writing = null,
   dirty = false,
   fullShown = false;
+// "Saved" in the top bar: SAVE_ST = "saving", "saved" or "fail". Updated in
+// place, so typing is not interrupted.
+let SAVE_ST = "saved";
+const saveHtml = () =>
+  SAVE_ST == "fail"
+    ? `${IC.warn}<span>Not saved</span>`
+    : SAVE_ST == "saving"
+      ? `<span>Saving…</span>`
+      : `${IC.check}<span>Saved</span>`;
+function showSave(st) {
+  SAVE_ST = st;
+  const el = document.getElementById("svd");
+  if (el) {
+    el.className = "svd " + st;
+    el.innerHTML = saveHtml();
+  }
+}
+let saveTimer = null;
 const writeNow = async () => {
+  // "Saving…" only when a save takes a while, so it does not flicker.
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => showSave("saving"), 400);
   try {
     await Store.write(S);
     fullShown = false;
+    clearTimeout(saveTimer);
+    showSave("saved");
     return true;
   } catch (e) {
+    clearTimeout(saveTimer);
+    showSave("fail");
     if (!fullShown)
       alert(
         "Storage is full, so the last change was not saved. Export a backup, then remove some photos or products.",
