@@ -13,6 +13,7 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - The Daily reports list is grouped by month; each month opens and closes, and shows its counts and total time.
 - Home reminds you when yesterday's daily report is not written, with **Write it**.
 - **✓ Saved** in the top bar shows that your work is saved ("Not saved" in red when storage is full).
+- User guide updated: Saved indicator, reminder, months and the monthly summary.
 
 ## 1.3.0 · 2026-11-30
 
