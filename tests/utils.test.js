@@ -983,16 +983,8 @@ test("daily reports: total time, h:mm and CSV rows", () => {
   ]);
 });
 
-test("daily reports: days off, date ranges and the copied document", () => {
+test("daily reports: day off, vacation and the copied document", () => {
   const U = require("../js/utils.js");
-  assert.deepEqual(U.dayRange("2026-02-27", "2026-03-02"), [
-    "2026-02-27",
-    "2026-02-28",
-    "2026-03-01",
-    "2026-03-02",
-  ]);
-  assert.deepEqual(U.dayRange("2026-03-02", "2026-03-01"), []);
-  assert.equal(U.dayRange("2026-01-01", "2026-12-31").length, 92);
   assert.equal(U.fmtDur(90), "1 h 30 min");
   assert.equal(U.fmtDur(45), "45 min");
   assert.equal(U.fmtDur(120), "2 h");
@@ -1010,44 +1002,56 @@ test("daily reports: days off, date ranges and the copied document", () => {
       ],
       ot: [],
     },
+    // Rows of a day switched to vacation or day off are kept but not used.
     vac = {
       date: "2026-12-01",
       by: "Sam",
+      shift: "night",
       day: "vac",
       note: "Annual leave",
+      wo: [{ no: "999", h: "8" }],
+      ot: [],
+    },
+    off = {
+      date: "2026-12-02",
+      by: "Sam",
+      day: "off",
+      note: "x",
       wo: [],
       ot: [],
     };
-  const doc = U.rpDoc(S, [work, vac]);
+  assert.equal(U.rpTotal(vac), null);
+  const doc = U.rpDoc(S, [work, vac, off]);
   for (const s of [
     "DAILY WORK REPORT",
-    "Date:     Monday, 30 November 2026",
-    "Status:   Working day",
+    "Date:        Monday, 30 November 2026",
+    "Status:      Work day",
     "1.1  W/O 4587 · Machine Press 2 · 1 h 30 min",
     "     Description: Changed belt",
     "2. OTHER WORKS\n   None.",
     "TOTAL WORKING TIME: 1 h 30 min",
-    "Status:   Vacation",
-    "Note:     Annual leave",
+    "Status:      Vacation",
+    "Description: Annual leave",
+    "Status:      Day off",
   ])
     assert.ok(doc.text.includes(s), s);
   assert.equal(
     doc.text.match(/WORK ORDERS COMPLETED/g).length,
     1,
-    "no work part on a vacation day",
+    "only the work day",
+  );
+  assert.ok(!doc.text.includes("999"), "hidden rows are not copied");
+  assert.equal(doc.text.match(/Shift:/g).length, 1, "no shift on vacation");
+  assert.equal(
+    doc.text.match(/^Description:/gm).length,
+    1,
+    "a day off has no description",
   );
   assert.match(doc.html, /<table/);
   assert.match(doc.html, /ACME &lt;Ltd&gt;/, "HTML is escaped");
-  // CSV: a vacation day is one row.
-  assert.deepEqual(U.reportRows(S, [vac])[1], [
-    "2026-12-01",
-    "Sam",
-    "",
-    "Vacation",
-    "",
-    "",
-    "Annual leave",
-    "",
-    "",
+  const rows = U.reportRows(S, [vac, off]);
+  assert.deepEqual(rows.slice(1), [
+    ["2026-12-01", "Sam", "", "Vacation", "", "", "Annual leave", "", ""],
+    ["2026-12-02", "Sam", "", "Day off", "", "", "", "", ""],
   ]);
 });

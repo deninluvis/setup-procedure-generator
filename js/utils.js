@@ -803,13 +803,17 @@ const partsRows = (S) => [
 //   description, remarks, line or machine key, hours, minutes),
 //   ot: [{ d, r, h, m }] (other works) }]
 const SHIFTS = { morning: "Morning", afternoon: "Afternoon", night: "Night" };
-// r.day: "" = working day, or one of these (with r.note, e.g. "Annual leave").
+// r.day: "" = work day, or one of these. A vacation has a description
+// (r.note); a day off has nothing. Work rows of such a day are kept (in case
+// it is switched back) but not shown, counted or printed.
 const DAY_TYPES = { off: "Day off", vac: "Vacation" };
+const rpRows = (r) =>
+  DAY_TYPES[r.day] ? { wo: [], ot: [] } : { wo: r.wo || [], ot: r.ot || [] };
 // Minutes of a row, or null when no time is filled in.
 const rowMins = (x) => toMinutes(x.h, x.m);
 // Total minutes of a report, or null when no row has a time.
 const rpTotal = (r) => {
-  const t = [...(r.wo || []), ...(r.ot || [])]
+  const t = [...rpRows(r).wo, ...rpRows(r).ot]
     .map(rowMins)
     .filter((v) => v != null);
   return t.length ? t.reduce((a, b) => a + b, 0) : null;
@@ -839,12 +843,22 @@ const reportRows = (S, list) => [
     "Time (h:mm)",
   ],
   ...list.flatMap((r) => {
-    const head = [r.date, r.by, SHIFTS[r.shift] || ""];
+    const head = [r.date, r.by, (!r.day && SHIFTS[r.shift]) || ""];
     return [
       ...(DAY_TYPES[r.day]
-        ? [[...head, DAY_TYPES[r.day], "", "", r.note || "", "", ""]]
+        ? [
+            [
+              ...head,
+              DAY_TYPES[r.day],
+              "",
+              "",
+              r.day == "vac" ? r.note || "" : "",
+              "",
+              "",
+            ],
+          ]
         : []),
-      ...(r.wo || []).map((x) => [
+      ...rpRows(r).wo.map((x) => [
         ...head,
         "Work order",
         x.no,
@@ -853,7 +867,7 @@ const reportRows = (S, list) => [
         x.r,
         fmtHM(rowMins(x)),
       ]),
-      ...(r.ot || []).map((x) => [
+      ...rpRows(r).ot.map((x) => [
         ...head,
         "Other work",
         "",
@@ -907,21 +921,20 @@ const rpDoc = (S, list) => {
         .join("") +
       `</table>`;
   for (const r of list) {
-    const wo = r.wo || [],
-      ot = r.ot || [],
+    const { wo, ot } = rpRows(r),
       tot = rpTotal(r),
       meta = [
         ["Date", longDate(r.date)],
         ["Name", r.by || ""],
         ["Company", (S.co && S.co.name) || ""],
-        ["Shift", SHIFTS[r.shift] || ""],
-        ["Status", DAY_TYPES[r.day] || "Working day"],
+        ["Shift", (!r.day && SHIFTS[r.shift]) || ""],
+        ["Status", DAY_TYPES[r.day] || "Work day"],
       ].filter(([, v]) => String(v).trim());
     // Plain text
     const t = ["DAILY WORK REPORT", ""];
-    meta.forEach(([k, v]) => t.push(`${(k + ":").padEnd(9)} ${v}`));
-    if (DAY_TYPES[r.day] && String(r.note || "").trim())
-      t.push(`${"Note:".padEnd(9)} ${String(r.note).trim()}`);
+    meta.forEach(([k, v]) => t.push(`${(k + ":").padEnd(12)} ${v}`));
+    const desc = r.day == "vac" ? String(r.note || "").trim() : "";
+    if (desc) t.push(`${"Description:".padEnd(12)} ${desc}`);
     const sec = (n, title, rows) => {
       t.push("", `${n}. ${title}`);
       if (!rows.length) t.push("   None.");
@@ -955,7 +968,7 @@ const rpDoc = (S, list) => {
           .join(" · "),
         r: x.r,
       }));
-    const work = !DAY_TYPES[r.day] || wo.length || ot.length;
+    const work = !DAY_TYPES[r.day];
     if (work) {
       sec(1, "WORK ORDERS COMPLETED", woRows);
       sec(2, "OTHER WORKS", otRows);
@@ -971,8 +984,8 @@ const rpDoc = (S, list) => {
             `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">${esc(k)}</td><td style="padding:2px 0">${esc(v)}</td></tr>`,
         )
         .join("")}${
-        DAY_TYPES[r.day] && String(r.note || "").trim()
-          ? `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">Note</td><td style="padding:2px 0">${esc(String(r.note).trim())}</td></tr>`
+        desc
+          ? `<tr><td style="padding:2px 12px 2px 0;font-weight:bold">Description</td><td style="padding:2px 0">${esc(desc)}</td></tr>`
           : ""
       }</table>`;
     if (work) {
@@ -1018,19 +1031,6 @@ const rpDoc = (S, list) => {
     ),
   };
 };
-// Days from a to b ("YYYY-MM-DD", inclusive), at most max; [] if b < a.
-const dayRange = (a, b, max = 92) => {
-  const out = [],
-    t = new Date(a + "T12:00:00"),
-    end = new Date(b + "T12:00:00");
-  if (isNaN(t) || isNaN(end)) return out;
-  while (t <= end && out.length < max) {
-    out.push(dateStamp(t));
-    t.setDate(t.getDate() + 1);
-  }
-  return out;
-};
-
 // ---------- Access codes ----------
 // SHA-256 of a text, as 64 hex characters. Plain JavaScript, so it also works
 // when the app is opened as a file (where crypto.subtle may be missing).
@@ -1423,7 +1423,6 @@ if (typeof module !== "undefined")
     fmtHM,
     reportRows,
     rpDoc,
-    dayRange,
     fmtDur,
     toMinutes,
     fmtTime,

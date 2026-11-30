@@ -1799,27 +1799,27 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
   );
   assert.match(copied.html, /<table/);
   assert.match(await page.textContent("#toast"), /Copied the report/);
-  // A vacation over three days, starting with today (which has work, so it stays).
-  await page.click("[data-a=rpList]");
-  await page.click("[data-a=rpOff]");
-  const d3 = await page.evaluate(() => dayRange(today(), "2999-01-01", 3)[2]);
-  await page.fill('[data-roff="to"]', d3);
-  await page.fill('[data-roff="note"]', "Annual leave");
-  await page.click("[data-a=rpOffAdd]");
-  assert.match(
-    await page.textContent("#toast"),
-    /2 days of vacation added\. 1 day has work written/,
-  );
-  assert.match(
-    await page.textContent("#app"),
-    /1 working day · 2 vacation days/,
-  );
-  assert.equal(await page.locator(".card.rpoff").count(), 2);
-  await page.click(".card.rpoff");
-  assert.equal(await page.inputValue('[data-rf="day"]'), "vac");
-  assert.equal(await page.inputValue('[data-rf="note"]'), "Annual leave");
+  // Day type: a vacation has only a description; a day off has nothing.
+  await page.check('input[name="rpkind"][value="vac"]');
+  assert.equal(await page.locator('[data-rw], [data-rf="shift"]').count(), 0);
+  await page.fill('[data-rf="note"]', "Annual leave");
   const vpdf = await download(page, () => menuClick(page, "[data-a=rpPdf]"));
-  assert.ok(vpdf.bytes.toString("latin1").includes("Vacation"));
+  const vt = vpdf.bytes.toString("latin1");
+  assert.ok(vt.includes("Vacation") && vt.includes("Annual leave"));
+  assert.ok(!vt.includes("WO-45871"), "hidden work is not printed");
+  await page.check('input[name="rpkind"][value="off"]');
+  assert.match(await page.textContent(".empty"), /Day off\. Nothing else/);
+  assert.equal(await page.locator('[data-rf="note"]').count(), 0);
+  await page.click("[data-a=rpList]");
+  assert.match(await page.textContent(".card.rpoff"), /Day off/);
+  assert.match(await page.textContent("#app"), /1 day off/);
+  // Back to a work day: the work orders are still there.
+  await page.click(".card.rpoff");
+  await page.check('input[name="rpkind"][value=""]');
+  assert.equal(
+    await page.inputValue('[data-rw="0"][data-rk="no"]'),
+    "WO-45871",
+  );
   // Another login on this computer does not see it.
   const other = await page.evaluate(() => {
     SESSION = { ...SESSION, id: "someone-else" };

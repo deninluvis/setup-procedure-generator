@@ -9,8 +9,7 @@ let RQ = "", // search text
   RFROM = "", // date range "YYYY-MM-DD" (empty = open)
   RTO = "",
   RWHO = "", // admins: show one person's reports ("" = everyone)
-  RP_SNAP = null, // { id, json } of the open report, to log edits
-  RPO = null; // open "Off days or vacation" form: { day, from, to, note }
+  RP_SNAP = null; // { id, json } of the open report, to log edits
 
 const today = () => dateStamp();
 // Whose reports: the login code (its hash), so a name typo does not matter.
@@ -25,16 +24,19 @@ const fmtDate = (d) => {
     : `${"Sun Mon Tue Wed Thu Fri Sat".split(" ")[t.getDay()]} ${fmtDay(d)}`;
 };
 // "2 work orders · 1 other work · 2 h 45 min" (empty parts left out);
-// "Vacation" for a day off or vacation.
+// "Day off", or "Vacation · <description>".
 const rpCounts = (r) =>
-  [
-    DAY_TYPES[r.day],
-    (r.wo || []).length && count(r.wo.length, "work order", "work orders"),
-    (r.ot || []).length && count(r.ot.length, "other work", "other works"),
-    rpTotal(r) != null && fmtDur(rpTotal(r)),
-  ]
-    .filter(Boolean)
-    .join(" · ") || "Nothing written yet";
+  DAY_TYPES[r.day]
+    ? [DAY_TYPES[r.day], r.day == "vac" && String(r.note || "").trim()]
+        .filter(Boolean)
+        .join(" · ")
+    : [
+        (r.wo || []).length && count(r.wo.length, "work order", "work orders"),
+        (r.ot || []).length && count(r.ot.length, "other work", "other works"),
+        rpTotal(r) != null && fmtDur(rpTotal(r)),
+      ]
+        .filter(Boolean)
+        .join(" · ") || "Nothing written yet";
 // Reports shown on the list: own (or the admin's filter), date range, search.
 function rpShown() {
   const q = RQ.trim().toLowerCase();
@@ -84,21 +86,6 @@ function rpSummary(list) {
     .filter(Boolean)
     .join(" · ");
 }
-// The form to add days off or a vacation for a range of dates.
-const rpOffForm = () =>
-  RPO
-    ? `<div class="box rpoffbox"><h2>Day off or vacation</h2><div class="radios seg" role="radiogroup" aria-label="Type">${Object.entries(
-        DAY_TYPES,
-      )
-        .map(
-          ([k, n]) =>
-            `<label><input type="radio" name="rpday" value="${k}"${RPO.day == k ? " checked" : ""}> ${n}</label>`,
-        )
-        .join(
-          "",
-        )}</div><div class="two"><label class="f">From<input type="date" data-roff="from" value="${esc(RPO.from)}"></label><label class="f">To<input type="date" data-roff="to" value="${esc(RPO.to)}"></label></div><label class="f">Note (optional)<input data-roff="note" value="${esc(RPO.note)}" placeholder="e.g. Annual leave, approved by the manager"></label><p class="m">One entry is added for each day. Days that already have work written are not changed.</p><div class="row"><button class="b" data-a="rpOffAdd">Add</button><button class="b2" data-a="rpOffX">Cancel</button></div></div>`
-    : "";
-
 function RpListV() {
   const list = rpShown(),
     mine = S.reports.filter(canSee),
@@ -107,7 +94,7 @@ function RpListV() {
       : [];
   return (
     `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Daily reports", () => `<button data-a="rpCopyAll">Copy the reports shown (for documents)</button><button data-a="rpCsv">Download the reports shown (CSV for Excel)</button>`)}<p class="m">${isAdmin() ? "Reports of everyone who logs in on this computer." : "Your own reports. Other people's reports are not shown."}</p>
-<div class="row" style="flex-wrap:wrap"><button class="b" data-a="rpToday">＋ Today's report</button><button class="b2" data-a="rpOff">＋ Day off or vacation</button></div>${rpOffForm()}` +
+<button class="b" data-a="rpToday">＋ Today's report</button>` +
     (mine.length
       ? `<div class="rpbar">${sbox(`<input type="search" data-rq="1" value="${esc(RQ)}" placeholder="Search W/O no., words, machines" aria-label="Search the reports">`, "rq")}<label class="f">From<input type="date" data-rd="from" value="${esc(RFROM)}"></label><label class="f">To<input type="date" data-rd="to" value="${esc(RTO)}"></label>${
           names.length > 1
@@ -147,27 +134,26 @@ function RpV(r) {
   const tot = rpTotal(r);
   return (
     `<button class="lk" data-a="rpList">← All reports</button>${titleMenu(esc(fmtDate(r.date)), () => `<button data-a="rpPdf">Download PDF</button><button class="d" data-a="rpDel">Delete report</button>`)}
-<div class="two"><label class="f">Date<input type="date" data-rf="date" value="${esc(r.date)}"></label><label class="f">Shift<select data-rf="shift"><option value="">—</option>${Object.entries(
-      SHIFTS,
-    )
-      .map(
-        ([k, n]) =>
-          `<option value="${k}"${r.shift == k ? " selected" : ""}>${n}</option>`,
+<div class="radios seg rpkind" role="radiogroup" aria-label="Type of day">${[["", "Work day"], ...Object.entries(DAY_TYPES)].map(([k, n]) => `<label><input type="radio" name="rpkind" value="${k}"${(r.day || "") == k ? " checked" : ""}> ${n}</label>`).join("")}</div>
+<div class="two"><label class="f">Date<input type="date" data-rf="date" value="${esc(r.date)}"></label><label class="f">Written by<input data-rf="by" value="${esc(r.by)}"></label></div>
+${
+  r.day
+    ? ""
+    : `<label class="f">Shift<select data-rf="shift"><option value="">—</option>${Object.entries(
+        SHIFTS,
       )
-      .join("")}</select></label></div>
-<div class="two"><label class="f">Written by<input data-rf="by" value="${esc(r.by)}"></label><label class="f">Day<select data-rf="day"><option value="">Working day</option>${Object.entries(
-      DAY_TYPES,
-    )
-      .map(
-        ([k, n]) =>
-          `<option value="${k}"${r.day == k ? " selected" : ""}>${n}</option>`,
-      )
-      .join("")}</select></label></div>
-${DAY_TYPES[r.day] ? `<label class="f">Note<input data-rf="note" value="${esc(r.note)}" placeholder="e.g. Annual leave, approved by the manager"></label>` : ""}
+        .map(
+          ([k, n]) =>
+            `<option value="${k}"${r.shift == k ? " selected" : ""}>${n}</option>`,
+        )
+        .join("")}</select></label>`
+}${r.day == "vac" ? `<label class="f">Description<textarea data-rf="note" rows="3" placeholder="e.g. Annual leave, approved by the manager">${esc(r.note)}</textarea></label>` : ""}
 <div class="row"><button class="b2" data-a="rpCopy">${IC.copy} Copy report</button></div>` +
-    (DAY_TYPES[r.day] && !r.wo.length && !r.ot.length
-      ? `<p class="empty">${DAY_TYPES[r.day]}: no work is written for this day. To write work, set <b>Day</b> to <b>Working day</b>.</p>`
-      : rpWork(r, keys, tot))
+    (r.day == "off"
+      ? `<p class="empty">Day off. Nothing else to fill in.</p>`
+      : r.day
+        ? ""
+        : rpWork(r, keys, tot))
   );
 }
 // Work orders and other works of a report page.
@@ -274,64 +260,6 @@ async function rpClick(a, t, i) {
     if (f) f.focus();
     return;
   }
-  if (a == "rpOff") {
-    RPO = RPO ? null : { day: "vac", from: today(), to: today(), note: "" };
-    R(true);
-    const f = $('[data-roff="from"]');
-    if (f) f.focus();
-    return;
-  }
-  if (a == "rpOffX") {
-    RPO = null;
-    return R(true);
-  }
-  if (a == "rpOffAdd") {
-    const days = dayRange(RPO.from, RPO.to);
-    if (!days.length)
-      return alert("Choose a To date on or after the From date.");
-    if (dayRange(RPO.from, RPO.to, 93).length > 92)
-      return alert("Choose at most 92 days at a time.");
-    let added = 0,
-      kept = 0;
-    for (const date of days) {
-      const x = S.reports.find(
-        (y) => y.date == date && (y.own || "") == ownKey(),
-      );
-      if (x && (x.wo.some((w) => w.no || w.d) || x.ot.some((w) => w.d))) {
-        kept++;
-        continue;
-      }
-      if (x) Object.assign(x, { day: RPO.day, note: RPO.note, wo: [] });
-      else
-        S.reports.push({
-          id: id(),
-          date,
-          by: (SESSION && SESSION.who) || "",
-          own: ownKey(),
-          shift: "",
-          day: RPO.day,
-          note: RPO.note,
-          wo: [],
-          ot: [],
-        });
-      added++;
-    }
-    const what = DAY_TYPES[RPO.day].toLowerCase();
-    logAct(
-      "change",
-      `Daily reports: ${what} ${days[0]}${days.length > 1 ? " to " + days[days.length - 1] : ""} added`,
-    );
-    toast(
-      `${count(added, "day", "days")} of ${what} added.` +
-        (kept
-          ? ` ${count(kept, "day has", "days have")} work written and ${kept == 1 ? "was" : "were"} not changed.`
-          : ""),
-      false,
-    );
-    RPO = null;
-    save();
-    return R(true);
-  }
   if (a == "rpCopyAll") {
     const list = rpShown().slice().reverse(); // oldest first
     if (!list.length) return R(true), alert("No reports to copy.");
@@ -428,12 +356,15 @@ function rpInput(t) {
     f.setSelectionRange(pos, pos);
     return true;
   }
-  if (t.name == "rpday") {
-    RPO.day = t.value;
-    return true;
-  }
-  if (d.roff) {
-    RPO[d.roff] = t.value;
+  if (t.name == "rpkind") {
+    const r = myReport();
+    if (r) {
+      r.day = t.value;
+      save();
+      R(true);
+      const el = $(`input[name="rpkind"][value="${t.value}"]`);
+      if (el) el.focus();
+    }
     return true;
   }
   if (d.rd || d.rwho) {
@@ -452,12 +383,8 @@ function rpInput(t) {
   save();
   const tot = rpTotal(r),
     el = $("#rptot");
-  if (el)
-    el.innerHTML = tot == null ? "" : `Total time: <b>${fmtDur(tot)}</b>`;
-  if (d.rf == "day") {
-    R(true);
-    return true;
-  }
+  if (el) el.innerHTML = tot == null ? "" : `Total time: <b>${fmtDur(tot)}</b>`;
+
   if (d.rf == "date") {
     const h = $("h1");
     if (h) h.textContent = fmtDate(r.date);
@@ -601,7 +528,7 @@ async function rpPdf(r) {
     tc(K);
     d.text(DAY_TYPES[r.day], M, y);
     y += 2;
-    if (String(r.note || "").trim()) {
+    if (r.day == "vac" && String(r.note || "").trim()) {
       d.setFont("helvetica", "normal");
       d.setFontSize(10);
       for (const l of d.splitTextToSize(String(r.note).trim(), CW)) {
@@ -611,7 +538,7 @@ async function rpPdf(r) {
     }
     y += 4;
   }
-  if (!DAY_TYPES[r.day] || r.wo.length || r.ot.length) {
+  if (!DAY_TYPES[r.day]) {
     table(
       "Work orders completed",
       ["W/O no.", "Line / machine", "Description", "Remarks", "Time"],

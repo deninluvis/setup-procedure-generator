@@ -15,7 +15,7 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - Shift (Morning, Afternoon, Night) on each report.
 - Each login sees only its own reports. Admins see everyone's, with a filter by name.
 - Download a day as PDF, or the reports shown (search and date range) as CSV for Excel.
-- Days off and vacations: add one day or a range of dates, with a note. The list counts working days, days off and vacation days.
+- Each report is a Work day, a Day off or a Vacation (with a description). The list counts working days, days off and vacation days.
 - **Copy report**: copies a day as a formal document that keeps its tables when pasted into Word or an email. The list's ⋮ copies all reports shown.
 
 ## 1.2.0 · 2026-11-30

@@ -361,7 +361,9 @@ later work.
 own reports; admins see everyone's, with a filter by name.
 
 1. Press **＋ Today's report** (it opens today's report if you already started one).
-2. Check the **Date**, the **Shift** (Morning, Afternoon or Night) and **Written by**.
+2. Choose **Work day**, **Day off** or **Vacation** at the top, and check the **Date** and
+   **Written by**. A day off needs nothing else; a vacation has one **Description** box.
+   For a work day, choose the **Shift** (Morning, Afternoon or Night) and go on below.
 3. Under **Work orders completed**, fill in the **W/O no.**, the **Line or machine** (optional,
    from your lists), a **Description**, **Remarks** and the **Time** (hours and minutes).
    Press **＋ Add work order** for the next one.
@@ -369,12 +371,6 @@ own reports; admins see everyone's, with a filter by name.
 5. The **Total time** of the day is shown at the bottom.
 6. **Copy report** copies the day as a formal document (title, details table, numbered work
    orders and other works, total time). Paste it into Word or an email: it keeps its tables.
-
-**Days off and vacations:** press **＋ Day off or vacation**, choose **Day off** or
-**Vacation**, the **From** and **To** dates and an optional note, then **Add**. One entry is
-added for each day; days that already have work written are not changed. A single report
-can also be changed with **Day** (Working day, Day off, Vacation). The list shows a count, for
-example "18 working days · 2 days off · 5 vacation days · 140 h".
 
 **⋮ → Download PDF** makes a one-page report with a signature line. On the list, search for a
 W/O number, a word or a machine, and set **From** / **To** dates; **⋮ → Download the reports

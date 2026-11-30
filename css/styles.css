@@ -1491,3 +1491,6 @@ kbd {
 .rpoffbox h2 {
   margin-top: 0;
 }
+.rpkind {
+  margin: 4px 0 8px;
+}
