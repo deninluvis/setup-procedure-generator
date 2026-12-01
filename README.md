@@ -202,14 +202,15 @@ panels (**?**). When the app changes, update both.
    button (red when something is deleted) confirms; **Cancel**, Esc or a tap outside
    the box cancels.
 3. **Products:** press **⋮** → **＋ New line** (for example "Line 1"; with no lines yet the
-   button is also on the page), then **＋ New product** in that line. Type the name and press **Add** or Enter.
+   button is also on the page), then **⋮** → **＋ New product** in that line. Type the name and press **Add** or Enter.
    Use the same line name on every computer, so imported products go into that line.
    To change a line's name, open the line, press **⋮** (top right) and choose
    **Rename line** (Undo works). Export this line and Delete this line are in the same menu.
    **Merge into another line…** moves every product of this line into the line you pick
    and removes this line (a product whose name is taken there gets the old line's name
    added, for example "Widget A (Line 2)"; Undo works).
-   **Machines:** press **＋ New machine**.
+   **Machines:** press **⋮** → **＋ New machine**. The name box opens above the list; with
+   an empty list, the **＋ New …** button is also on the page.
    **Order:** on the Products page, a line page and the Machines page (with two or more
    entries), press **⋮** and choose **Manual** or **Name A–Z**. Name A–Z sorts by name
    ("Line 2" before "Line 10") and keeps your manual order for later. **Edit order…**

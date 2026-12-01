@@ -520,6 +520,7 @@ test("the ⋮ menu holds the page actions and closes when you tap elsewhere", as
   await page.click("[data-a=openL]");
   await page.click('[data-a=menu][data-m="t"]');
   assert.deepEqual(await page.locator(".kmenu > button").allTextContents(), [
+    "＋ New product",
     "Download all PDFs (ZIP)",
     "Rename line",
     "Export this line",
@@ -588,10 +589,10 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   await page.waitForSelector("[data-sec=tools]");
   assert.equal(await page.locator("[data-sec=tools][open]").count(), 0);
   assert.equal(await page.locator("[data-sec=steps][open]").count(), 1);
-  // "＋ New product" opens the name box; Cancel closes it.
+  // ⋮ → "＋ New product" opens the name box; Cancel closes it.
   await page.click("[data-a=openL]");
   assert.equal(await page.locator("#nw").count(), 0);
-  await page.click("[data-a=addOpen]");
+  await menuClick(page, "[data-a=addOpen]");
   await page.click("[data-a=addCancel]");
   assert.equal(await page.locator("#nw").count(), 0);
   assert.deepEqual(errors, []);

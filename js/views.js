@@ -419,17 +419,22 @@ function settingsHtml(p) {
 }
 
 const MV = () =>
-  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one.</p>` +
+  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addOpen" data-k="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
+  // "＋ New machine" is in the ⋮ menu; its name box opens here, above the list.
+  (ADDING == "addM" ? add("Machine name", "addM", "New machine") : "") +
   (S.machines.length
     ? ""
-    : `<p class="empty">No machines yet. Press <b>＋ New machine</b> to add one.</p>`) +
+    : `<p class="empty">No machines yet. Press <b>＋ New machine</b> (also in ⋮) to add one.</p>`) +
   ordCards(
     "m",
     S.machines,
     (m) =>
       `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
   ) +
-  add("Machine name", "addM", "New machine");
+  // With no machines yet, the button also shows here.
+  (S.machines.length || ADDING == "addM"
+    ? ""
+    : add("Machine name", "addM", "New machine"));
 // ---------- Spare parts ----------
 const partHit = (x, q) =>
   [
@@ -627,18 +632,23 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
-            : `<button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
-      )}<p class="m">Pick a product, or add one.</p>` +
+            : `<button data-a="addOpen" data-k="addP">＋ New product</button><button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
+      )}<p class="m">Pick a product, or add one (⋮ → New product).</p>` +
+      // "＋ New product" is in the ⋮ menu; its name box opens here, above the list.
+      (ADDING == "addP" ? add("Product name", "addP", "New product") : "") +
       (l.products.length
         ? ""
-        : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> to add one.</p>`) +
+        : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> (also in ⋮) to add one.</p>`) +
       ordCards(
         "p",
         l.products,
         (p) =>
           `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
       ) +
-      add("Product name", "addP", "New product");
+      // With no products yet, the button also shows here.
+      (l.products.length || ADDING == "addP"
+        ? ""
+        : add("Product name", "addP", "New product"));
   } else {
     const p = P(),
       mm = T == "m";
