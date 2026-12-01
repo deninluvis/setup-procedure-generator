@@ -38,12 +38,6 @@ async function pdfAction(btn) {
 }
 
 // An empty name box: say so next to it (cleared when typing).
-function needName(msg) {
-  const el = $("#nw");
-  el.setCustomValidity(msg);
-  el.reportValidity();
-  el.addEventListener("input", () => el.setCustomValidity(""), { once: true });
-}
 // User actions: clicks (data-a), typing (input), file/select/tick-box
 // changes, and Enter shortcuts. Each change is saved, then R() redraws.
 document.addEventListener("click", async (e) => {
@@ -55,15 +49,6 @@ document.addEventListener("click", async (e) => {
     PICK = "";
     R(true);
     if (!t) return;
-  }
-  // A tap outside an empty name box closes it (a typed name is kept).
-  if (
-    ADDING &&
-    !e.target.closest(".addrow") &&
-    !(($("#nw") || {}).value || "").trim()
-  ) {
-    ADDING = "";
-    if (!t) return R(true);
   }
   if (!t) return;
   if (t.dataset.a == "menu") {
@@ -82,11 +67,9 @@ document.addEventListener("click", async (e) => {
   if (t.closest(".kmenu")) MENU = ""; // an option was chosen
   if (VIEW && !/^(view|phMv)$/.test(t.dataset.a)) VIEW = null; // viewer closes
   if (t.dataset.a != "pickLine") PICK = "";
-  if (!/^(addOpen|addL|addP|addM|addPart)$/.test(t.dataset.a)) ADDING = "";
   const a = t.dataset.a,
     i = +t.dataset.i,
-    j = +t.dataset.j,
-    nw = ($("#nw") || {}).value;
+    j = +t.dataset.j;
   let focus = null; // element to focus after re-rendering
   if (!/^ap/.test(a)) {
     APMSG = null; // approval messages and the request form close on other actions
@@ -100,14 +83,25 @@ document.addEventListener("click", async (e) => {
   } else if (a == "openP") {
     V.p = t.dataset.id;
   } else if (a == "addL") {
-    if (!nw || !nw.trim()) return needName("Enter a line name.");
-    const same = lineNamed(nw);
-    if (same) {
-      alert(`There is already a line called "${same.name}". It opens now.`);
-      V = { l: same.id, p: null };
-      return R();
-    }
-    const l = { id: id(), name: nw.trim(), products: [] };
+    ORDED = "";
+    const nw = await ask(
+      "Use the same line name on every computer: imported products go into the line with the same name.",
+      {
+        title: "New line",
+        ok: "Add",
+        input: {
+          label: "Line name, for example Line 1",
+          check: (v) =>
+            !v
+              ? "Enter a line name."
+              : lineNamed(v)
+                ? `There is already a line called "${lineNamed(v).name}".`
+                : "",
+        },
+      },
+    );
+    if (!nw) return R(true);
+    const l = { id: id(), name: nw, products: [] };
     S.lines.push(l);
     logAct("change", `Line "${l.name}" created`);
     V = { l: l.id, p: null };
@@ -122,10 +116,10 @@ document.addEventListener("click", async (e) => {
     logAct("change", `Line "${l.name}" renamed to "${v.trim()}"`);
     l.name = v.trim();
   } else if (a == "addP") {
-    if (!nw || !nw.trim()) return needName("Enter a product name.");
+    // A new product opens straight away, with the cursor in its name.
     const p = {
       id: id(),
-      name: nw.trim(),
+      name: "",
       dept: (S.co.depts.find((d) => d.name.trim()) || {}).id || "",
       code: "",
       rev: "1",
@@ -137,8 +131,9 @@ document.addEventListener("click", async (e) => {
       appr: "",
     };
     L().products.push(p);
-    logAct("change", `Created ${itemLabel(p, "product", L())}`);
+    newItem(p);
     V.p = p.id;
+    focus = '[data-f="name"]';
   } else if (a == "delL") {
     if (
       !(await ask(
@@ -447,10 +442,9 @@ document.addEventListener("click", async (e) => {
   } else if (a == "openM") {
     MID = t.dataset.id;
   } else if (a == "addM") {
-    if (!nw || !nw.trim()) return needName("Enter a machine name.");
     const m = {
       id: id(),
-      name: nw.trim(),
+      name: "",
       dept: (S.co.depts.find((d) => d.name.trim()) || {}).id || "",
       code: "",
       rev: "1",
@@ -462,8 +456,9 @@ document.addEventListener("click", async (e) => {
       appr: "",
     };
     S.machines.push(m);
-    logAct("change", `Created ${itemLabel(m, "machine")}`);
+    newItem(m);
     MID = m.id;
+    focus = '[data-f="name"]';
   } else if (a == "install") {
     const ev = INSTALL_EV;
     if (ev) {
@@ -542,15 +537,6 @@ document.addEventListener("click", async (e) => {
     $("#pv .b").focus();
     return;
   } else if (a == "vClose") {
-    R(true);
-    return;
-  } else if (a == "addOpen") {
-    ADDING = t.dataset.k;
-    ORDED = ""; // adding ends "Edit order" (and Edit order closes the name box)
-    R(true);
-    $("#nw").focus();
-    return;
-  } else if (a == "addCancel") {
     R(true);
     return;
   } else if (a == "apInfo") {
@@ -650,19 +636,18 @@ document.addEventListener("click", async (e) => {
   } else if (a == "partsHome") {
     PID = null;
   } else if (a == "addPart") {
-    if (!nw || !nw.trim()) return needName("Enter a part name.");
     const x = {
       id: id(),
-      name: nw.trim(),
+      name: "",
       no: "",
       locs: [""],
       note: "",
       at: [],
     };
     S.parts.push(x);
-    logAct("change", `Spare part "${x.name}" created`);
+    newItem(x, "part");
     PID = x.id;
-    focus = '[data-pf="no"]';
+    focus = '[data-pf="name"]';
   } else if (a == "addLoc") {
     const x = S.parts.find((y) => y.id == PID);
     x.locs = [...(x.locs && x.locs.length ? x.locs : [""]), ""];
@@ -1069,12 +1054,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key == "Escape" && VIEW) {
     VIEW = null;
     R(true);
-    return;
-  }
-  // Enter in a "New line / product / machine" box adds it.
-  if (e.key == "Enter" && e.target.id == "nw") {
-    e.preventDefault();
-    e.target.parentElement.querySelector(".b").click();
     return;
   }
   if (e.key == "Escape" && MENU) {
