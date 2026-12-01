@@ -537,6 +537,7 @@ document.addEventListener("click", async (e) => {
     return;
   } else if (a == "addOpen") {
     ADDING = t.dataset.k;
+    ORDED = ""; // adding ends "Edit order" (and Edit order closes the name box)
     R(true);
     $("#nw").focus();
     return;

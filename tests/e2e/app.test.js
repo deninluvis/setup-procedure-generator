@@ -838,6 +838,12 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
     '.ordcard:has(b:text-is("Line 2")) [data-a=ordMv][data-d="-1"]',
   );
   assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  // Adding and arranging never show together.
+  await menuClick(page, "[data-a=addOpen]");
+  assert.equal(await page.locator(".ordcard").count(), 0);
+  assert.equal(await page.locator("#nw").count(), 1);
+  await menuClick(page, "[data-a=ordEdit]");
+  assert.equal(await page.locator("#nw").count(), 0);
   await page.click("[data-a=ordDone]");
   assert.equal(await page.locator(".ordcard").count(), 0);
   // The choice is kept in this browser, per list. (Read back with loadView:
