@@ -1549,8 +1549,36 @@ function itemDiff(a, b, co, kind) {
   return out;
 }
 
+// Sort by name, as people read it: "Line 2" before "Line 10", case ignored.
+const byName = (a, b) =>
+  String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
+// Put arr in the order of ids (after a drag); entries not listed stay at the end.
+function reorderByIds(arr, ids) {
+  const at = new Map(ids.map((id, n) => [String(id), n]));
+  const pos = (x) => (at.has(String(x.id)) ? at.get(String(x.id)) : ids.length);
+  const out = arr
+    .map((x, n) => [x, n])
+    .sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]);
+  arr.splice(0, arr.length, ...out.map((x) => x[0]));
+  return arr;
+}
+// Move the entry with this id one place (d = -1 up, 1 down). false = cannot.
+function moveById(arr, id, d) {
+  const i = arr.findIndex((x) => x.id == id),
+    j = i + d;
+  if (i < 0 || j < 0 || j >= arr.length) return false;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  return true;
+}
+
 if (typeof module !== "undefined")
   module.exports = {
+    byName,
+    moveById,
+    reorderByIds,
     pdfName,
     settingsOf,
     pdfChecks,

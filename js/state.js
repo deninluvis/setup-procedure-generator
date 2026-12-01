@@ -14,7 +14,9 @@ let S = { lines: [], machines: [] },
   LASTMISS = [], // photos missing in the last import, shown with the result
   WM = false, // add a company/department watermark to downloaded PDFs
   PS = "medium", // photo size in the PDF: "small", "medium" or "large"
-  PL = true, // print the location column in the PDF's spare parts table
+  PL = true,
+  // Order of the line, product and machine lists: "man" (as arranged) or "az" (by name)
+  SORT = { l: "man", p: "man", m: "man" }, // print the location column in the PDF's spare parts table
   THEME = "auto", // "auto" (follow the device), "light" or "dark"
   V = { l: null, p: null },
   // Export & import page: export ticks, pending import, collapsed tree groups, result message
@@ -131,6 +133,9 @@ function loadView() {
     if (typeof v.wm == "boolean") WM = v.wm;
     if (PHOTO_SIZES[v.ps]) PS = v.ps;
     if (typeof v.pl == "boolean") PL = v.pl;
+    if (v.sort && typeof v.sort == "object")
+      for (const k in SORT)
+        if (["man", "az"].includes(v.sort[k])) SORT[k] = v.sort[k];
     if (["auto", "light", "dark"].includes(v.theme)) THEME = v.theme;
     if (v.helps && typeof v.helps == "object")
       for (const k in HELPS)
@@ -159,6 +164,7 @@ function saveView() {
         wm: WM,
         ps: PS,
         pl: PL,
+        sort: SORT,
         theme: THEME,
       }),
     );

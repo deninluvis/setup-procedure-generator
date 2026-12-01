@@ -7,6 +7,12 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.6.0 · 2026-12-01
+
+- **Order of lines, products and machines:** in the page's ⋮ menu, choose **Manual** or **Name A–Z** ("Line 2" before "Line 10"). **Edit order…** lets you drag cards by their ⠿ handle (also with a finger) or move them with up and down buttons.
+- **＋ New line, ＋ New product and ＋ New machine** are now in the page's ⋮ menu. The name box opens above the list. An empty page still shows the button.
+- User guide: adding items and changing the order.
+
 ## 1.5.1 · 2026-11-30
 
 - **New app icon:** a gear with step lines, on the browser tab, the installed app and the phone home screen. To see it on an installed app, install the app again.

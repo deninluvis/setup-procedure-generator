@@ -144,8 +144,11 @@ async function settings(page, sel) {
 
 // Type a name into the "＋ New line / product / machine" box (opens it first).
 async function typeNew(page, name) {
-  if (!(await page.locator("#nw").count()))
+  if (!(await page.locator("#nw").count())) {
+    // "＋ New line" is in the Products page's ⋮ menu once a line exists.
+    if (!(await page.locator("[data-a=addOpen]").count())) await openMenu(page);
     await page.click("[data-a=addOpen]");
+  }
   await page.fill("#nw", name);
 }
 
@@ -340,7 +343,7 @@ test("a line can be renamed, and a second line with the same name is not made", 
   await menuClick(page, "[data-a=renL]");
   assert.equal(await page.textContent("h1"), "Press line");
   await page.click("[data-a=home]");
-  await page.click("[data-a=addOpen]");
+  await menuClick(page, "[data-a=addOpen]");
   assert.match(
     await page.textContent("#app"),
     /Use the same line name on every computer/,
@@ -517,6 +520,7 @@ test("the ⋮ menu holds the page actions and closes when you tap elsewhere", as
   await page.click("[data-a=openL]");
   await page.click('[data-a=menu][data-m="t"]');
   assert.deepEqual(await page.locator(".kmenu > button").allTextContents(), [
+    "＋ New product",
     "Download all PDFs (ZIP)",
     "Rename line",
     "Export this line",
@@ -585,10 +589,10 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   await page.waitForSelector("[data-sec=tools]");
   assert.equal(await page.locator("[data-sec=tools][open]").count(), 0);
   assert.equal(await page.locator("[data-sec=steps][open]").count(), 1);
-  // "＋ New product" opens the name box; Cancel closes it.
+  // ⋮ → "＋ New product" opens the name box; Cancel closes it.
   await page.click("[data-a=openL]");
   assert.equal(await page.locator("#nw").count(), 0);
-  await page.click("[data-a=addOpen]");
+  await menuClick(page, "[data-a=addOpen]");
   await page.click("[data-a=addCancel]");
   assert.equal(await page.locator("#nw").count(), 0);
   assert.deepEqual(errors, []);
@@ -786,6 +790,81 @@ test("theme choice, app-styled questions and keyboard shortcuts", async () => {
   await page.fill("[data-f=by]", "Alex");
   const { name } = await download(page, () => page.keyboard.press("Control+p"));
   assert.match(name, /^Widget A - Rev 1 - .* - DRAFT\.pdf$/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("lines, products and machines sort by name or in a manual order (⋮ menu, drag)", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await page.click("[data-a=tab][data-t=p]");
+  for (const n of ["Line 10", "Line 2", "Line 1"]) {
+    await typeNew(page, n);
+    await page.click("[data-a=addL]");
+    await page.click("[data-a=home]");
+  }
+  const names = (sel = ".card[data-a=openL] b, .ordcard b") =>
+    page.$$eval(sel, (b) => b.map((x) => x.firstChild.textContent.trim()));
+  assert.deepEqual(await names(), ["Line 10", "Line 2", "Line 1"]);
+  // "＋ New line" is only in the ⋮ menu once there are lines.
+  assert.equal(await page.locator("[data-a=addOpen]").count(), 0);
+  // ⋮ → Name A–Z: numbers in order; the saved (manual) order is kept.
+  await menuClick(page, '[data-a=sortSet][data-v="az"]');
+  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  assert.deepEqual(await page.evaluate(() => S.lines.map((l) => l.name)), [
+    "Line 10",
+    "Line 2",
+    "Line 1",
+  ]);
+  // ⋮ → Edit order: switches to Manual; drag "Line 1" to the top.
+  await menuClick(page, "[data-a=ordEdit]");
+  assert.equal(await page.evaluate(() => SORT.l), "man");
+  assert.equal(await page.locator(".card[data-a=openL]").count(), 0);
+  const handle = page.locator('.ordcard:has(b:text-is("Line 1")) [data-odrag]');
+  const top = await page.locator(".ordcard").first().boundingBox();
+  const h = await handle.boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2, top.y + 5, { steps: 8 });
+  await page.mouse.up();
+  assert.deepEqual(await names(), ["Line 1", "Line 10", "Line 2"]);
+  assert.deepEqual(await page.evaluate(() => S.lines.map((l) => l.name)), [
+    "Line 1",
+    "Line 10",
+    "Line 2",
+  ]);
+  // The arrow buttons also move (keyboard and screen readers).
+  await page.click(
+    '.ordcard:has(b:text-is("Line 2")) [data-a=ordMv][data-d="-1"]',
+  );
+  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  await page.click("[data-a=ordDone]");
+  assert.equal(await page.locator(".ordcard").count(), 0);
+  // The choice is kept in this browser, per list. (Read back with loadView:
+  // Chromium can drop file:// localStorage on a reload in tests.)
+  await page.evaluate(() => {
+    SORT.l = "az";
+    loadView();
+  });
+  assert.deepEqual(await page.evaluate(() => SORT), {
+    l: "man",
+    p: "man",
+    m: "man",
+  });
+  // Products in a line: Edit order ends when you leave the list.
+  await page.click('.card:has(b:text-is("Line 2"))');
+  for (const n of ["B", "A"]) {
+    await typeNew(page, n);
+    await page.click("[data-a=addP]");
+    await page.click("[data-a=openL]");
+  }
+  await menuClick(page, "[data-a=ordEdit]");
+  await page.click('.ordcard:has(b:text-is("A")) [data-a=ordMv][data-d="-1"]');
+  assert.deepEqual(await names(".ordcard b"), ["A", "B"]);
+  await page.click("[data-a=home]");
+  await page.click('.card:has(b:text-is("Line 2"))');
+  assert.equal(await page.locator(".ordcard").count(), 0);
+  assert.deepEqual(await names(".card[data-a=openP] b"), ["A", "B"]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

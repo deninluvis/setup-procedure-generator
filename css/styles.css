@@ -1552,3 +1552,49 @@ table.rpsum {
 .rpmon > .lk {
   margin: 4px 0 8px;
 }
+/* Order of the line, product and machine lists (⋮ → Edit order) */
+.kmenu > .kchk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 44px;
+}
+.kmenu > .kchk svg {
+  margin-left: -24px;
+}
+.ordbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ordcard {
+  cursor: default;
+  align-items: center;
+  justify-content: flex-start;
+  user-select: none;
+}
+.ordcard > b {
+  margin-right: auto;
+}
+.ordcard.dragging {
+  opacity: 0.6;
+  border-color: var(--ac);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+.odh {
+  cursor: grab;
+  touch-action: none;
+  color: var(--mut);
+  font-size: 22px;
+  line-height: 1;
+  padding: 8px 10px 8px 0;
+}
+.ordcard .ord {
+  display: flex;
+  gap: 4px;
+}
+.ordcard .ord .sm:disabled {
+  opacity: 0.3;
+  cursor: default;
+}

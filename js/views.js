@@ -13,6 +13,8 @@ const IC = {
   info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.3"/>'),
   left: icon('<path d="M15 5l-7 7 7 7"/>'),
   right: icon('<path d="M9 5l7 7-7 7"/>'),
+  up: icon('<path d="M5 15l7-7 7 7"/>'),
+  down: icon('<path d="M5 9l7 7 7-7"/>'),
   copy: icon(
     '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   ),
@@ -101,6 +103,42 @@ const add = (ph, a, label) =>
   ADDING == a
     ? `<div class="row"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
     : `<button class="b2" data-a="addOpen" data-k="${a}">＋ ${label}</button>`;
+// Order of the line, product and machine lists (k = "l", "p", "m"), set in
+// the page's ⋮ menu: "Manual" shows them as arranged, "Name A–Z" only changes
+// what is shown (the manual order is kept). ORDED = k while "Edit order" is
+// on: cards are dragged by their ⠿ handle (or moved with the arrow buttons).
+let ORDED = "";
+const sortItems = (k, n) =>
+  n < 2
+    ? ""
+    : `<div class="kinfo"><span class="m">Order</span></div>${[
+        ["man", "Manual"],
+        ["az", "Name A–Z"],
+      ]
+        .map(
+          ([v, t]) =>
+            `<button class="kchk" data-a="sortSet" data-k="${k}" data-v="${v}" aria-pressed="${SORT[k] == v}">${SORT[k] == v ? IC.check : ""}${t}</button>`,
+        )
+        .join("")}<button data-a="ordEdit" data-k="${k}">Edit order…</button>`;
+const sorted = (k, arr) => (SORT[k] == "az" ? [...arr].sort(byName) : arr);
+// The list's cards: open on tap, or (Edit order) a handle and move buttons.
+const ordCards = (k, arr, html) =>
+  ORDED == k
+    ? `<div class="bkbar ordbar"><span>Drag <b>⠿</b> to change the order.</span><button class="b" data-a="ordDone">Done</button></div><div class="ordlist">${arr
+        .map(
+          (x, i) =>
+            `<div class="card ordcard" data-oid="${x.id}"><span class="odh" data-odrag title="Drag to move" aria-hidden="true">⠿</span><b>${esc(x.name)}</b><span class="ord">${[
+              [-1, "up", "Move up", i == 0],
+              [1, "down", "Move down", i == arr.length - 1],
+            ]
+              .map(
+                ([d, ic, t, off]) =>
+                  `<button class="sm" data-a="ordMv" data-k="${k}" data-id="${x.id}" data-d="${d}" aria-label="${t}: ${esc(x.name)}" title="${t}"${off ? " disabled" : ""}>${IC[ic]}</button>`,
+              )
+              .join("")}</span></div>`,
+        )
+        .join("")}</div>`
+    : sorted(k, arr).map(html).join("");
 // A section of the product/machine page that can be closed (remembered).
 const sec = (k, title, sum, body) =>
   `<details class="sec" data-sec="${k}"${SECS.has(k) ? "" : " open"}><summary><span class="stt">${title}</span><span class="m">${sum}</span></summary>${body}</details>`;
@@ -381,17 +419,22 @@ function settingsHtml(p) {
 }
 
 const MV = () =>
-  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="pdfMach">Download all PDFs (ZIP)</button>`)}<p class="m">Pick a machine, or add one.</p>` +
+  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addOpen" data-k="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
+  // "＋ New machine" is in the ⋮ menu; its name box opens here, above the list.
+  (ADDING == "addM" ? add("Machine name", "addM", "New machine") : "") +
   (S.machines.length
     ? ""
-    : `<p class="empty">No machines yet. Press <b>＋ New machine</b> to add one.</p>`) +
-  S.machines
-    .map(
-      (m) =>
-        `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
-    )
-    .join("") +
-  add("Machine name", "addM", "New machine");
+    : `<p class="empty">No machines yet. Press <b>＋ New machine</b> (also in ⋮) to add one.</p>`) +
+  ordCards(
+    "m",
+    S.machines,
+    (m) =>
+      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
+  ) +
+  // With no machines yet, the button also shows here.
+  (S.machines.length || ADDING == "addM"
+    ? ""
+    : add("Machine name", "addM", "New machine"));
 // ---------- Spare parts ----------
 const partHit = (x, q) =>
   [
@@ -507,6 +550,19 @@ const selectorOf = (el) => {
 };
 
 function R(keep) {
+  // "Edit order" ends when you leave its list.
+  if (
+    ORDED &&
+    ORDED !=
+      (T == "m" && !MID
+        ? "m"
+        : T == "p" && !V.l
+          ? "l"
+          : T == "p" && !V.p
+            ? "p"
+            : "")
+  )
+    ORDED = "";
   // When re-drawing the same page (keep), put the cursor back where it was,
   // e.g. if a photo finishes processing while you are typing.
   const ae = document.activeElement,
@@ -549,20 +605,25 @@ function R(keep) {
     h = MV();
   } else if (T == "p" && !V.l) {
     h =
-      `<button class="lk" data-a="goHome">← Home</button><h1>Products</h1><p class="m">Pick a product line, or add one.</p>` +
+      `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Products", () => `<button data-a="addOpen" data-k="addL">＋ New line</button>${S.lines.length > 1 ? "<hr>" + sortItems("l", S.lines.length) : ""}`)}<p class="m">Pick a product line, or add one (⋮ → New line).</p>` +
+      // "＋ New line" is in the ⋮ menu; its name box opens here, above the list.
+      (ADDING == "addL"
+        ? add("Line name, e.g. Line 1", "addL", "New line") +
+          `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
+        : "") +
       (S.lines.length
         ? ""
-        : `<p class="empty">No product lines yet. Press <b>＋ New line</b> to add one, for example "Line 1".</p>`) +
-      S.lines
-        .map(
-          (l) =>
-            `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
-        )
-        .join("") +
-      add("Line name, e.g. Line 1", "addL", "New line") +
-      (ADDING == "addL"
-        ? `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
-        : "");
+        : `<p class="empty">No product lines yet. Press <b>＋ New line</b> (also in ⋮) to add one, for example "Line 1".</p>`) +
+      ordCards(
+        "l",
+        S.lines,
+        (l) =>
+          `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
+      ) +
+      // With no lines yet, the button also shows here.
+      (S.lines.length || ADDING == "addL"
+        ? ""
+        : add("Line name, e.g. Line 1", "addL", "New line"));
   } else if (T == "p" && !V.p) {
     const l = L();
     h =
@@ -571,18 +632,23 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
-            : `<button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>`,
-      )}<p class="m">Pick a product, or add one.</p>` +
+            : `<button data-a="addOpen" data-k="addP">＋ New product</button><button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
+      )}<p class="m">Pick a product, or add one (⋮ → New product).</p>` +
+      // "＋ New product" is in the ⋮ menu; its name box opens here, above the list.
+      (ADDING == "addP" ? add("Product name", "addP", "New product") : "") +
       (l.products.length
         ? ""
-        : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> to add one.</p>`) +
-      l.products
-        .map(
-          (p) =>
-            `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
-        )
-        .join("") +
-      add("Product name", "addP", "New product");
+        : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> (also in ⋮) to add one.</p>`) +
+      ordCards(
+        "p",
+        l.products,
+        (p) =>
+          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
+      ) +
+      // With no products yet, the button also shows here.
+      (l.products.length || ADDING == "addP"
+        ? ""
+        : add("Product name", "addP", "New product"));
   } else {
     const p = P(),
       mm = T == "m";
