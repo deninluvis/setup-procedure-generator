@@ -13,6 +13,8 @@ const IC = {
   info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.3"/>'),
   left: icon('<path d="M15 5l-7 7 7 7"/>'),
   right: icon('<path d="M9 5l7 7-7 7"/>'),
+  up: icon('<path d="M5 15l7-7 7 7"/>'),
+  down: icon('<path d="M5 9l7 7 7-7"/>'),
   copy: icon(
     '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   ),
@@ -101,6 +103,34 @@ const add = (ph, a, label) =>
   ADDING == a
     ? `<div class="row"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
     : `<button class="b2" data-a="addOpen" data-k="${a}">＋ ${label}</button>`;
+// Order of the line, product and machine lists (k = "l", "p", "m"):
+// "Manual" shows them as arranged, with move buttons on each card;
+// "Name A–Z" only changes what is shown, so the manual order is kept.
+const sortBar = (k, n) =>
+  n < 2
+    ? ""
+    : `<div class="radios seg sortbar" role="radiogroup" aria-label="Order"><span class="m">Order</span>${[
+        ["man", "Manual"],
+        ["az", "Name A–Z"],
+      ]
+        .map(
+          ([v, t]) =>
+            `<label><input type="radio" name="sort" data-k="${k}" value="${v}"${SORT[k] == v ? " checked" : ""}> ${t}</label>`,
+        )
+        .join("")}</div>`;
+const sorted = (k, arr) => (SORT[k] == "az" ? [...arr].sort(byName) : arr);
+const ordBtns = (k, arr, i) =>
+  SORT[k] != "man" || arr.length < 2
+    ? ""
+    : `<span class="ord">${[
+        [-1, "up", "Move up", i == 0],
+        [1, "down", "Move down", i == arr.length - 1],
+      ]
+        .map(
+          ([d, ic, t, off]) =>
+            `<button class="sm" data-a="ordMv" data-k="${k}" data-id="${arr[i].id}" data-d="${d}" aria-label="${t}: ${esc(arr[i].name)}" title="${t}"${off ? " disabled" : ""}>${IC[ic]}</button>`,
+        )
+        .join("")}</span>`;
 // A section of the product/machine page that can be closed (remembered).
 const sec = (k, title, sum, body) =>
   `<details class="sec" data-sec="${k}"${SECS.has(k) ? "" : " open"}><summary><span class="stt">${title}</span><span class="m">${sum}</span></summary>${body}</details>`;
@@ -385,10 +415,11 @@ const MV = () =>
   (S.machines.length
     ? ""
     : `<p class="empty">No machines yet. Press <b>＋ New machine</b> to add one.</p>`) +
-  S.machines
+  sortBar("m", S.machines.length) +
+  sorted("m", S.machines)
     .map(
-      (m) =>
-        `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
+      (m, i, arr) =>
+        `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span>${ordBtns("m", arr, i)}</div>`,
     )
     .join("") +
   add("Machine name", "addM", "New machine");
@@ -553,10 +584,11 @@ function R(keep) {
       (S.lines.length
         ? ""
         : `<p class="empty">No product lines yet. Press <b>＋ New line</b> to add one, for example "Line 1".</p>`) +
-      S.lines
+      sortBar("l", S.lines.length) +
+      sorted("l", S.lines)
         .map(
-          (l) =>
-            `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
+          (l, i, arr) =>
+            `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span>${ordBtns("l", arr, i)}</div>`,
         )
         .join("") +
       add("Line name, e.g. Line 1", "addL", "New line") +
@@ -576,10 +608,11 @@ function R(keep) {
       (l.products.length
         ? ""
         : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> to add one.</p>`) +
-      l.products
+      sortBar("p", l.products.length) +
+      sorted("p", l.products)
         .map(
-          (p) =>
-            `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
+          (p, i, arr) =>
+            `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span>${ordBtns("p", arr, i)}</div>`,
         )
         .join("") +
       add("Product name", "addP", "New product");

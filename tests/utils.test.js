@@ -1,6 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  byName,
+  moveById,
   id,
   esc,
   parseBackup,
@@ -1174,4 +1176,24 @@ test("daily reports: monthly summary and its document", () => {
   assert.ok(
     !U.rpMonthDoc(S, st, "2026-11", "Everyone").text.includes("not written"),
   );
+});
+
+test("byName sorts as people read; moveById moves one place", () => {
+  const a = [
+    { id: 1, name: "Line 10" },
+    { id: 2, name: "line 2" },
+    { id: 3, name: "Line 1" },
+  ];
+  assert.deepEqual(
+    [...a].sort(byName).map((x) => x.id),
+    [3, 2, 1],
+  );
+  assert.equal(moveById(a, 1, -1), false); // already first
+  assert.equal(moveById(a, 1, 1), true);
+  assert.deepEqual(
+    a.map((x) => x.id),
+    [2, 1, 3],
+  );
+  assert.equal(moveById(a, 3, 1), false); // already last
+  assert.equal(moveById(a, 9, 1), false); // not there
 });

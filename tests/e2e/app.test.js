@@ -790,6 +790,71 @@ test("theme choice, app-styled questions and keyboard shortcuts", async () => {
   await ctx.close();
 });
 
+test("lines, products and machines sort by name or in a manual order", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await page.click("[data-a=tab][data-t=p]");
+  for (const n of ["Line 10", "Line 2", "Line 1"]) {
+    await typeNew(page, n);
+    await page.click("[data-a=addL]");
+    await page.click("[data-a=home]");
+  }
+  const names = () =>
+    page.$$eval(".card[data-a=openL] b", (b) => b.map((x) => x.textContent));
+  assert.deepEqual(await names(), ["Line 10", "Line 2", "Line 1"]);
+  // Manual: move "Line 1" to the top with the up button.
+  const up = '[data-a=ordMv][data-d="-1"]';
+  const line1Up = page.locator(`.card:has(b:text-is("Line 1")) ${up}`);
+  await line1Up.click();
+  await line1Up.click();
+  assert.deepEqual(await names(), ["Line 1", "Line 10", "Line 2"]);
+  assert.equal(
+    await page.$eval(`.card:has(b:text-is("Line 1")) ${up}`, (b) => b.disabled),
+    true,
+  );
+  // Name A–Z: numbers in order, no move buttons, manual order kept.
+  await page.check("input[name=sort][value=az]");
+  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  assert.equal(await page.locator("[data-a=ordMv]").count(), 0);
+  assert.deepEqual(await page.evaluate(() => S.lines.map((l) => l.name)), [
+    "Line 1",
+    "Line 10",
+    "Line 2",
+  ]);
+  // The choice is remembered in this browser, per list. (Read back with
+  // loadView: Chromium can drop file:// localStorage on a reload in tests.)
+  await page.evaluate(() => {
+    SORT.l = "man";
+    loadView();
+    R();
+  });
+  assert.deepEqual(await page.evaluate(() => SORT), {
+    l: "az",
+    p: "man",
+    m: "man",
+  });
+  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  // Products in a line: manual order with the down button.
+  await page.click('.card:has(b:text-is("Line 2"))');
+  for (const n of ["B", "A"]) {
+    await typeNew(page, n);
+    await page.click("[data-a=addP]");
+    await page.click("[data-a=openL]");
+  }
+  const prods = () =>
+    page.$$eval(".card[data-a=openP] b", (b) =>
+      b.map((x) => x.firstChild.textContent.trim()),
+    );
+  assert.deepEqual(await prods(), ["B", "A"]);
+  await page
+    .locator('.card[data-a=openP] [data-a=ordMv][data-d="1"]')
+    .first()
+    .click();
+  assert.deepEqual(await prods(), ["A", "B"]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("removing a step can be undone", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);

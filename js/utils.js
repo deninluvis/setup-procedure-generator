@@ -1549,8 +1549,25 @@ function itemDiff(a, b, co, kind) {
   return out;
 }
 
+// Sort by name, as people read it: "Line 2" before "Line 10", case ignored.
+const byName = (a, b) =>
+  String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
+// Move the entry with this id one place (d = -1 up, 1 down). false = cannot.
+function moveById(arr, id, d) {
+  const i = arr.findIndex((x) => x.id == id),
+    j = i + d;
+  if (i < 0 || j < 0 || j >= arr.length) return false;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  return true;
+}
+
 if (typeof module !== "undefined")
   module.exports = {
+    byName,
+    moveById,
     pdfName,
     settingsOf,
     pdfChecks,

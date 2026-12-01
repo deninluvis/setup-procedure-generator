@@ -358,6 +358,16 @@ document.addEventListener("click", async (e) => {
   } else if (a == "dn" && i < P().steps.length - 1) {
     const s = P().steps;
     [s[i + 1], s[i]] = [s[i], s[i + 1]];
+  } else if (a == "ordMv") {
+    const k = t.dataset.k,
+      d = +t.dataset.d;
+    moveById(
+      k == "l" ? S.lines : k == "m" ? S.machines : L().products,
+      t.dataset.id,
+      d,
+    );
+    // Keep the focus on the same button, or on the other one at the end.
+    focus = `[data-a=ordMv][data-id="${t.dataset.id}"][data-d="${d}"]:not(:disabled), [data-a=ordMv][data-id="${t.dataset.id}"][data-d="${-d}"]`;
   } else if (a == "rmLogo") {
     remember("Logo removed");
     delete S.logo;
@@ -765,7 +775,7 @@ document.addEventListener("click", async (e) => {
   }
   save();
   R(
-    /^(rmPh|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
+    /^(ordMv|rmPh|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
       a,
     ),
   );
@@ -965,6 +975,13 @@ document.addEventListener("change", async (e) => {
     THEME = t.value;
     applyTheme();
     saveView();
+    return;
+  }
+  if (t.name == "sort") {
+    SORT[t.dataset.k] = t.value;
+    saveView();
+    R(true);
+    $(`input[name="sort"][value="${t.value}"]`).focus();
     return;
   }
   if (t.name == "grp") {

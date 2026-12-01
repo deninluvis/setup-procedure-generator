@@ -1552,3 +1552,19 @@ table.rpsum {
 .rpmon > .lk {
   margin: 4px 0 8px;
 }
+/* Order of the line, product and machine lists */
+.sortbar {
+  margin: 4px 0 2px;
+}
+.card:has(.ord) > b {
+  margin-right: auto;
+}
+.card .ord {
+  display: flex;
+  gap: 4px;
+  align-self: center;
+}
+.card .ord .sm:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
