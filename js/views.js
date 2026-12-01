@@ -600,20 +600,25 @@ function R(keep) {
     h = MV();
   } else if (T == "p" && !V.l) {
     h =
-      `<button class="lk" data-a="goHome">← Home</button>${S.lines.length > 1 ? titleMenu("Products", () => sortItems("l", S.lines.length)) : "<h1>Products</h1>"}<p class="m">Pick a product line, or add one.</p>` +
+      `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Products", () => `<button data-a="addOpen" data-k="addL">＋ New line</button>${S.lines.length > 1 ? "<hr>" + sortItems("l", S.lines.length) : ""}`)}<p class="m">Pick a product line, or add one (⋮ → New line).</p>` +
+      // "＋ New line" is in the ⋮ menu; its name box opens here, above the list.
+      (ADDING == "addL"
+        ? add("Line name, e.g. Line 1", "addL", "New line") +
+          `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
+        : "") +
       (S.lines.length
         ? ""
-        : `<p class="empty">No product lines yet. Press <b>＋ New line</b> to add one, for example "Line 1".</p>`) +
+        : `<p class="empty">No product lines yet. Press <b>＋ New line</b> (also in ⋮) to add one, for example "Line 1".</p>`) +
       ordCards(
         "l",
         S.lines,
         (l) =>
           `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
       ) +
-      add("Line name, e.g. Line 1", "addL", "New line") +
-      (ADDING == "addL"
-        ? `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
-        : "");
+      // With no lines yet, the button also shows here.
+      (S.lines.length || ADDING == "addL"
+        ? ""
+        : add("Line name, e.g. Line 1", "addL", "New line"));
   } else if (T == "p" && !V.p) {
     const l = L();
     h =

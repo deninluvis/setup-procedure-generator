@@ -144,8 +144,11 @@ async function settings(page, sel) {
 
 // Type a name into the "＋ New line / product / machine" box (opens it first).
 async function typeNew(page, name) {
-  if (!(await page.locator("#nw").count()))
+  if (!(await page.locator("#nw").count())) {
+    // "＋ New line" is in the Products page's ⋮ menu once a line exists.
+    if (!(await page.locator("[data-a=addOpen]").count())) await openMenu(page);
     await page.click("[data-a=addOpen]");
+  }
   await page.fill("#nw", name);
 }
 
@@ -340,7 +343,7 @@ test("a line can be renamed, and a second line with the same name is not made", 
   await menuClick(page, "[data-a=renL]");
   assert.equal(await page.textContent("h1"), "Press line");
   await page.click("[data-a=home]");
-  await page.click("[data-a=addOpen]");
+  await menuClick(page, "[data-a=addOpen]");
   assert.match(
     await page.textContent("#app"),
     /Use the same line name on every computer/,
@@ -802,6 +805,8 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
   const names = (sel = ".card[data-a=openL] b, .ordcard b") =>
     page.$$eval(sel, (b) => b.map((x) => x.firstChild.textContent.trim()));
   assert.deepEqual(await names(), ["Line 10", "Line 2", "Line 1"]);
+  // "＋ New line" is only in the ⋮ menu once there are lines.
+  assert.equal(await page.locator("[data-a=addOpen]").count(), 0);
   // ⋮ → Name A–Z: numbers in order; the saved (manual) order is kept.
   await menuClick(page, '[data-a=sortSet][data-v="az"]');
   assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);

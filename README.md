@@ -201,8 +201,8 @@ panels (**?**). When the app changes, update both.
    Questions such as "Delete this product?" open in the app's own box: the main
    button (red when something is deleted) confirms; **Cancel**, Esc or a tap outside
    the box cancels.
-3. **Products:** press **＋ New line** (for example "Line 1"), then **＋ New product** in
-   that line. Type the name and press **Add** or Enter.
+3. **Products:** press **⋮** → **＋ New line** (for example "Line 1"; with no lines yet the
+   button is also on the page), then **＋ New product** in that line. Type the name and press **Add** or Enter.
    Use the same line name on every computer, so imported products go into that line.
    To change a line's name, open the line, press **⋮** (top right) and choose
    **Rename line** (Undo works). Export this line and Delete this line are in the same menu.
