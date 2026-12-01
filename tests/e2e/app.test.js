@@ -595,6 +595,14 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   await menuClick(page, "[data-a=addOpen]");
   await page.click("[data-a=addCancel]");
   assert.equal(await page.locator("#nw").count(), 0);
+  // A tap outside the empty name box closes it; a typed name keeps it open.
+  await menuClick(page, "[data-a=addOpen]");
+  await page.click("h1");
+  assert.equal(await page.locator("#nw").count(), 0);
+  await menuClick(page, "[data-a=addOpen]");
+  await page.fill("#nw", "Half typed");
+  await page.click("h1");
+  assert.equal(await page.inputValue("#nw"), "Half typed");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

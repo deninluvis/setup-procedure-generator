@@ -101,7 +101,7 @@ const titleMenu = (title, items, extra = "") =>
 let ADDING = "";
 const add = (ph, a, label) =>
   ADDING == a
-    ? `<div class="row"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
+    ? `<div class="row addrow"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
     : `<button class="b2" data-a="addOpen" data-k="${a}">＋ ${label}</button>`;
 // Order of the line, product and machine lists (k = "l", "p", "m"), set in
 // the page's ⋮ menu: "Manual" shows them as arranged, "Name A–Z" only changes
@@ -422,7 +422,7 @@ const MV = () =>
   `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addOpen" data-k="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
   // "＋ New machine" is in the ⋮ menu; its name box opens here, above the list.
   (ADDING == "addM" ? add("Machine name", "addM", "New machine") : "") +
-  (S.machines.length
+  (S.machines.length || ADDING == "addM"
     ? ""
     : `<p class="empty">No machines yet. Press <b>＋ New machine</b> (also in ⋮) to add one.</p>`) +
   ordCards(
@@ -611,7 +611,7 @@ function R(keep) {
         ? add("Line name, e.g. Line 1", "addL", "New line") +
           `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
         : "") +
-      (S.lines.length
+      (S.lines.length || ADDING == "addL"
         ? ""
         : `<p class="empty">No product lines yet. Press <b>＋ New line</b> (also in ⋮) to add one, for example "Line 1".</p>`) +
       ordCards(
@@ -636,7 +636,7 @@ function R(keep) {
       )}<p class="m">Pick a product, or add one (⋮ → New product).</p>` +
       // "＋ New product" is in the ⋮ menu; its name box opens here, above the list.
       (ADDING == "addP" ? add("Product name", "addP", "New product") : "") +
-      (l.products.length
+      (l.products.length || ADDING == "addP"
         ? ""
         : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> (also in ⋮) to add one.</p>`) +
       ordCards(

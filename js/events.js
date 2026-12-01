@@ -56,6 +56,15 @@ document.addEventListener("click", async (e) => {
     R(true);
     if (!t) return;
   }
+  // A tap outside an empty name box closes it (a typed name is kept).
+  if (
+    ADDING &&
+    !e.target.closest(".addrow") &&
+    !(($("#nw") || {}).value || "").trim()
+  ) {
+    ADDING = "";
+    if (!t) return R(true);
+  }
   if (!t) return;
   if (t.dataset.a == "menu") {
     const m = t.dataset.m;
