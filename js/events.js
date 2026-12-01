@@ -358,6 +358,17 @@ document.addEventListener("click", async (e) => {
   } else if (a == "dn" && i < P().steps.length - 1) {
     const s = P().steps;
     [s[i + 1], s[i]] = [s[i], s[i + 1]];
+  } else if (a == "sortSet") {
+    SORT[t.dataset.k] = t.dataset.v;
+    ORDED = "";
+    saveView();
+  } else if (a == "ordEdit") {
+    SORT[t.dataset.k] = "man";
+    ORDED = t.dataset.k;
+    saveView();
+    focus = "[data-a=ordDone]";
+  } else if (a == "ordDone") {
+    ORDED = "";
   } else if (a == "ordMv") {
     const k = t.dataset.k,
       d = +t.dataset.d;
@@ -775,7 +786,7 @@ document.addEventListener("click", async (e) => {
   }
   save();
   R(
-    /^(ordMv|rmPh|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
+    /^(sortSet|ordEdit|ordDone|ordMv|rmPh|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
       a,
     ),
   );
@@ -975,13 +986,6 @@ document.addEventListener("change", async (e) => {
     THEME = t.value;
     applyTheme();
     saveView();
-    return;
-  }
-  if (t.name == "sort") {
-    SORT[t.dataset.k] = t.value;
-    saveView();
-    R(true);
-    $(`input[name="sort"][value="${t.value}"]`).focus();
     return;
   }
   if (t.name == "grp") {
@@ -1210,3 +1214,49 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
+
+// "Edit order" on the line, product and machine lists: drag a card by its ⠿
+// handle with a mouse, pen or finger (pointer events, so it also works on
+// phones, where HTML drag and drop does not). Near the top or bottom of the
+// window the page scrolls.
+let ODRAG = null;
+const ordList = () =>
+  ORDED == "l" ? S.lines : ORDED == "m" ? S.machines : L().products;
+document.addEventListener("pointerdown", (e) => {
+  const h = e.target.closest && e.target.closest("[data-odrag]");
+  if (!h || !ORDED) return;
+  e.preventDefault();
+  const card = h.closest(".ordcard");
+  h.setPointerCapture(e.pointerId);
+  card.classList.add("dragging");
+  ODRAG = { card, pid: e.pointerId };
+});
+document.addEventListener("pointermove", (e) => {
+  if (!ODRAG || e.pointerId != ODRAG.pid) return;
+  if (e.clientY < 60) scrollBy(0, -12);
+  else if (e.clientY > innerHeight - 60) scrollBy(0, 12);
+  for (const c of document.querySelectorAll(".ordcard")) {
+    if (c == ODRAG.card) continue;
+    const r = c.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom) continue;
+    c.parentNode.insertBefore(
+      ODRAG.card,
+      e.clientY < r.top + r.height / 2 ? c : c.nextSibling,
+    );
+    break;
+  }
+});
+const ordDrop = (e) => {
+  if (!ODRAG || e.pointerId != ODRAG.pid) return;
+  ODRAG = null;
+  const ids = [...document.querySelectorAll(".ordcard")].map(
+    (c) => c.dataset.oid,
+  );
+  const arr = ordList(),
+    before = arr.map((x) => x.id).join();
+  reorderByIds(arr, ids);
+  if (arr.map((x) => x.id).join() != before) save();
+  R(true);
+};
+document.addEventListener("pointerup", ordDrop);
+document.addEventListener("pointercancel", ordDrop);

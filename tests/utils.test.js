@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   byName,
   moveById,
+  reorderByIds,
   id,
   esc,
   parseBackup,
@@ -1196,4 +1197,13 @@ test("byName sorts as people read; moveById moves one place", () => {
   );
   assert.equal(moveById(a, 3, 1), false); // already last
   assert.equal(moveById(a, 9, 1), false); // not there
+});
+
+test("reorderByIds puts entries in the dragged order", () => {
+  const a = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+  reorderByIds(a, ["c", "a", "b"]); // d not listed: stays at the end
+  assert.deepEqual(
+    a.map((x) => x.id),
+    ["c", "a", "b", "d"],
+  );
 });

@@ -790,7 +790,7 @@ test("theme choice, app-styled questions and keyboard shortcuts", async () => {
   await ctx.close();
 });
 
-test("lines, products and machines sort by name or in a manual order", async () => {
+test("lines, products and machines sort by name or in a manual order (⋮ menu, drag)", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=p]");
@@ -799,58 +799,66 @@ test("lines, products and machines sort by name or in a manual order", async () 
     await page.click("[data-a=addL]");
     await page.click("[data-a=home]");
   }
-  const names = () =>
-    page.$$eval(".card[data-a=openL] b", (b) => b.map((x) => x.textContent));
+  const names = (sel = ".card[data-a=openL] b, .ordcard b") =>
+    page.$$eval(sel, (b) => b.map((x) => x.firstChild.textContent.trim()));
   assert.deepEqual(await names(), ["Line 10", "Line 2", "Line 1"]);
-  // Manual: move "Line 1" to the top with the up button.
-  const up = '[data-a=ordMv][data-d="-1"]';
-  const line1Up = page.locator(`.card:has(b:text-is("Line 1")) ${up}`);
-  await line1Up.click();
-  await line1Up.click();
-  assert.deepEqual(await names(), ["Line 1", "Line 10", "Line 2"]);
-  assert.equal(
-    await page.$eval(`.card:has(b:text-is("Line 1")) ${up}`, (b) => b.disabled),
-    true,
-  );
-  // Name A–Z: numbers in order, no move buttons, manual order kept.
-  await page.check("input[name=sort][value=az]");
+  // ⋮ → Name A–Z: numbers in order; the saved (manual) order is kept.
+  await menuClick(page, '[data-a=sortSet][data-v="az"]');
   assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
-  assert.equal(await page.locator("[data-a=ordMv]").count(), 0);
+  assert.deepEqual(await page.evaluate(() => S.lines.map((l) => l.name)), [
+    "Line 10",
+    "Line 2",
+    "Line 1",
+  ]);
+  // ⋮ → Edit order: switches to Manual; drag "Line 1" to the top.
+  await menuClick(page, "[data-a=ordEdit]");
+  assert.equal(await page.evaluate(() => SORT.l), "man");
+  assert.equal(await page.locator(".card[data-a=openL]").count(), 0);
+  const handle = page.locator('.ordcard:has(b:text-is("Line 1")) [data-odrag]');
+  const top = await page.locator(".ordcard").first().boundingBox();
+  const h = await handle.boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2, top.y + 5, { steps: 8 });
+  await page.mouse.up();
+  assert.deepEqual(await names(), ["Line 1", "Line 10", "Line 2"]);
   assert.deepEqual(await page.evaluate(() => S.lines.map((l) => l.name)), [
     "Line 1",
     "Line 10",
     "Line 2",
   ]);
-  // The choice is remembered in this browser, per list. (Read back with
-  // loadView: Chromium can drop file:// localStorage on a reload in tests.)
+  // The arrow buttons also move (keyboard and screen readers).
+  await page.click(
+    '.ordcard:has(b:text-is("Line 2")) [data-a=ordMv][data-d="-1"]',
+  );
+  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
+  await page.click("[data-a=ordDone]");
+  assert.equal(await page.locator(".ordcard").count(), 0);
+  // The choice is kept in this browser, per list. (Read back with loadView:
+  // Chromium can drop file:// localStorage on a reload in tests.)
   await page.evaluate(() => {
-    SORT.l = "man";
+    SORT.l = "az";
     loadView();
-    R();
   });
   assert.deepEqual(await page.evaluate(() => SORT), {
-    l: "az",
+    l: "man",
     p: "man",
     m: "man",
   });
-  assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
-  // Products in a line: manual order with the down button.
+  // Products in a line: Edit order ends when you leave the list.
   await page.click('.card:has(b:text-is("Line 2"))');
   for (const n of ["B", "A"]) {
     await typeNew(page, n);
     await page.click("[data-a=addP]");
     await page.click("[data-a=openL]");
   }
-  const prods = () =>
-    page.$$eval(".card[data-a=openP] b", (b) =>
-      b.map((x) => x.firstChild.textContent.trim()),
-    );
-  assert.deepEqual(await prods(), ["B", "A"]);
-  await page
-    .locator('.card[data-a=openP] [data-a=ordMv][data-d="1"]')
-    .first()
-    .click();
-  assert.deepEqual(await prods(), ["A", "B"]);
+  await menuClick(page, "[data-a=ordEdit]");
+  await page.click('.ordcard:has(b:text-is("A")) [data-a=ordMv][data-d="-1"]');
+  assert.deepEqual(await names(".ordcard b"), ["A", "B"]);
+  await page.click("[data-a=home]");
+  await page.click('.card:has(b:text-is("Line 2"))');
+  assert.equal(await page.locator(".ordcard").count(), 0);
+  assert.deepEqual(await names(".card[data-a=openP] b"), ["A", "B"]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

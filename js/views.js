@@ -103,34 +103,42 @@ const add = (ph, a, label) =>
   ADDING == a
     ? `<div class="row"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
     : `<button class="b2" data-a="addOpen" data-k="${a}">＋ ${label}</button>`;
-// Order of the line, product and machine lists (k = "l", "p", "m"):
-// "Manual" shows them as arranged, with move buttons on each card;
-// "Name A–Z" only changes what is shown, so the manual order is kept.
-const sortBar = (k, n) =>
+// Order of the line, product and machine lists (k = "l", "p", "m"), set in
+// the page's ⋮ menu: "Manual" shows them as arranged, "Name A–Z" only changes
+// what is shown (the manual order is kept). ORDED = k while "Edit order" is
+// on: cards are dragged by their ⠿ handle (or moved with the arrow buttons).
+let ORDED = "";
+const sortItems = (k, n) =>
   n < 2
     ? ""
-    : `<div class="radios seg sortbar" role="radiogroup" aria-label="Order"><span class="m">Order</span>${[
+    : `<div class="kinfo"><span class="m">Order</span></div>${[
         ["man", "Manual"],
         ["az", "Name A–Z"],
       ]
         .map(
           ([v, t]) =>
-            `<label><input type="radio" name="sort" data-k="${k}" value="${v}"${SORT[k] == v ? " checked" : ""}> ${t}</label>`,
+            `<button class="kchk" data-a="sortSet" data-k="${k}" data-v="${v}" aria-pressed="${SORT[k] == v}">${SORT[k] == v ? IC.check : ""}${t}</button>`,
         )
-        .join("")}</div>`;
+        .join("")}<button data-a="ordEdit" data-k="${k}">Edit order…</button>`;
 const sorted = (k, arr) => (SORT[k] == "az" ? [...arr].sort(byName) : arr);
-const ordBtns = (k, arr, i) =>
-  SORT[k] != "man" || arr.length < 2
-    ? ""
-    : `<span class="ord">${[
-        [-1, "up", "Move up", i == 0],
-        [1, "down", "Move down", i == arr.length - 1],
-      ]
+// The list's cards: open on tap, or (Edit order) a handle and move buttons.
+const ordCards = (k, arr, html) =>
+  ORDED == k
+    ? `<div class="bkbar ordbar"><span>Drag <b>⠿</b> to change the order.</span><button class="b" data-a="ordDone">Done</button></div><div class="ordlist">${arr
         .map(
-          ([d, ic, t, off]) =>
-            `<button class="sm" data-a="ordMv" data-k="${k}" data-id="${arr[i].id}" data-d="${d}" aria-label="${t}: ${esc(arr[i].name)}" title="${t}"${off ? " disabled" : ""}>${IC[ic]}</button>`,
+          (x, i) =>
+            `<div class="card ordcard" data-oid="${x.id}"><span class="odh" data-odrag title="Drag to move" aria-hidden="true">⠿</span><b>${esc(x.name)}</b><span class="ord">${[
+              [-1, "up", "Move up", i == 0],
+              [1, "down", "Move down", i == arr.length - 1],
+            ]
+              .map(
+                ([d, ic, t, off]) =>
+                  `<button class="sm" data-a="ordMv" data-k="${k}" data-id="${x.id}" data-d="${d}" aria-label="${t}: ${esc(x.name)}" title="${t}"${off ? " disabled" : ""}>${IC[ic]}</button>`,
+              )
+              .join("")}</span></div>`,
         )
-        .join("")}</span>`;
+        .join("")}</div>`
+    : sorted(k, arr).map(html).join("");
 // A section of the product/machine page that can be closed (remembered).
 const sec = (k, title, sum, body) =>
   `<details class="sec" data-sec="${k}"${SECS.has(k) ? "" : " open"}><summary><span class="stt">${title}</span><span class="m">${sum}</span></summary>${body}</details>`;
@@ -411,17 +419,16 @@ function settingsHtml(p) {
 }
 
 const MV = () =>
-  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="pdfMach">Download all PDFs (ZIP)</button>`)}<p class="m">Pick a machine, or add one.</p>` +
+  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one.</p>` +
   (S.machines.length
     ? ""
     : `<p class="empty">No machines yet. Press <b>＋ New machine</b> to add one.</p>`) +
-  sortBar("m", S.machines.length) +
-  sorted("m", S.machines)
-    .map(
-      (m, i, arr) =>
-        `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span>${ordBtns("m", arr, i)}</div>`,
-    )
-    .join("") +
+  ordCards(
+    "m",
+    S.machines,
+    (m) =>
+      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
+  ) +
   add("Machine name", "addM", "New machine");
 // ---------- Spare parts ----------
 const partHit = (x, q) =>
@@ -538,6 +545,19 @@ const selectorOf = (el) => {
 };
 
 function R(keep) {
+  // "Edit order" ends when you leave its list.
+  if (
+    ORDED &&
+    ORDED !=
+      (T == "m" && !MID
+        ? "m"
+        : T == "p" && !V.l
+          ? "l"
+          : T == "p" && !V.p
+            ? "p"
+            : "")
+  )
+    ORDED = "";
   // When re-drawing the same page (keep), put the cursor back where it was,
   // e.g. if a photo finishes processing while you are typing.
   const ae = document.activeElement,
@@ -580,17 +600,16 @@ function R(keep) {
     h = MV();
   } else if (T == "p" && !V.l) {
     h =
-      `<button class="lk" data-a="goHome">← Home</button><h1>Products</h1><p class="m">Pick a product line, or add one.</p>` +
+      `<button class="lk" data-a="goHome">← Home</button>${S.lines.length > 1 ? titleMenu("Products", () => sortItems("l", S.lines.length)) : "<h1>Products</h1>"}<p class="m">Pick a product line, or add one.</p>` +
       (S.lines.length
         ? ""
         : `<p class="empty">No product lines yet. Press <b>＋ New line</b> to add one, for example "Line 1".</p>`) +
-      sortBar("l", S.lines.length) +
-      sorted("l", S.lines)
-        .map(
-          (l, i, arr) =>
-            `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span>${ordBtns("l", arr, i)}</div>`,
-        )
-        .join("") +
+      ordCards(
+        "l",
+        S.lines,
+        (l) =>
+          `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
+      ) +
       add("Line name, e.g. Line 1", "addL", "New line") +
       (ADDING == "addL"
         ? `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
@@ -603,18 +622,17 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
-            : `<button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>`,
+            : `<button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
       )}<p class="m">Pick a product, or add one.</p>` +
       (l.products.length
         ? ""
         : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> to add one.</p>`) +
-      sortBar("p", l.products.length) +
-      sorted("p", l.products)
-        .map(
-          (p, i, arr) =>
-            `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span>${ordBtns("p", arr, i)}</div>`,
-        )
-        .join("") +
+      ordCards(
+        "p",
+        l.products,
+        (p) =>
+          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
+      ) +
       add("Product name", "addP", "New product");
   } else {
     const p = P(),

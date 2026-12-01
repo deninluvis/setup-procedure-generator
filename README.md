@@ -210,11 +210,12 @@ panels (**?**). When the app changes, update both.
    and removes this line (a product whose name is taken there gets the old line's name
    added, for example "Widget A (Line 2)"; Undo works).
    **Machines:** press **＋ New machine**.
-   **Order:** above the lists of lines, products and machines (when there are two or
-   more), choose **Manual** or **Name A–Z**. Manual shows them in your own order: move
-   one with the up and down buttons on its card. Name A–Z sorts by name ("Line 2" before
-   "Line 10") and keeps your manual order for later. The choice is remembered in this
-   browser for each list.
+   **Order:** on the Products page, a line page and the Machines page (with two or more
+   entries), press **⋮** and choose **Manual** or **Name A–Z**. Name A–Z sorts by name
+   ("Line 2" before "Line 10") and keeps your manual order for later. **Edit order…**
+   switches to Manual: drag a card by its **⠿** handle (mouse or finger), or use its up
+   and down buttons, then press **Done**. The choice is remembered in this browser for
+   each list.
 4. On a product or machine page, the title row shows the approval **badge** (Draft,
    Waiting, Approved or Rejected: tap it for details), **?** (how to fill in this
    product or machine) and **⋮** (PDF, approval, duplicate, export, delete). The page is
