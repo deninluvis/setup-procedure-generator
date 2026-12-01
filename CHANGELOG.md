@@ -7,6 +7,13 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.7.0 · 2026-12-01
+
+- **＋ New line** asks for the name in a box. An empty name or a name already in use shows a message in the box. The new line opens.
+- **＋ New product, ＋ New machine and ＋ New part** open the new page straight away, with the cursor in the name. If you leave it with nothing filled in, it is removed again.
+- Choosing ＋ New ends **Edit order**.
+- User guide: adding lines, products, machines and parts.
+
 ## 1.6.0 · 2026-12-01
 
 - **Order of lines, products and machines:** in the page's ⋮ menu, choose **Manual** or **Name A–Z** ("Line 2" before "Line 10"). **Edit order…** lets you drag cards by their ⠿ handle (also with a finger) or move them with up and down buttons.

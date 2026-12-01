@@ -2,6 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const {
   byName,
+  isBlankItem,
+  isBlankPart,
   moveById,
   reorderByIds,
   id,
@@ -1206,4 +1208,26 @@ test("reorderByIds puts entries in the dragged order", () => {
     a.map((x) => x.id),
     ["c", "a", "b", "d"],
   );
+});
+
+test("isBlankItem / isBlankPart: nothing filled in yet", () => {
+  const p = {
+    name: "",
+    code: "",
+    prod: [],
+    pack: [],
+    steps: [{ t: "", img: "" }],
+    by: "Alex",
+    date: "2026-12-01",
+    rev: "1",
+  };
+  assert.equal(isBlankItem(p), true); // pre-filled Prepared by, date and rev do not count
+  assert.equal(isBlankItem({ ...p, name: "Widget" }), false);
+  assert.equal(isBlankItem({ ...p, steps: [{ t: "Clean" }] }), false);
+  assert.equal(isBlankItem({ ...p, ppe: ["ear"] }), false);
+  assert.equal(isBlankItem({ ...p, steps: [{ t: "", img: "data:x" }] }), false);
+  const x = { name: "", no: "", locs: [""], note: "", at: [] };
+  assert.equal(isBlankPart(x), true);
+  assert.equal(isBlankPart({ ...x, locs: ["Shelf 3"] }), false);
+  assert.equal(isBlankPart({ ...x, at: ["m:1"] }), false);
 });

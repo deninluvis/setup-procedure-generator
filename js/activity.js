@@ -75,6 +75,12 @@ const itemLabel = (p, kind, l) =>
 function flushItem(keep) {
   if (!ACT_ITEM || !DATA_READY) return;
   const f = findItem(ACT_ITEM.id);
+  // A new item still being filled in: log "Created" now (with what it has).
+  if (f && NEWX && NEWX.id == f.p.id && !isBlankItem(f.p)) {
+    NEWX = null;
+    logAct("change", `Created ${itemLabel(f.p, f.kind, f.l)}`);
+    ACT_ITEM.snap = copyData(f.p);
+  }
   if (f) {
     const d = itemDiff(ACT_ITEM.snap, f.p, S.co, f.kind);
     if (d.length)
@@ -106,8 +112,44 @@ function flushCompany() {
 }
 // Called by R() before drawing: notice when an item or the company page is
 // left or opened.
+// A product, machine or part just made with "＋ New …" (NEWX = {id, part}).
+// When you leave it with nothing filled in, it is removed again; otherwise
+// "Created" is logged then.
+let NEWX = null;
+const newItem = (x, kind) => (NEWX = { id: x.id, part: kind == "part" });
+function newCheck() {
+  if (!NEWX) return;
+  const n = NEWX;
+  if (
+    n.part
+      ? T == "pt" && PID == n.id
+      : ((T == "p" && V.p) || (T == "m" && MID)) == n.id
+  )
+    return; // still on its page
+  NEWX = null;
+  if (n.part) {
+    const i = S.parts.findIndex((x) => x.id == n.id);
+    if (i < 0) return;
+    if (isBlankPart(S.parts[i])) S.parts.splice(i, 1);
+    else
+      logAct("change", `Spare part "${S.parts[i].name || "Untitled"}" created`);
+  } else {
+    const f = findItem(n.id);
+    if (!f) return;
+    if (isBlankItem(f.p)) {
+      const arr = f.l ? f.l.products : S.machines;
+      arr.splice(arr.indexOf(f.p), 1);
+      if (ACT_ITEM && ACT_ITEM.id == n.id) ACT_ITEM = null;
+    } else {
+      logAct("change", `Created ${itemLabel(f.p, f.kind, f.l)}`);
+      if (ACT_ITEM && ACT_ITEM.id == n.id) ACT_ITEM.snap = copyData(f.p);
+    }
+  }
+  save(true);
+}
 function actTrack() {
   if (!DATA_READY) return;
+  newCheck();
   const p = (T == "p" && V.p) || (T == "m" && MID) ? P() : null;
   if (ACT_ITEM && (!p || p.id != ACT_ITEM.id)) flushItem();
   if (p && !ACT_ITEM) ACT_ITEM = { id: p.id, snap: copyData(p) };

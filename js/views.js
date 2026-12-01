@@ -25,7 +25,9 @@ const IC = {
 };
 // A question in an app-styled box (instead of the browser's confirm()).
 // Resolves true for the main button, false for Cancel, Esc or a tap outside.
-// o: { title, ok: "Delete", danger: true (red main button), cancel, html }
+// o: { title, ok: "Delete", danger: true (red main button), cancel, html,
+// input: { label, value, check(v) => error text or "" } }. With input it
+// resolves the typed text (trimmed), or false; an error keeps the box open.
 function ask(msg, o = {}) {
   return new Promise((done) => {
     const old = $("#ask");
@@ -40,21 +42,37 @@ function ask(msg, o = {}) {
     el.setAttribute("role", "alertdialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-labelledby", "askt");
-    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : `<p>${esc(msg)}</p>`}</div><div class="row"><button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button><button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
+    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : msg ? `<p>${esc(msg)}</p>` : ""}</div>${o.input ? `<label class="f">${esc(o.input.label)}<input id="askin" value="${esc(o.input.value || "")}" autocomplete="off"></label><p class="err" id="askerr" role="alert" hidden></p>` : ""}<div class="row"><button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button><button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
     const end = (v) => {
       document.removeEventListener("keydown", key, true);
       el.remove();
       if (prev && prev.isConnected) prev.focus({ preventScroll: true });
       done(v);
     };
+    const inp = () => el.querySelector("#askin");
+    // OK with a name field: check it first; a problem keeps the box open.
+    const ok = () => {
+      if (!o.input) return end(true);
+      const v = inp().value.trim(),
+        bad = o.input.check ? o.input.check(v) : v ? "" : "Enter a name.";
+      if (!bad) return end(v);
+      const er = el.querySelector("#askerr");
+      er.textContent = bad;
+      er.hidden = false;
+      inp().focus();
+    };
     const key = (e) => {
       if (e.key == "Escape") {
         e.preventDefault();
         e.stopPropagation();
         end(false);
+      } else if (e.key == "Enter" && e.target == inp()) {
+        e.preventDefault();
+        e.stopPropagation();
+        ok();
       } else if (e.key == "Tab") {
-        // keep the focus on the two buttons
-        const b = [...el.querySelectorAll("button")],
+        // keep the focus inside the box
+        const b = [...el.querySelectorAll("input, button")],
           k = b.indexOf(document.activeElement);
         e.preventDefault();
         b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
@@ -62,12 +80,12 @@ function ask(msg, o = {}) {
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-ask]");
-      if (b) end(b.dataset.ask == "1");
+      if (b) b.dataset.ask == "1" ? ok() : end(false);
       else if (e.target == el) end(false);
     });
     document.addEventListener("keydown", key, true);
     document.body.append(el);
-    el.querySelector('[data-ask="1"]').focus();
+    (inp() || el.querySelector('[data-ask="1"]')).focus();
   });
 }
 // A search box with a ✕ button that clears it (shown only when there is text).
@@ -96,13 +114,6 @@ const linePicker = (a, q) =>
   `<hr><button data-a="pickBack">← Back</button>`;
 const titleMenu = (title, items, extra = "") =>
   `<div class="hrow"><h1>${title}</h1>${extra}${kebab("t", items)}</div>`;
-// "＋ New line" (product, machine): a button that opens the name box.
-// ADDING = which box is open.
-let ADDING = "";
-const add = (ph, a, label) =>
-  ADDING == a
-    ? `<div class="row"><input id="nw" placeholder="${ph}" aria-label="${ph}"><button class="b" data-a="${a}">Add</button><button class="b2" data-a="addCancel">Cancel</button></div>`
-    : `<button class="b2" data-a="addOpen" data-k="${a}">＋ ${label}</button>`;
 // Order of the line, product and machine lists (k = "l", "p", "m"), set in
 // the page's ⋮ menu: "Manual" shows them as arranged, "Name A–Z" only changes
 // what is shown (the manual order is kept). ORDED = k while "Edit order" is
@@ -127,7 +138,7 @@ const ordCards = (k, arr, html) =>
     ? `<div class="bkbar ordbar"><span>Drag <b>⠿</b> to change the order.</span><button class="b" data-a="ordDone">Done</button></div><div class="ordlist">${arr
         .map(
           (x, i) =>
-            `<div class="card ordcard" data-oid="${x.id}"><span class="odh" data-odrag title="Drag to move" aria-hidden="true">⠿</span><b>${esc(x.name)}</b><span class="ord">${[
+            `<div class="card ordcard" data-oid="${x.id}"><span class="odh" data-odrag title="Drag to move" aria-hidden="true">⠿</span><b>${esc(x.name || "Untitled")}</b><span class="ord">${[
               [-1, "up", "Move up", i == 0],
               [1, "down", "Move down", i == arr.length - 1],
             ]
@@ -419,9 +430,7 @@ function settingsHtml(p) {
 }
 
 const MV = () =>
-  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addOpen" data-k="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
-  // "＋ New machine" is in the ⋮ menu; its name box opens here, above the list.
-  (ADDING == "addM" ? add("Machine name", "addM", "New machine") : "") +
+  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
   (S.machines.length
     ? ""
     : `<p class="empty">No machines yet. Press <b>＋ New machine</b> (also in ⋮) to add one.</p>`) +
@@ -429,12 +438,12 @@ const MV = () =>
     "m",
     S.machines,
     (m) =>
-      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name)} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
+      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name || "Untitled")} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
   ) +
   // With no machines yet, the button also shows here.
-  (S.machines.length || ADDING == "addM"
+  (S.machines.length
     ? ""
-    : add("Machine name", "addM", "New machine"));
+    : `<button class="b2" data-a="addM">＋ New machine</button>`);
 // ---------- Spare parts ----------
 const partHit = (x, q) =>
   [
@@ -481,7 +490,7 @@ function PartsV() {
         return `<div class="card" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${uses.length ? `<br>Used in: ${uses.map((u) => esc(useName(u))).join(", ")}` : ""}</span></div>`;
       })
       .join("") +
-    add("Part name, e.g. Bearing 6204", "addPart", "New part")
+    `<button class="b2" data-a="addPart">＋ New part</button>`
   );
 }
 // One part: name, number, location, note, and where it is used.
@@ -605,12 +614,7 @@ function R(keep) {
     h = MV();
   } else if (T == "p" && !V.l) {
     h =
-      `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Products", () => `<button data-a="addOpen" data-k="addL">＋ New line</button>${S.lines.length > 1 ? "<hr>" + sortItems("l", S.lines.length) : ""}`)}<p class="m">Pick a product line, or add one (⋮ → New line).</p>` +
-      // "＋ New line" is in the ⋮ menu; its name box opens here, above the list.
-      (ADDING == "addL"
-        ? add("Line name, e.g. Line 1", "addL", "New line") +
-          `<p class="m">Use the same line name on every computer: imported products go into the line with the same name.</p>`
-        : "") +
+      `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Products", () => `<button data-a="addL">＋ New line</button>${S.lines.length > 1 ? "<hr>" + sortItems("l", S.lines.length) : ""}`)}<p class="m">Pick a product line, or add one (⋮ → New line).</p>` +
       (S.lines.length
         ? ""
         : `<p class="empty">No product lines yet. Press <b>＋ New line</b> (also in ⋮) to add one, for example "Line 1".</p>`) +
@@ -621,9 +625,9 @@ function R(keep) {
           `<div class="card" data-a="openL" data-id="${l.id}"><b>${esc(l.name)}</b><span class="m">${l.products.length} product${l.products.length == 1 ? "" : "s"}</span></div>`,
       ) +
       // With no lines yet, the button also shows here.
-      (S.lines.length || ADDING == "addL"
+      (S.lines.length
         ? ""
-        : add("Line name, e.g. Line 1", "addL", "New line"));
+        : `<button class="b2" data-a="addL">＋ New line</button>`);
   } else if (T == "p" && !V.p) {
     const l = L();
     h =
@@ -632,10 +636,8 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
-            : `<button data-a="addOpen" data-k="addP">＋ New product</button><button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
+            : `<button data-a="addP">＋ New product</button><button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
       )}<p class="m">Pick a product, or add one (⋮ → New product).</p>` +
-      // "＋ New product" is in the ⋮ menu; its name box opens here, above the list.
-      (ADDING == "addP" ? add("Product name", "addP", "New product") : "") +
       (l.products.length
         ? ""
         : `<p class="empty">No products in this line yet. Press <b>＋ New product</b> (also in ⋮) to add one.</p>`) +
@@ -643,12 +645,12 @@ function R(keep) {
         "p",
         l.products,
         (p) =>
-          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name)} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
+          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name || "Untitled")} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
       ) +
       // With no products yet, the button also shows here.
-      (l.products.length || ADDING == "addP"
+      (l.products.length
         ? ""
-        : add("Product name", "addP", "New product"));
+        : `<button class="b2" data-a="addP">＋ New product</button>`);
   } else {
     const p = P(),
       mm = T == "m";

@@ -59,7 +59,14 @@ async function open(url = APP, opts = {}) {
     window.ASKED = [];
     new MutationObserver(() => {
       const box = document.querySelector("#ask");
-      if (!box || box.dataset.seen || window.ASK_MANUAL) return;
+      // Boxes with a name field (e.g. New line) are filled in by the test.
+      if (
+        !box ||
+        box.dataset.seen ||
+        window.ASK_MANUAL ||
+        box.querySelector("#askin")
+      )
+        return;
       box.dataset.seen = 1;
       window.ASKED.push(box.querySelector("#askt").textContent);
       const b = box.querySelector(`[data-ask="${window.ASK_ANSWER || "1"}"]`);
@@ -93,10 +100,8 @@ async function setupCompany(page) {
 
 async function newProduct(page, name = "Widget A") {
   await page.click("[data-a=tab][data-t=p]");
-  await typeNew(page, "Line 1");
-  await page.click("[data-a=addL]");
-  await typeNew(page, name);
-  await page.click("[data-a=addP]");
+  await addNew(page, "addL", "Line 1");
+  await addNew(page, "addP", name);
 }
 
 // Save a download and return its bytes as a latin1 string (jsPDF writes
@@ -143,13 +148,19 @@ async function settings(page, sel) {
 }
 
 // Type a name into the "＋ New line / product / machine" box (opens it first).
-async function typeNew(page, name) {
-  if (!(await page.locator("#nw").count())) {
-    // "＋ New line" is in the Products page's ⋮ menu once a line exists.
-    if (!(await page.locator("[data-a=addOpen]").count())) await openMenu(page);
-    await page.click("[data-a=addOpen]");
+async function addNew(page, a, name) {
+  // "＋ New …" is on the page while the list is empty, else in its ⋮ menu.
+  if (!(await page.locator(`#app [data-a=${a}]`).count())) await openMenu(page);
+  await page.click(`[data-a=${a}]`);
+  if (a == "addL") {
+    // New line: a pop-up asks for the name; the new line opens.
+    await page.fill("#askin", name);
+    await page.click('#ask [data-ask="1"]');
+    await page.waitForSelector("#ask", { state: "detached" });
   }
-  await page.fill("#nw", name);
+  // New product / machine / part: its page opens with the cursor in the name.
+  else
+    await page.fill(a == "addPart" ? "[data-pf=name]" : "[data-f=name]", name);
 }
 
 const pdfText = (bytes) => bytes.toString("latin1");
@@ -343,20 +354,20 @@ test("a line can be renamed, and a second line with the same name is not made", 
   await menuClick(page, "[data-a=renL]");
   assert.equal(await page.textContent("h1"), "Press line");
   await page.click("[data-a=home]");
-  await menuClick(page, "[data-a=addOpen]");
+  // ⋮ → New line: a pop-up with a hint; a name already in use is refused.
+  await menuClick(page, "[data-a=addL]");
   assert.match(
-    await page.textContent("#app"),
+    await page.textContent("#ask"),
     /Use the same line name on every computer/,
   );
-  page.once("dialog", (d) => d.accept());
-  await typeNew(page, " press  LINE ");
-  await page.click("[data-a=addL]");
-  assert.equal(await page.evaluate(() => S.lines.length), 1);
+  await page.fill("#askin", " press  LINE ");
+  await page.keyboard.press("Enter");
   assert.equal(
-    await page.textContent("h1"),
-    "Press line",
-    "the existing line opens",
+    await page.textContent("#askerr"),
+    'There is already a line called "Press line".',
   );
+  await page.click('#ask [data-ask="0"]');
+  assert.equal(await page.evaluate(() => S.lines.length), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -366,22 +377,19 @@ test("empty, validation, success and no-results states", async () => {
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=p]");
   assert.match(await page.textContent(".empty"), /No product lines yet/);
-  // An empty name is not added, and says why.
-  await page.click("[data-a=addOpen]");
+  // An empty name is not added, and says why (the pop-up stays open).
   await page.click("[data-a=addL]");
-  assert.equal(
-    await page.$eval("#nw", (el) => el.validationMessage),
-    "Enter a line name.",
-  );
+  await page.click('#ask [data-ask="1"]');
+  assert.equal(await page.textContent("#askerr"), "Enter a line name.");
   assert.equal(await page.evaluate(() => S.lines.length), 0);
-  await typeNew(page, "Line 1");
-  await page.click("[data-a=addL]");
+  await page.fill("#askin", "Line 1");
+  await page.click('#ask [data-ask="1"]');
+  assert.equal(await page.textContent("h1"), "Line 1", "the new line opens");
   assert.match(
     await page.textContent(".empty"),
     /No products in this line yet/,
   );
-  await typeNew(page, "Widget A");
-  await page.click("[data-a=addP]");
+  await addNew(page, "addP", "Widget A");
   await page.fill("[data-f=by]", "Alex");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
   await page.waitForSelector("#toast:not([hidden])");
@@ -471,8 +479,7 @@ test("a product and a machine can be duplicated as separate drafts", async () =>
     V = { l: null, p: null };
     R();
   });
-  await typeNew(page, "Press 1");
-  await page.click("[data-a=addM]");
+  await addNew(page, "addM", "Press 1");
   await menuClick(page, "[data-a=dupP]");
   assert.deepEqual(await page.evaluate(() => S.machines.map((m) => m.name)), [
     "Press 1",
@@ -589,12 +596,28 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   await page.waitForSelector("[data-sec=tools]");
   assert.equal(await page.locator("[data-sec=tools][open]").count(), 0);
   assert.equal(await page.locator("[data-sec=steps][open]").count(), 1);
-  // ⋮ → "＋ New product" opens the name box; Cancel closes it.
+  // ⋮ → "＋ New product" opens its page with the cursor in the name. Left
+  // with nothing filled in, it is removed again; with a name, it stays.
   await page.click("[data-a=openL]");
-  assert.equal(await page.locator("#nw").count(), 0);
-  await menuClick(page, "[data-a=addOpen]");
-  await page.click("[data-a=addCancel]");
-  assert.equal(await page.locator("#nw").count(), 0);
+  const nProducts = () => page.evaluate(() => L().products.length);
+  const before = await nProducts();
+  await menuClick(page, "[data-a=addP]");
+  assert.equal(await page.textContent("h1"), "New product");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.dataset.f),
+    "name",
+  );
+  await page.click("[data-a=openL]");
+  assert.equal(await nProducts(), before, "the empty product is removed");
+  await menuClick(page, "[data-a=addP]");
+  await page.fill("[data-f=name]", "Widget Z");
+  await page.click("[data-a=openL]");
+  assert.equal(await nProducts(), before + 1);
+  assert.ok(
+    await page.evaluate(() =>
+      S.act.some((x) => /Created product "Widget Z"/.test(x.text)),
+    ),
+  );
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -646,8 +669,7 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
   // A second line; duplicate the product into it (same name there).
   await page.click("[data-a=openL]");
   await page.click("[data-a=home]");
-  await typeNew(page, "Line 2");
-  await page.click("[data-a=addL]");
+  await addNew(page, "addL", "Line 2");
   await page.click("[data-a=home]");
   await page.click("[data-a=openL] >> text=Line 1");
   await page.click("[data-a=openP]");
@@ -799,15 +821,14 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=p]");
   for (const n of ["Line 10", "Line 2", "Line 1"]) {
-    await typeNew(page, n);
-    await page.click("[data-a=addL]");
+    await addNew(page, "addL", n);
     await page.click("[data-a=home]");
   }
   const names = (sel = ".card[data-a=openL] b, .ordcard b") =>
     page.$$eval(sel, (b) => b.map((x) => x.firstChild.textContent.trim()));
   assert.deepEqual(await names(), ["Line 10", "Line 2", "Line 1"]);
   // "＋ New line" is only in the ⋮ menu once there are lines.
-  assert.equal(await page.locator("[data-a=addOpen]").count(), 0);
+  assert.equal(await page.locator("[data-a=addL]").count(), 0);
   // ⋮ → Name A–Z: numbers in order; the saved (manual) order is kept.
   await menuClick(page, '[data-a=sortSet][data-v="az"]');
   assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
@@ -838,7 +859,9 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
     '.ordcard:has(b:text-is("Line 2")) [data-a=ordMv][data-d="-1"]',
   );
   assert.deepEqual(await names(), ["Line 1", "Line 2", "Line 10"]);
-  await page.click("[data-a=ordDone]");
+  // ＋ New line ends Edit order.
+  await menuClick(page, "[data-a=addL]");
+  await page.keyboard.press("Escape");
   assert.equal(await page.locator(".ordcard").count(), 0);
   // The choice is kept in this browser, per list. (Read back with loadView:
   // Chromium can drop file:// localStorage on a reload in tests.)
@@ -854,8 +877,7 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
   // Products in a line: Edit order ends when you leave the list.
   await page.click('.card:has(b:text-is("Line 2"))');
   for (const n of ["B", "A"]) {
-    await typeNew(page, n);
-    await page.click("[data-a=addP]");
+    await addNew(page, "addP", n);
     await page.click("[data-a=openL]");
   }
   await menuClick(page, "[data-a=ordEdit]");
@@ -904,8 +926,7 @@ test("a machine prints to PDF", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=m]");
-  await typeNew(page, "Press 3");
-  await page.click("[data-a=addM]");
+  await addNew(page, "addM", "Press 3");
   await page.check('[data-ppe="helmet"]');
   await page.fill('[data-s="0"]', "Switch off the main power.");
   await page.fill("[data-f=by]", "Alex");
@@ -1620,8 +1641,7 @@ test("admins see activity, print log and code usage; authors' names fill in Prep
     );
     await download(page, () => page.click("[data-a=bk]"));
     await page.click("[data-a=tab][data-t=m]");
-    await typeNew(page, "Press 3");
-    await page.click("[data-a=addM]");
+    await addNew(page, "addM", "Press 3");
     await menuClick(page, "[data-a=delP]");
     await logoutClick(page);
 
@@ -1646,10 +1666,9 @@ test("admins see activity, print log and code usage; authors' names fill in Prep
     has(/^Login \| Logged out \| Alex Kim \(Code A\)$/);
     has(/^Login \| Failed login: wrong code \| –$/);
     has(/^Login \| Logged in \| Alex Kim \(Code A\)$/);
+    // Changes on a new product's first visit are part of "Created"; later
+    // visits are logged as edits.
     has(/^Change \| Created product "Widget A" \(Line 1\) \| Alex Kim/);
-    has(
-      /^Change \| Edited product "Widget A" \(Line 1\): Revision "1" → "2"; Safety equipment; Step 1 changed \| Alex Kim/,
-    );
     has(
       /^Change \| Edited product "Widget A" \(Line 1\): Step 1 changed \| Alex Kim/,
     );
@@ -1728,14 +1747,12 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await newProduct(page); // Line 1 / Widget A
   await page.click("[data-a=goHome]");
   await page.click("[data-a=tab][data-t=m]");
-  await typeNew(page, "Press 2");
-  await page.click("[data-a=addM]");
+  await addNew(page, "addM", "Press 2");
   // Home card → Parts page → new part.
   await page.click("[data-a=goHome]");
   await page.click("[data-a=tab][data-t=pt]");
   assert.match(await page.textContent(".empty"), /No spare parts yet/);
-  await typeNew(page, "Bearing 6204");
-  await page.click("[data-a=addPart]");
+  await addNew(page, "addPart", "Bearing 6204");
   await page.fill('[data-pf="no"]', "SKF-6204");
   await page.fill('[data-ploc="0"]', "Store 2, rack B");
   await page.press('[data-ploc="0"]', "Enter"); // a second location box
@@ -1827,8 +1844,7 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=m]");
-  await typeNew(page, "Press 2");
-  await page.click("[data-a=addM]");
+  await addNew(page, "addM", "Press 2");
   await page.click("[data-a=goHome]");
   assert.match(
     await page.textContent('[data-t="dr"]'),

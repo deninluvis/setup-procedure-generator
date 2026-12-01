@@ -201,16 +201,18 @@ panels (**?**). When the app changes, update both.
    Questions such as "Delete this product?" open in the app's own box: the main
    button (red when something is deleted) confirms; **Cancel**, Esc or a tap outside
    the box cancels.
-3. **Products:** press **⋮** → **＋ New line** (for example "Line 1"; with no lines yet the
-   button is also on the page), then **⋮** → **＋ New product** in that line. Type the name and press **Add** or Enter.
+3. **Products:** press **⋮** → **＋ New line**: a box asks for the line name (for example
+   "Line 1"; a name already in use is refused), and the new line opens. Then press **⋮** →
+   **＋ New product**: the product page opens with the cursor in **Product name**. A new
+   product (or machine, or part) left with nothing filled in is removed again when you
+   leave it. With an empty list, the **＋ New …** button is also on the page.
    Use the same line name on every computer, so imported products go into that line.
    To change a line's name, open the line, press **⋮** (top right) and choose
    **Rename line** (Undo works). Export this line and Delete this line are in the same menu.
    **Merge into another line…** moves every product of this line into the line you pick
    and removes this line (a product whose name is taken there gets the old line's name
    added, for example "Widget A (Line 2)"; Undo works).
-   **Machines:** press **⋮** → **＋ New machine**. The name box opens above the list; with
-   an empty list, the **＋ New …** button is also on the page.
+   **Machines:** press **⋮** → **＋ New machine**; its page opens the same way.
    **Order:** on the Products page, a line page and the Machines page (with two or more
    entries), press **⋮** and choose **Manual** or **Name A–Z**. Name A–Z sorts by name
    ("Line 2" before "Line 10") and keeps your manual order for later. **Edit order…**
@@ -408,7 +410,7 @@ added, except a second report for a person and date already written (the one her
 
 **Home → Spare parts** keeps one list of spare parts and where each is kept.
 
-1. Press **＋ New part** and type the name, for example "Bearing 6204".
+1. Press **＋ New part**: its page opens. Type the name, for example "Bearing 6204".
 2. Fill in the **Part number**, the **Locations** (for example "Store 2, rack B, shelf 3";
    press **＋ Add location** or Enter when the part is kept in more than one place;
    locations you used before are suggested) and an optional **Note**.

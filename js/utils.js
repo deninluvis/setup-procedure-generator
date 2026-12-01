@@ -1549,6 +1549,41 @@ function itemDiff(a, b, co, kind) {
   return out;
 }
 
+// Nothing filled in yet? (a product or machine just made with "＋ New …":
+// the app removes it again when you leave it like this)
+const isBlankItem = (p) =>
+  !String(p.name || "").trim() &&
+  !String(p.code || "").trim() &&
+  !(p.prod || []).length &&
+  !(p.pack || []).length &&
+  !(p.ppe || []).length &&
+  !String(p.ppeo || "").trim() &&
+  !(p.tools || []).some(
+    (t) => String(t.n || "").trim() || String(t.s || "").trim(),
+  ) &&
+  !(p.set || []).some(
+    (x) => String(x.n || "").trim() || String(x.v || "").trim(),
+  ) &&
+  !String(p.th || "").trim() &&
+  !String(p.tm || "").trim() &&
+  !String(p.tech || "").trim() &&
+  !String(p.appr || "").trim() &&
+  !p.ap &&
+  (p.steps || []).every(
+    (s) =>
+      !String(s.t || "").trim() &&
+      !String(s.h || "").trim() &&
+      !photosOf(s).length &&
+      s.warn === undefined &&
+      !(s.subs || []).length,
+  );
+// The same for a spare part.
+const isBlankPart = (x) =>
+  !String(x.name || "").trim() &&
+  !String(x.no || "").trim() &&
+  !partLocs(x).length &&
+  !String(x.note || "").trim() &&
+  !(x.at || []).length;
 // Sort by name, as people read it: "Line 2" before "Line 10", case ignored.
 const byName = (a, b) =>
   String(a.name || "").localeCompare(String(b.name || ""), undefined, {
@@ -1577,6 +1612,8 @@ function moveById(arr, id, d) {
 if (typeof module !== "undefined")
   module.exports = {
     byName,
+    isBlankItem,
+    isBlankPart,
     moveById,
     reorderByIds,
     pdfName,
