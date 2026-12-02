@@ -144,6 +144,14 @@ const mapImgs = (S, test, fn) => {
         ? { subs: s.subs.map((u) => withPhotos(u, c)) }
         : {}),
     })),
+    // Revision history: each saved revision is a full copy with its photos.
+    ...(Array.isArray(p.hist)
+      ? {
+          hist: p.hist.map((h) =>
+            h && h.snap ? { ...h, snap: item(h.snap) } : h,
+          ),
+        }
+      : {}),
   });
   const out = {
     ...S,
@@ -211,6 +219,23 @@ const imgPlanner = () => {
     const f = folder(path);
     return {
       ...p,
+      // Earlier approved revisions: photos that did not change share a file.
+      ...(Array.isArray(p.hist)
+        ? {
+            hist: p.hist.map((h, k) =>
+              h && h.snap
+                ? {
+                    ...h,
+                    snap: item(
+                      h.snap,
+                      `${f}/rev-${safeName(h.rev, String(k + 1))}`,
+                      kinds,
+                    ),
+                  }
+                : h,
+            ),
+          }
+        : {}),
       prod: (p.prod || []).map((v, i) => put(v, `${f}/${kinds[0]}-${i + 1}`)),
       pack: (p.pack || []).map((v, i) => put(v, `${f}/${kinds[1]}-${i + 1}`)),
       steps: (p.steps || []).map((s, i) => {

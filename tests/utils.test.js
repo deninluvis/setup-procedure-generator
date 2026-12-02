@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  mapImgs,
   byName,
   isBlankItem,
   isBlankPart,
@@ -1230,4 +1231,43 @@ test("isBlankItem / isBlankPart: nothing filled in yet", () => {
   assert.equal(isBlankPart(x), true);
   assert.equal(isBlankPart({ ...x, locs: ["Shelf 3"] }), false);
   assert.equal(isBlankPart({ ...x, at: ["m:1"] }), false);
+});
+
+test("revision history photos go into backups once and come back on import", () => {
+  const A = "data:image/jpeg;base64,AAAA",
+    B = "data:image/jpeg;base64,BBBB";
+  const m = {
+    id: "m1",
+    name: "Press 1",
+    prod: [A],
+    pack: [],
+    steps: [{ t: "now", img: "" }],
+    hist: [
+      {
+        rev: "1",
+        fp: "x",
+        snap: {
+          name: "Press 1",
+          prod: [A],
+          pack: [],
+          steps: [{ t: "old", img: B }],
+        },
+      },
+    ],
+  };
+  const { data, files } = planBackup({ lines: [], machines: [m] });
+  assert.deepEqual(files.map((f) => f[1]).sort(), [A, B]); // A stored once
+  const h = data.machines[0].hist[0].snap;
+  assert.equal(h.prod[0], data.machines[0].prod[0]);
+  assert.match(h.steps[0].img, /rev-1\/step-1\.jpe?g$/);
+  const back = restoreImgs(data, new Map(files)).data;
+  assert.equal(back.machines[0].hist[0].snap.steps[0].img, B);
+  // In-browser storage walks the same photos.
+  const seen = [];
+  mapImgs(
+    { lines: [], machines: [m] },
+    (v) => v.startsWith("data:"),
+    (v) => (seen.push(v), v),
+  );
+  assert.deepEqual(seen.sort(), [A, A, B]);
 });

@@ -237,7 +237,7 @@ async function requestApproval(btn) {
     plan = planItems(
       [
         {
-          p,
+          p: { ...p, hist: undefined }, // the approver does not need old revisions
           kind,
           line: kind == "product" ? L().name : "",
           dept: itemDept(p),
@@ -516,7 +516,10 @@ async function importApproval(f) {
     fp: pl.fp,
     file,
   };
-  if (ok) p.appr = chk.name;
+  if (ok) {
+    p.appr = chk.name;
+    addHist(p);
+  }
   if (hit.kind == "machine") {
     T = "m";
     MID = p.id;
@@ -533,6 +536,20 @@ async function importApproval(f) {
   AP_NOW.delete(p.id);
   save();
   R();
+}
+
+// Revision history: each imported approval keeps a full copy of the approved
+// version (photos and signed approval included), newest first, at most 20.
+// An old copy still checks as approved, so its PDF can be made again.
+const HIST_MAX = 20;
+function addHist(p) {
+  const snap = copyData(p);
+  delete snap.hist;
+  delete snap.tpl;
+  p.hist = [
+    { rev: p.rev, at: p.ap.at, by: p.ap.by, fp: p.ap.fp, snap },
+    ...(p.hist || []).filter((h) => h.fp != p.ap.fp),
+  ].slice(0, HIST_MAX);
 }
 
 // After the item page is drawn, and after typing, check the approval state

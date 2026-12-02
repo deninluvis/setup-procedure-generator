@@ -1598,3 +1598,58 @@ table.rpsum {
   opacity: 0.3;
   cursor: default;
 }
+/* Template badge on product and machine cards */
+.badge.tpl {
+  color: var(--mut);
+  border-style: dashed;
+}
+/* Revision history on the product/machine page */
+.hrev {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-top: 1px solid var(--bd);
+}
+.hrev .m {
+  display: block;
+}
+.hrev .row {
+  margin: 0;
+}
+/* Recently opened on Home */
+.rech {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.recs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rec {
+  font: inherit;
+  color: var(--tx);
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-align: left;
+  cursor: pointer;
+  max-width: 100%;
+}
+.rec:hover {
+  border-color: var(--ac);
+}
+.rec b,
+.rec .m {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec .m {
+  font-size: 13px;
+}

@@ -25,7 +25,7 @@ const IC = {
 };
 // A question in an app-styled box (instead of the browser's confirm()).
 // Resolves true for the main button, false for Cancel, Esc or a tap outside.
-// o: { title, ok: "Delete", danger: true (red main button), cancel, html,
+// o: { title, ok: "Delete", danger: true (red main button), cancel, html, one (OK only),
 // input: { label, value, check(v) => error text or "" } }. With input it
 // resolves the typed text (trimmed), or false; an error keeps the box open.
 function ask(msg, o = {}) {
@@ -42,7 +42,7 @@ function ask(msg, o = {}) {
     el.setAttribute("role", "alertdialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-labelledby", "askt");
-    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : msg ? `<p>${esc(msg)}</p>` : ""}</div>${o.input ? `<label class="f">${esc(o.input.label)}<input id="askin" value="${esc(o.input.value || "")}" autocomplete="off"></label><p class="err" id="askerr" role="alert" hidden></p>` : ""}<div class="row"><button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button><button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
+    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : msg ? `<p>${esc(msg)}</p>` : ""}</div>${o.input ? `<label class="f">${esc(o.input.label)}<input id="askin" value="${esc(o.input.value || "")}" autocomplete="off"></label><p class="err" id="askerr" role="alert" hidden></p>` : ""}<div class="row">${o.one ? "" : `<button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button>`}<button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
     const end = (v) => {
       document.removeEventListener("keydown", key, true);
       el.remove();
@@ -114,6 +114,48 @@ const linePicker = (a, q) =>
   `<hr><button data-a="pickBack">← Back</button>`;
 const titleMenu = (title, items, extra = "") =>
   `<div class="hrow"><h1>${title}</h1>${extra}${kebab("t", items)}</div>`;
+// Revision history section (only when there are saved revisions): each
+// approved revision with its PDF and the changes to the next one.
+function histHtml(p) {
+  const h = p.hist || [];
+  if (!h.length) return "";
+  const cur = AP_NOW.get(p.id);
+  return sec(
+    "hist",
+    "Revision history",
+    count(h.length, "approved revision", "approved revisions"),
+    `<p class="m">Each approved revision is kept, with its photos and signed approval.</p>` +
+      h
+        .map(
+          (x, i) =>
+            `<div class="hrev"><div><b>Rev ${esc(x.rev || "-")}</b>${cur && cur.st == "approved" && cur.fp == x.fp ? ` <span class="badge ok">In use</span>` : ""}<span class="m">Approved ${esc(fmtDay(String(x.at || "").slice(0, 10)))}${x.by ? " by " + esc(x.by) : ""}</span></div><div class="row"><button class="b2" data-a="histDiff" data-i="${i}">Changes</button><button class="b2" data-a="histPdf" data-i="${i}">PDF</button></div></div>`,
+        )
+        .join(""),
+  );
+}
+// Templates: products and machines marked "Use as template" (p.tpl = true).
+// "＋ New from template…" copies one (everything but name, code and approval).
+const tplBadge = (p) =>
+  p.tpl ? ` <span class="badge tpl">Template</span>` : "";
+const tplList = (mm) =>
+  mm
+    ? S.machines.filter((x) => x.tpl).map((p) => ({ p, line: "" }))
+    : S.lines.flatMap((l) =>
+        l.products.filter((x) => x.tpl).map((p) => ({ p, line: l.name })),
+      );
+const tplItem = (mm) =>
+  tplList(mm).length
+    ? `<button data-a="pickLine" data-k="tpl">＋ New from template…</button>`
+    : "";
+const tplPicker = (mm) =>
+  `<div class="kinfo"><b>Start from which template?</b></div>` +
+  tplList(mm)
+    .map(
+      ({ p, line }) =>
+        `<button data-a="addTpl" data-id="${esc(p.id)}">${esc(p.name || "Untitled")}${line ? ` <span class="m">· ${esc(line)}</span>` : ""}</button>`,
+    )
+    .join("") +
+  `<hr><button data-a="pickBack">← Back</button>`;
 // Order of the line, product and machine lists (k = "l", "p", "m"), set in
 // the page's ⋮ menu: "Manual" shows them as arranged, "Name A–Z" only changes
 // what is shown (the manual order is kept). ORDED = k while "Edit order" is
@@ -206,7 +248,7 @@ const HomeV = () =>
 ${rpMissing()}${apNeeds() ? `<div class="bkbar" role="status"><span>${apNeeds()}</span><button class="lk" data-a="goAp">Open approvals</button></div>` : ""}
 ${backupDue(S) ? `<div class="bkbar" role="status"><span>${S.lastBackup ? `Last backup: ${agoText(S.lastBackup)}` : "No backup yet"}</span><button class="lk" data-a="bk">Back up now</button></div>` : ""}
 ${sbox(`<input type="search" data-hs="1" value="${esc(HS)}" placeholder="Search products, machines, parts" aria-label="Find a product, machine or spare part" aria-controls="hres">`, "hs")}<div id="hres" aria-live="polite">${homeResults()}</div>
-<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="dr"><b>Daily reports</b><span class="m">${esc(rpHome())}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
+${HS.trim() ? "" : recentHtml()}<div class="opts"><button class="opt" data-a="tab" data-t="p"><b>Products</b><span class="m">${S.lines.length} line${S.lines.length == 1 ? "" : "s"} · ${nProducts()} product${nProducts() == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="m"><b>Machines</b><span class="m">${S.machines.length} machine${S.machines.length == 1 ? "" : "s"}</span></button><button class="opt" data-a="tab" data-t="dr"><b>Daily reports</b><span class="m">${esc(rpHome())}</span></button><button class="opt" data-a="tab" data-t="pt"><b>Spare parts</b><span class="m">${count(S.parts.length, "part", "parts")} · where they are kept</span></button></div>`;
 // "2026-11-27" -> "27 Nov 2026".
 const fmtDay = (d) => {
   const [y, m, dd] = String(d).split("-").map(Number);
@@ -430,7 +472,7 @@ function settingsHtml(p) {
 }
 
 const MV = () =>
-  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => `<button data-a="addM">＋ New machine</button><button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`)}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
+  `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Machines", () => (PICK == "tpl" ? tplPicker(true) : `<button data-a="addM">＋ New machine</button>${tplItem(true)}<button data-a="pdfMach">Download all PDFs (ZIP)</button>${S.machines.length > 1 ? "<hr>" + sortItems("m", S.machines.length) : ""}`))}<p class="m">Pick a machine, or add one (⋮ → New machine).</p>` +
   (S.machines.length
     ? ""
     : `<p class="empty">No machines yet. Press <b>＋ New machine</b> (also in ⋮) to add one.</p>`) +
@@ -438,7 +480,7 @@ const MV = () =>
     "m",
     S.machines,
     (m) =>
-      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name || "Untitled")} ${apBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
+      `<div class="card" data-a="openM" data-id="${m.id}"><b>${esc(m.name || "Untitled")} ${apBadge(m)}${tplBadge(m)}</b><span class="m">${cardMeta(m)}${m.steps.length} step${m.steps.length == 1 ? "" : "s"}</span></div>`,
   ) +
   // With no machines yet, the button also shows here.
   (S.machines.length
@@ -559,6 +601,19 @@ const selectorOf = (el) => {
 };
 
 function R(keep) {
+  // Remember what was opened, for "Recently opened" on Home.
+  const rk =
+    T == "p" && V.p
+      ? "p:" + V.p
+      : T == "m" && MID
+        ? "m:" + MID
+        : T == "pt" && PID
+          ? "pt:" + PID
+          : "";
+  if (rk && RECENT[0] != rk) {
+    RECENT = [rk, ...RECENT.filter((k) => k != rk)].slice(0, 10);
+    saveView();
+  }
   // "Edit order" ends when you leave its list.
   if (
     ORDED &&
@@ -634,9 +689,11 @@ function R(keep) {
       `<button class="lk" data-a="home">← All lines</button>${titleMenu(
         esc(l.name),
         () =>
-          PICK
-            ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
-            : `<button data-a="addP">＋ New product</button><button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
+          PICK == "tpl"
+            ? tplPicker(false)
+            : PICK
+              ? linePicker("mergeL", `Merge "${esc(l.name)}" into which line?`)
+              : `<button data-a="addP">＋ New product</button>${tplItem(false)}<button data-a="pdfLine">Download all PDFs (ZIP)</button><button data-a="renL">Rename line</button>${S.lines.length > 1 ? `<button data-a="pickLine" data-k="merge">Merge into another line…</button>` : ""}<button data-a="exLine">Export this line</button><button class="d" data-a="delL">Delete this line</button>${l.products.length > 1 ? "<hr>" + sortItems("p", l.products.length) : ""}`,
       )}<p class="m">Pick a product, or add one (⋮ → New product).</p>` +
       (l.products.length
         ? ""
@@ -645,7 +702,7 @@ function R(keep) {
         "p",
         l.products,
         (p) =>
-          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name || "Untitled")} ${apBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
+          `<div class="card" data-a="openP" data-id="${p.id}"><b>${esc(p.name || "Untitled")} ${apBadge(p)}${tplBadge(p)}</b><span class="m">${cardMeta(p)}${p.steps.length} step${p.steps.length == 1 ? "" : "s"}</span></div>`,
       ) +
       // With no products yet, the button also shows here.
       (l.products.length
@@ -663,7 +720,7 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("dupP", "Duplicate into which line?")
-            : `<div class="kopt">${wmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
+            : `<div class="kopt">${wmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button><button data-a="tplSet">${p.tpl ? "Stop using as template" : "Use as template"}</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
         `<button class="apb" id="apbadge" data-a="apInfo" aria-expanded="${AP_OPEN}" aria-controls="apbox" title="Approval status">${apBadgeNow(p)}</button><button class="kb hb" data-a="help" aria-expanded="${HELPS.item}" aria-label="How to fill in this ${mm ? "machine" : "product"}" title="Help">?</button>`,
       ) +
       `${apBox(p)}${HELPS.item ? itemHelp(mm) : ""}
@@ -695,6 +752,7 @@ ${sec(
           : `<span class="m">Filled in when approved.</span>`;
       })()}</p></div></div>
 <label class="f">Date<input type="date" data-f="date" value="${esc(p.date)}"></label></details>
+${histHtml(p)}
 <p class="m">Download PDF, approval, duplicate, export and delete: in the <b>⋮</b> menu at the top right.</p>`;
   }
   $("#app").innerHTML = userBar() + h + (VIEW ? viewerHtml() : "");
@@ -769,6 +827,31 @@ const comp = (f, png = false, max = 2000) =>
 // ---------- Home page search ----------
 
 // Matching products and machines as buttons that open them. Up to 50 shown.
+// Home: the last 5 products, machines and parts opened in this browser that
+// still exist (deleted ones are skipped).
+function recentHtml() {
+  const items = exItems(),
+    out = [];
+  for (const k of RECENT) {
+    if (out.length == 5) break;
+    if (k.startsWith("pt:")) {
+      const x = S.parts.find((y) => "pt:" + y.id == k);
+      if (x)
+        out.push(
+          `<button class="rec" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">Spare part</span></button>`,
+        );
+    } else {
+      const it = items.find((y) => y.key == k);
+      if (it)
+        out.push(
+          `<button class="rec" data-a="openHit" data-k="${esc(it.key)}"><b>${esc(it.p.name || "Untitled")}</b><span class="m">${it.kind == "machine" ? "Machine" : "Product · " + esc(it.line)}</span></button>`,
+        );
+    }
+  }
+  return out.length
+    ? `<h2 class="rech">Recently opened</h2><div class="recs">${out.join("")}</div>`
+    : "";
+}
 function homeResults() {
   const q = HS.trim().toLowerCase();
   if (!q) return "";

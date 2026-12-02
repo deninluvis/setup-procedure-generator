@@ -76,7 +76,13 @@ function flushItem(keep) {
   if (!ACT_ITEM || !DATA_READY) return;
   const f = findItem(ACT_ITEM.id);
   // A new item still being filled in: log "Created" now (with what it has).
-  if (f && NEWX && NEWX.id == f.p.id && !isBlankItem(f.p)) {
+  if (
+    f &&
+    NEWX &&
+    NEWX.id == f.p.id &&
+    !isBlankItem(f.p) &&
+    !(NEWX.same && stableJson(f.p) == NEWX.same)
+  ) {
     NEWX = null;
     logAct("change", `Created ${itemLabel(f.p, f.kind, f.l)}`);
     ACT_ITEM.snap = copyData(f.p);
@@ -116,7 +122,13 @@ function flushCompany() {
 // When you leave it with nothing filled in, it is removed again; otherwise
 // "Created" is logged then.
 let NEWX = null;
-const newItem = (x, kind) => (NEWX = { id: x.id, part: kind == "part" });
+// same: made from a template; also removed when left exactly as copied.
+const newItem = (x, kind, same) =>
+  (NEWX = {
+    id: x.id,
+    part: kind == "part",
+    same: same ? stableJson(x) : "",
+  });
 function newCheck() {
   if (!NEWX) return;
   const n = NEWX;
@@ -136,9 +148,11 @@ function newCheck() {
   } else {
     const f = findItem(n.id);
     if (!f) return;
-    if (isBlankItem(f.p)) {
+    if (isBlankItem(f.p) || (n.same && stableJson(f.p) == n.same)) {
       const arr = f.l ? f.l.products : S.machines;
       arr.splice(arr.indexOf(f.p), 1);
+      for (const x of S.parts)
+        x.at = (x.at || []).filter((k) => k != "m:" + n.id);
       if (ACT_ITEM && ACT_ITEM.id == n.id) ACT_ITEM = null;
     } else {
       logAct("change", `Created ${itemLabel(f.p, f.kind, f.l)}`);
