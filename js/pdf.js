@@ -148,7 +148,7 @@ function draftMark(d, W, H) {
 // downloading, and is logged like a normal PDF.
 async function mkPdf(o) {
   const batch = !!(o && o.batch),
-    own = !o || batch;
+    own = !o || batch || !!o.hist; // o.hist: an earlier approved revision
   if (!o && !String(P().by || "").trim()) {
     alert('Enter "Prepared by" before downloading.');
     return;

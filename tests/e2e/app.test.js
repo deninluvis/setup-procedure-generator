@@ -507,6 +507,7 @@ test("the ⋮ menu holds the page actions and closes when you tap elsewhere", as
     "Request approval",
     "Import approval file",
     "Duplicate",
+    "Use as template",
     "Export this product",
     "Delete product",
   ]);
@@ -887,6 +888,58 @@ test("lines, products and machines sort by name or in a manual order (⋮ menu, 
   await page.click('.card:has(b:text-is("Line 2"))');
   assert.equal(await page.locator(".ordcard").count(), 0);
   assert.deepEqual(await names(".card[data-a=openP] b"), ["A", "B"]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("templates, recently opened on Home, and lists in the chosen order", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await newProduct(page, "Widget A");
+  await page.check('[data-ppe="ear"]');
+  await page.fill('[data-s="0"]', "Clamp the mould.");
+  // ⋮ → Use as template: a Template badge on its card.
+  await menuClick(page, "[data-a=tplSet]");
+  await page.click("[data-a=openL]");
+  assert.match(
+    await page.textContent('.card:has-text("Widget A")'),
+    /Template/,
+  );
+  // ⋮ → New from template…: a copy with everything but the name.
+  await menuClick(page, '[data-a=pickLine][data-k="tpl"]');
+  await page.click(".kmenu [data-a=addTpl]");
+  assert.equal(await page.inputValue("[data-f=name]"), "");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.dataset.f),
+    "name",
+  );
+  assert.equal(await page.inputValue('[data-s="0"]'), "Clamp the mould.");
+  assert.ok(await page.isChecked('[data-ppe="ear"]'));
+  assert.equal(await page.evaluate(() => !!P().tpl), false);
+  // Left exactly as copied, it is removed again; with a name it stays.
+  await page.click("[data-a=openL]");
+  assert.equal(await page.evaluate(() => L().products.length), 1);
+  await menuClick(page, '[data-a=pickLine][data-k="tpl"]');
+  await page.click(".kmenu [data-a=addTpl]");
+  await page.fill("[data-f=name]", "Bracket 10");
+  await page.click("[data-a=openL]");
+  assert.equal(await page.evaluate(() => L().products.length), 2);
+  // ⋮ → Name A–Z also orders the Export & import tree.
+  await menuClick(page, '[data-a=sortSet][data-v="az"]');
+  await page.evaluate(() => {
+    T = "x";
+    R();
+  });
+  const tree = await page.textContent(".tree");
+  assert.ok(tree.indexOf("Bracket 10") < tree.indexOf("Widget A"));
+  // Home: recently opened, newest first; opens on a tap.
+  await page.click("[data-a=goHome]");
+  assert.deepEqual(
+    await page.$$eval(".rec b", (b) => b.map((x) => x.textContent)),
+    ["Bracket 10", "Widget A"],
+  );
+  await page.click('.rec:has-text("Widget A")');
+  assert.equal(await page.inputValue("[data-f=name]"), "Widget A");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -1425,8 +1478,27 @@ test("approval: request by email, sign with the approver code, import, and draft
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
     );
     assert.ok(s.includes("(DRAFT)"));
+    // Revision history: the approved rev 1 is kept; its PDF is still the
+    // approved one, and "Changes" lists what changed since.
+    assert.match(
+      await A.page.textContent("[data-sec=hist]"),
+      /Revision history.*1 approved revision.*Rev 1.*Approved .* by Sam Lee/s,
+    );
+    s = pdfText(
+      (await download(A.page, () => A.page.click("[data-a=histPdf]"))).bytes,
+    );
+    assert.ok(!s.includes("(DRAFT)") && s.includes("(Sam Lee)"));
+    await A.page.click("[data-a=histDiff]");
+    await A.page.waitForFunction(() => window.ASKED.length);
+    assert.match(
+      await A.page.evaluate(() => window.ASKED.at(-1)),
+      /Step 1 changed/,
+    );
     await A.page.fill('[data-s="0"]', "Tighten the clamps.");
     await A.page.waitForSelector("#apbadge .badge.ok");
+    // "In use" shows once the page is drawn again (e.g. when you come back).
+    await A.page.evaluate(() => R(true));
+    await A.page.waitForSelector("[data-sec=hist] .badge.ok");
 
     assert.deepEqual(A.errors, []);
     assert.deepEqual(B.errors, []);

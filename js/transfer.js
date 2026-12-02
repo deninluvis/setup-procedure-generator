@@ -147,9 +147,10 @@ const count = (n, one, many) => `${n} ${n == 1 ? one : many}`;
 // Tree items. Export keys: "co" company details, "p:<id>" product, "m:<id>"
 // machine. Import keys: "co" company details, "i:<n>" the n-th item in the files.
 const lineKey = (n) => nameKey(String(n || "").trim() || "Imported");
+// In the order chosen on each list (⋮ → Manual or Name A–Z).
 const exItems = () => [
-  ...S.lines.flatMap((l) =>
-    l.products.map((p) => ({
+  ...sorted("l", S.lines).flatMap((l) =>
+    sorted("p", l.products).map((p) => ({
       key: "p:" + p.id,
       kind: "product",
       p,
@@ -158,7 +159,7 @@ const exItems = () => [
       dept: deptName(deptOf(p, S.co), S.co),
     })),
   ),
-  ...S.machines.map((p) => ({
+  ...sorted("m", S.machines).map((p) => ({
     key: "m:" + p.id,
     kind: "machine",
     p,
@@ -287,7 +288,7 @@ function treeNodes(mode) {
   } else {
     const lines = new Map();
     if (mode == "x" && !fq())
-      S.lines.forEach((l) =>
+      sorted("l", S.lines).forEach((l) =>
         lines.set("l" + l.id, { name: l.name, items: [] }),
       );
     for (const it of items.filter((x) => x.kind == "product")) {

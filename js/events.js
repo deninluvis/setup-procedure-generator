@@ -220,6 +220,90 @@ document.addEventListener("click", async (e) => {
     else V = { l: (to || L()).id, p: c.id };
     toast(`Duplicated: you are now editing "${name}"`, false);
     window.scrollTo(0, 0);
+  } else if (a == "histPdf") {
+    const x = (P().hist || [])[i],
+      mm = T == "m";
+    if (!x) return;
+    t.disabled = true;
+    return mkPdf({
+      p: x.snap,
+      mm,
+      line: mm ? "" : L().name,
+      coName: S.co.name,
+      dept: deptName(deptOf(x.snap, S.co), S.co),
+      logo: S.logo,
+      hist: true,
+    })
+      .catch(() => alert("Could not make the PDF."))
+      .finally(() => R(true));
+  } else if (a == "histDiff") {
+    // Changes from this revision to the next newer one (or to now).
+    const p = P(),
+      h = p.hist || [],
+      x = h[i],
+      kind = T == "m" ? "machine" : "product";
+    if (!x) return;
+    const newer = i > 0 ? h[i - 1].snap : p,
+      to = i > 0 ? `rev ${h[i - 1].rev || "-"}` : "now",
+      d = itemDiff(x.snap, newer, S.co, kind);
+    await ask(
+      d.length
+        ? `<ul>${d.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>`
+        : `<p>No changes.</p>`,
+      {
+        title: `Changes from rev ${x.rev || "-"} to ${to}`,
+        ok: "Close",
+        one: true,
+        html: true,
+      },
+    );
+    return R(true);
+  } else if (a == "tplSet") {
+    const p = P(),
+      kind = T == "m" ? "machine" : "product";
+    if (p.tpl) delete p.tpl;
+    else p.tpl = true;
+    logAct(
+      "change",
+      `${itemLabel(p, kind, T == "m" ? null : L())} ${p.tpl ? "marked as a template" : "no longer a template"}`,
+    );
+    toast(
+      p.tpl
+        ? `Template: use ⋮ → ＋ New from template… on the ${T == "m" ? "Machines page" : "line page"}`
+        : "No longer a template",
+      false,
+    );
+  } else if (a == "addTpl") {
+    // A new product or machine from a template: everything but name, code
+    // and approval; revision 1, today's date, Prepared by = you.
+    const mm = T == "m",
+      src = (mm ? S.machines : S.lines.flatMap((l) => l.products)).find(
+        (x) => x.id == t.dataset.id,
+      );
+    if (!src) return R(true);
+    const c = {
+      ...copyData(src),
+      id: id(),
+      name: "",
+      code: "",
+      rev: "1",
+      date: new Date().toISOString().slice(0, 10),
+      by: (SESSION && SESSION.who) || "",
+      appr: "",
+    };
+    for (const k of ["ap", "tpl", "hist"]) delete c[k];
+    (mm ? S.machines : L().products).push(c);
+    // A machine from a template uses the same spare parts.
+    if (mm)
+      for (const x of partsOfKey(S, "m:" + src.id)) x.at.push("m:" + c.id);
+    newItem(c, mm ? "machine" : "product", true);
+    if (mm) MID = c.id;
+    else V.p = c.id;
+    focus = '[data-f="name"]';
+    toast(
+      `From template "${src.name || "Untitled"}": type the new name`,
+      false,
+    );
   } else if (a == "mergeL") {
     // Move every product of this line into another line, then remove it.
     const src = L(),
@@ -279,8 +363,12 @@ document.addEventListener("click", async (e) => {
   } else if (a == "pdfLine" || a == "pdfMach") {
     const list =
       a == "pdfMach"
-        ? S.machines.map((p) => ({ p, mm: true, line: "" }))
-        : L().products.map((p) => ({ p, mm: false, line: L().name }));
+        ? sorted("m", S.machines).map((p) => ({ p, mm: true, line: "" }))
+        : sorted("p", L().products).map((p) => ({
+            p,
+            mm: false,
+            line: L().name,
+          }));
     if (!list.length) {
       R(true);
       return alert("There is nothing to print yet.");

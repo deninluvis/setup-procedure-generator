@@ -16,7 +16,9 @@ let S = { lines: [], machines: [] },
   PS = "medium", // photo size in the PDF: "small", "medium" or "large"
   PL = true,
   // Order of the line, product and machine lists: "man" (as arranged) or "az" (by name)
-  SORT = { l: "man", p: "man", m: "man" }, // print the location column in the PDF's spare parts table
+  SORT = { l: "man", p: "man", m: "man" },
+  // Recently opened on Home, newest first: "p:<id>", "m:<id>", "pt:<id>" (this browser only)
+  RECENT = [], // print the location column in the PDF's spare parts table
   THEME = "auto", // "auto" (follow the device), "light" or "dark"
   V = { l: null, p: null },
   // Export & import page: export ticks, pending import, collapsed tree groups, result message
@@ -133,6 +135,8 @@ function loadView() {
     if (typeof v.wm == "boolean") WM = v.wm;
     if (PHOTO_SIZES[v.ps]) PS = v.ps;
     if (typeof v.pl == "boolean") PL = v.pl;
+    if (Array.isArray(v.rec))
+      RECENT = v.rec.filter((x) => typeof x == "string").slice(0, 10);
     if (v.sort && typeof v.sort == "object")
       for (const k in SORT)
         if (["man", "az"].includes(v.sort[k])) SORT[k] = v.sort[k];
@@ -165,6 +169,7 @@ function saveView() {
         ps: PS,
         pl: PL,
         sort: SORT,
+        rec: RECENT,
         theme: THEME,
       }),
     );

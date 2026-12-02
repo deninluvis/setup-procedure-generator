@@ -219,6 +219,13 @@ panels (**?**). When the app changes, update both.
    switches to Manual: drag a card by its **⠿** handle (mouse or finger), or use its up
    and down buttons, then press **Done**. The choice is remembered in this browser for
    each list.
+   **Templates:** on a product or machine page, press **⋮** → **Use as template** (its card
+   gets a **Template** badge). Then on a line page (or the Machines page) press **⋮** →
+   **＋ New from template…** and pick one: the new item gets everything but the name, code
+   and approval (revision 1, today's date, Prepared by = you). Left exactly as copied, it is
+   removed again when you leave it.
+   **Recently opened:** Home lists the last five products, machines and parts opened in this
+   browser.
 4. On a product or machine page, the title row shows the approval **badge** (Draft,
    Waiting, Approved or Rejected: tap it for details), **?** (how to fill in this
    product or machine) and **⋮** (PDF, approval, duplicate, export, delete). The page is
@@ -310,6 +317,12 @@ top of its page shows where it is.
    `npm run approver -- find 06DB68` or `npm run approver -- list`.
 4. **Any change** after approval (text, photo, tool, PPE, revision…) makes it a draft
    again, with "Changed after it was approved". Undoing the change makes it approved again.
+5. **Revision history.** Each imported approval keeps a full copy of the approved version
+   (photos and signed approval included; photos that did not change are stored once), at
+   most 20. The **Revision history** section at the bottom of the page lists them: **PDF**
+   downloads that revision exactly as approved, and **Changes** lists what changed in the
+   next revision (or since, for the newest). "In use" marks the revision that matches the
+   page now. Full backups and exports keep the history; approval requests leave it out.
 
 Approver codes are like passwords for signing: an approval file cannot be made or
 altered without one, even by someone who reads the app's code, because only a public
