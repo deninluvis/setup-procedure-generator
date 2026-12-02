@@ -7,6 +7,14 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.8.0 · 2026-12-02
+
+- **Templates:** mark a product or machine with ⋮ → **Use as template**, then start new ones with ⋮ → **＋ New from template…** on the line page or the Machines page. Everything but the name, code and approval is copied.
+- **Revision history:** each imported approval keeps a full copy of the approved revision. At the bottom of the page, download its PDF again or see what changed.
+- **Recently opened** products, machines and parts on Home.
+- The Export & import list and **Download all PDFs (ZIP)** follow the order chosen on each list.
+- User guide: templates, revision history and recently opened.
+
 ## 1.7.0 · 2026-12-01
 
 - **＋ New line** asks for the name in a box. An empty name or a name already in use shows a message in the box. The new line opens.
