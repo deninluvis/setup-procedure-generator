@@ -366,8 +366,8 @@ sub-step photo and press **✎ Mark up**. A full-screen editor opens:
   - **Export / import:** every exported file, imports, "replace all", clearing data or logs.
 - **Print log:** every PDF made: when, what, revision, Draft or Approved (with the DRAFT
   mark used), and who made it. The **All / Approved / Drafts / No mark** buttons and the
-  search narrow the list (and the CSV download). Changing the DRAFT mark is in the
-  activity log.
+  search narrow the list (and the CSV download). Changes to the PDF options
+  (watermark, DRAFT mark, photo size, spare part locations) are in the activity log.
   (name, code and reference).
 - **Code usage:** every access, admin and approver code with its logins, last login, PDFs
   and the names used with it on this computer. Codes never used here are greyed out:

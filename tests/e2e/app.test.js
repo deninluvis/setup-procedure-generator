@@ -216,6 +216,16 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await page.fill("[data-f=by]", "Alex");
   await openMenu(page);
   await page.check("[data-wm]");
+  await page.selectOption("[data-ps]", "large");
+  await page.selectOption("[data-ps]", "medium");
+  assert.deepEqual(
+    await page.evaluate(() => S.act.slice(0, 3).map((x) => x.text)),
+    [
+      "Photo size in PDFs: Large → Medium",
+      "Photo size in PDFs: Medium → Large",
+      "Watermark on PDFs: on",
+    ],
+  );
   const { name, bytes } = await download(page, () =>
     menuClick(page, "[data-a=pdf]"),
   );
@@ -1905,6 +1915,10 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   assert.match(txt, /Line 1 cabinet/);
   await openMenu(page);
   await page.uncheck("[data-pl]");
+  assert.equal(
+    await page.evaluate(() => S.act[0].text),
+    "Spare part locations on PDFs: off",
+  );
   pdf = await download(page, () => page.click(".kmenu [data-a=pdf]"));
   txt = pdf.bytes.toString("latin1");
   assert.match(txt, /SKF-6204/);

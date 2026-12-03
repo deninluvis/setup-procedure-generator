@@ -1011,11 +1011,16 @@ document.addEventListener("change", async (e) => {
   }
   if (t.dataset.wm) {
     WM = t.checked;
+    logAct("change", `Watermark on PDFs: ${WM ? "on" : "off"}`);
+    save();
     saveView();
     return;
   }
   if (t.dataset.ps) {
+    const was = PHOTO_SIZES[PS].label;
     PS = t.value;
+    logAct("change", `Photo size in PDFs: ${was} → ${PHOTO_SIZES[PS].label}`);
+    save();
     saveView();
     return;
   }
@@ -1032,6 +1037,8 @@ document.addEventListener("change", async (e) => {
   }
   if (t.dataset.pl) {
     PL = t.checked;
+    logAct("change", `Spare part locations on PDFs: ${PL ? "on" : "off"}`);
+    save();
     saveView();
     return;
   }

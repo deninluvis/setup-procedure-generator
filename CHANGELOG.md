@@ -7,6 +7,12 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.11.0 · 2026-12-03
+
+- Print log: All / Approved / Drafts / No mark buttons above the list.
+- The activity log records changes to the PDF options: watermark, DRAFT mark, photo size and spare part locations.
+- User guide updated.
+
 ## 1.10.0 · 2026-12-03
 
 - DRAFT mark choice for PDFs that are not approved: large across the page, small in the header, or none (replaces the tick box).
