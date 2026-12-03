@@ -1355,6 +1355,12 @@ test("approval: request by email, sign with the approver code, import, and draft
       await A.page.evaluate(() => S.log.slice(0, 3).map((e) => e.status)),
       ["Draft (no mark)", "Draft (small mark)", "Draft"],
     );
+    // The print log search also finds the status.
+    assert.equal(
+      await A.page.evaluate(() => ((LF = "no mark"), logShown().length)),
+      1,
+    );
+    await A.page.evaluate(() => (LF = ""));
     await draftPdf("big");
 
     // Request approval: a .zip is saved and an email opened.

@@ -49,7 +49,18 @@ const logShown = () => {
     all = S.log || [];
   return q
     ? all.filter((e) =>
-        [logTime(e.t), e.name, e.code, e.rev, e.line, e.dept, e.who, e.ref]
+        [
+          logTime(e.t),
+          e.name,
+          e.code,
+          e.rev,
+          e.status,
+          e.line,
+          e.dept,
+          e.who,
+          e.person,
+          e.ref,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(q),
