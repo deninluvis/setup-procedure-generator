@@ -33,12 +33,37 @@ const plBox = (p, mm) =>
     ? `<label class="chk"><input type="checkbox" data-pl="1"${PL ? " checked" : ""}> <span>Print spare part locations</span></label>`
     : "";
 
-// The big "DRAFT" across the pages; only offered while the item is not approved
-// (the file name and the approval box still say it is a draft).
+// How a PDF that is not approved is marked; only offered while the item is not
+// approved (the file name, footer and approval box always say it is a draft).
+const DRAFT_MARKS = {
+  big: { label: "Large, across the page", log: "Draft" },
+  small: { label: "Small, in the header", log: "Draft (small mark)" },
+  none: { label: "None", log: "Draft (no mark)" },
+};
 const dmBox = (p) =>
   (AP_NOW.get(p.id) || {}).st == "approved"
     ? ""
-    : `<label class="chk"><input type="checkbox" data-dm="1"${DM ? " checked" : ""}> <span>Print DRAFT across the pages</span></label>`;
+    : `<label class="chk"><span>DRAFT mark</span><select data-dm="1" aria-label="DRAFT mark">${Object.entries(
+        DRAFT_MARKS,
+      )
+        .map(
+          ([k, v]) =>
+            `<option value="${k}"${k == DM ? " selected" : ""}>${v.label}</option>`,
+        )
+        .join("")}</select></label>`;
+
+// A small red "DRAFT" box at the top left of the page, above the header.
+function draftTag(d, x, y) {
+  d.setFont("helvetica", "bold");
+  d.setFontSize(10);
+  const w = d.getTextWidth("DRAFT") + 4;
+  d.setDrawColor(200, 0, 0);
+  d.setLineWidth(0.4);
+  d.rect(x, y - 4.2, w, 5.6);
+  d.setTextColor(200, 0, 0);
+  d.text("DRAFT", x + 2, y);
+  d.setFont("helvetica", "normal");
+}
 
 const wmBox = (p) => {
   const lines = wmLines(p);
@@ -764,7 +789,9 @@ async function mkPdf(o) {
   for (let i = 1; i <= n; i++) {
     d.setPage(i);
     if (wm.length) watermark(d, wm, W, 297);
-    if (!approved && (DM || c.review)) draftMark(d, W, 297);
+    const mark = approved ? "" : c.review ? "big" : DM;
+    if (mark == "big") draftMark(d, W, 297);
+    if (mark == "small") draftTag(d, M, 12.5);
     // Hidden text: not visible or printed, but found by searching the PDF.
     const hidden = [
       ref && `Ref ${ref} printed ${printed}`,
@@ -801,7 +828,16 @@ async function mkPdf(o) {
   }
   const file = pdfName(p, approved, c.review);
   const blob = d.output("blob");
-  if (own) logPdf(p, file, n, ref, approved ? "Approved" : "Draft", mm, c.line);
+  if (own)
+    logPdf(
+      p,
+      file,
+      n,
+      ref,
+      approved ? "Approved" : (DRAFT_MARKS[DM] || DRAFT_MARKS.big).log,
+      mm,
+      c.line,
+    );
   if (batch) return { file, blob };
   await dl(file, blob);
   toast(`PDF saved: ${file}`, false);

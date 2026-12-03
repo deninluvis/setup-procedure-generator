@@ -276,8 +276,9 @@ panels (**?**). When the app changes, update both.
    Optionally tick **Add watermark to the PDF**: the company name and the item's
    department are printed large, faint and diagonally across every page. The choice is
    remembered in this browser.
-   While the item is not approved, untick **Print DRAFT across the pages** to leave out
-   the large red DRAFT. The file name and the Approved by box still show it is a draft.
+   While the item is not approved, choose the **DRAFT mark**: Large, across the page
+   (default), Small, in the header, or None. The file name, the footer and the Approved
+   by box always show it is a draft, and the print log records the choice.
    Choose the **Photo size in the PDF**: Small, Medium (default) or Large. Photos keep
    their full resolution, so they stay sharp when zoomed at any size.
 10. Press **Download PDF**. If something looks missing (no product photo, no safety
