@@ -364,7 +364,10 @@ sub-step photo and press **✎ Mark up**. A full-screen editor opens:
     with the comment), decisions signed on this computer, approval files refused and why.
   - **Deletion:** products, machines, lines (with their products) and departments.
   - **Export / import:** every exported file, imports, "replace all", clearing data or logs.
-- **Print log:** every PDF made: when, what, revision, Draft or Approved, and who made it
+- **Print log:** every PDF made: when, what, revision, Draft or Approved (with the DRAFT
+  mark used), and who made it. The **All / Approved / Drafts / No mark** buttons and the
+  search narrow the list (and the CSV download). Changing the DRAFT mark is in the
+  activity log.
   (name, code and reference).
 - **Code usage:** every access, admin and approver code with its logins, last login, PDFs
   and the names used with it on this computer. Codes never used here are greyed out:

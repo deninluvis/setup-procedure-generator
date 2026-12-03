@@ -1361,6 +1361,27 @@ test("approval: request by email, sign with the approver code, import, and draft
       1,
     );
     await A.page.evaluate(() => (LF = ""));
+    // Status buttons above the print log.
+    assert.deepEqual(
+      await A.page.evaluate(() =>
+        ["ok", "dr", "nm", ""].map((k) => ((LST = k), logShown().length)),
+      ),
+      [0, 3, 1, 3],
+    );
+    assert.match(
+      await A.page.evaluate(() => LogV()),
+      /data-a="lst" data-t="nm"/,
+    );
+    // Changing the DRAFT mark is in the activity log.
+    assert.deepEqual(
+      await A.page.evaluate(() =>
+        S.act.filter((x) => /DRAFT mark/.test(x.text)).map((x) => x.text),
+      ),
+      [
+        "DRAFT mark on PDFs: Small, in the header → None",
+        "DRAFT mark on PDFs: Large, across the page → Small, in the header",
+      ],
+    );
     await draftPdf("big");
 
     // Request approval: a .zip is saved and an email opened.

@@ -683,6 +683,7 @@ document.addEventListener("click", async (e) => {
     T = "log";
     LTAB = "act";
     LF = "";
+    LST = "";
   } else if (a == "logCsv") {
     logCsv();
     return;
@@ -691,6 +692,9 @@ document.addEventListener("click", async (e) => {
     AT = "";
   } else if (a == "lfClear") {
     LF = "";
+    LST = "";
+  } else if (a == "lst") {
+    LST = t.dataset.t;
   } else if (a == "logClear") {
     if (
       !(await ask(
@@ -1016,7 +1020,13 @@ document.addEventListener("change", async (e) => {
     return;
   }
   if (t.dataset.dm) {
+    const was = DRAFT_MARKS[DM] || DRAFT_MARKS.big;
     DM = t.value;
+    logAct(
+      "change",
+      `DRAFT mark on PDFs: ${was.label} → ${DRAFT_MARKS[DM].label}`,
+    );
+    save();
     saveView();
     return;
   }

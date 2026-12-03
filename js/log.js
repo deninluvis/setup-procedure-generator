@@ -3,7 +3,14 @@
 // { t: ISO time, kind, name, code, rev, line, dept, ref, who, file, pages,
 //   status: "Approved" / "Draft" }.
 const LOG_MAX = 2000;
-let LF = ""; // filter text on the Print log page
+let LF = "", // filter text on the Print log page
+  LST = ""; // status filter button: "" (all) or a key of LOG_STATUS
+const LOG_STATUS = {
+  "": ["All", () => true],
+  ok: ["Approved", (e) => e.status == "Approved"],
+  dr: ["Drafts", (e) => /^Draft/.test(e.status || "")],
+  nm: ["No mark", (e) => e.status == "Draft (no mark)"],
+};
 
 // mm / line: machine or product and its line (default: the page shown).
 function logPdf(
@@ -47,38 +54,50 @@ const logWho = (e) =>
 const logShown = () => {
   const q = LF.trim().toLowerCase(),
     all = S.log || [];
+  const st = (LOG_STATUS[LST] || LOG_STATUS[""])[1];
   return q
-    ? all.filter((e) =>
-        [
-          logTime(e.t),
-          e.name,
-          e.code,
-          e.rev,
-          e.status,
-          e.line,
-          e.dept,
-          e.who,
-          e.person,
-          e.ref,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(q),
+    ? all.filter(
+        (e) =>
+          st(e) &&
+          [
+            logTime(e.t),
+            e.name,
+            e.code,
+            e.rev,
+            e.status,
+            e.line,
+            e.dept,
+            e.who,
+            e.person,
+            e.ref,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(q),
       )
-    : all;
+    : all.filter(st);
 };
 
 function LogV() {
   const all = S.log || [],
-    list = logShown();
+    list = logShown(),
+    filt = LF.trim() || LST;
   return (
     `<p class="m">Every PDF made in this browser, newest first: when, what, which revision, who made it and with which code. Up to ${LOG_MAX} entries are kept.</p>` +
     (all.length
       ? `${sbox(`<input type="search" data-lf="1" value="${esc(LF)}" placeholder="Search print log" aria-label="Filter the print log">`, "lf")}` +
-        `<p class="m">${LF.trim() ? `${count(list.length, "match", "matches")} of ${all.length}` : count(all.length, "PDF", "PDFs")}</p>` +
+        `<div class="tabs" role="group" aria-label="Show">${Object.entries(
+          LOG_STATUS,
+        )
+          .map(
+            ([k, [n]]) =>
+              `<button class="tabb${LST == k ? " on" : ""}" data-a="lst" data-t="${k}" aria-pressed="${LST == k}">${n}</button>`,
+          )
+          .join("")}</div>` +
+        `<p class="m">${filt ? `${count(list.length, "match", "matches")} of ${all.length}` : count(all.length, "PDF", "PDFs")}</p>` +
         (list.length
           ? ""
-          : `<p class="empty">Nothing matches "${esc(LF.trim())}". <button class="lk" data-a="lfClear">Clear filter</button></p>`) +
+          : `<p class="empty">Nothing matches. <button class="lk" data-a="lfClear">Clear filter</button></p>`) +
         `<div class="logw"><table class="log plog"><thead><tr><th>Date and time</th><th>Product / machine</th><th>Code</th><th>Rev</th><th>Status</th><th>Department</th><th>Made by</th><th>Pages</th></tr></thead><tbody>` +
         list
           .slice(0, 500)
