@@ -33,6 +33,13 @@ const plBox = (p, mm) =>
     ? `<label class="chk"><input type="checkbox" data-pl="1"${PL ? " checked" : ""}> <span>Print spare part locations</span></label>`
     : "";
 
+// The big "DRAFT" across the pages; only offered while the item is not approved
+// (the file name and the approval box still say it is a draft).
+const dmBox = (p) =>
+  (AP_NOW.get(p.id) || {}).st == "approved"
+    ? ""
+    : `<label class="chk"><input type="checkbox" data-dm="1"${DM ? " checked" : ""}> <span>Print DRAFT across the pages</span></label>`;
+
 const wmBox = (p) => {
   const lines = wmLines(p);
   return `<label class="chk"><input type="checkbox" data-wm="1"${WM && lines.length ? " checked" : ""}${lines.length ? "" : " disabled"}> <span>Add watermark to the PDF${lines.length ? `: <b>${lines.map(esc).join(" · ")}</b>` : " (enter a company name first)"}</span></label>`;
@@ -757,7 +764,7 @@ async function mkPdf(o) {
   for (let i = 1; i <= n; i++) {
     d.setPage(i);
     if (wm.length) watermark(d, wm, W, 297);
-    if (!approved) draftMark(d, W, 297);
+    if (!approved && (DM || c.review)) draftMark(d, W, 297);
     // Hidden text: not visible or printed, but found by searching the PDF.
     const hidden = [
       ref && `Ref ${ref} printed ${printed}`,

@@ -490,7 +490,7 @@ const itemHelp = (mm) => {
 <li>Select the title of a section to close it or to open it. The number at the right shows the quantity of items.</li>
 </ul></li>
 <li><b>Sign-off.</b> Type the <b>Time required</b> (hours and minutes) and the <b>Technicians required</b>. If you keep these boxes empty, you can write the values by hand on the printed PDF. <b>Prepared by</b> must have a name before you can make a PDF.</li>
-<li><b>PDF.</b> Select <b>⋮</b>. If necessary, select <b>Add watermark</b> and the <b>Photo size</b>. Then select <b>Download PDF</b>. If a list of missing items shows, select <b>OK</b> to make the PDF. Or, select <b>Cancel</b> and correct the ${it}.</li>
+<li><b>PDF.</b> Select <b>⋮</b>. If necessary, select <b>Add watermark</b>, <b>Print DRAFT across the pages</b> and the <b>Photo size</b>. Then select <b>Download PDF</b>. If a list of missing items shows, select <b>OK</b> to make the PDF. Or, select <b>Cancel</b> and correct the ${it}.</li>
 </ol>
 <h3>Notes</h3>
 <ul>

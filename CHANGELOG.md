@@ -7,6 +7,11 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.9.0 · 2026-12-03
+
+- The large red DRAFT on PDFs is now optional: untick "Print DRAFT across the pages" in the ⋮ menu. The file name and the Approved by box still show it is a draft, and the approver's review copy always has it.
+- User guide updated.
+
 ## 1.8.0 · 2026-12-02
 
 - **Templates:** mark a product or machine with ⋮ → **Use as template**, then start new ones with ⋮ → **＋ New from template…** on the line page or the Machines page. Everything but the name, code and approval is copied.

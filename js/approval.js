@@ -134,21 +134,21 @@ function apBoxInner(p) {
       (r.comment ? `<p class="apc">“${esc(r.comment)}”</p>` : "") +
       `<p class="m">Any change to this ${itemKind(p)} makes it a draft again.</p>`;
   else if (r.st == "changed")
-    h = `<p><span class="badge dr">Draft</span>. Changed after it was approved by <b>${esc(r.name)}</b>${apSlot(r)} on ${apDay(r.at)}.</p><p class="m">PDFs print with a DRAFT watermark. Undo the change, or request approval again.</p>`;
+    h = `<p><span class="badge dr">Draft</span>. Changed after it was approved by <b>${esc(r.name)}</b>${apSlot(r)} on ${apDay(r.at)}.</p><p class="m">PDFs are marked DRAFT. Undo the change, or request approval again.</p>`;
   else if (r.st == "pending")
     h =
       `<p><span class="badge wait">Waiting for approval</span>. Sent to <b>${esc(r.to)}</b> on ${apDay(r.at)}.</p>` +
       (r.changed
         ? `<p class="err">You changed it after asking for approval, so the approval will not match. Request approval again.</p>`
-        : `<p class="m">When the approval file arrives by email, import it here. Until then PDFs print with a DRAFT watermark.</p>`) +
+        : `<p class="m">When the approval file arrives by email, import it here. Until then PDFs are marked DRAFT.</p>`) +
       ``;
   else if (r.st == "rejected")
     h =
       `<p><span class="badge no">Rejected</span> by <b>${esc(r.name)}</b>${apSlot(r)} on ${apDay(r.at)}.</p>` +
       (r.comment ? `<p class="apc">“${esc(r.comment)}”</p>` : "") +
-      `<p class="m">Make the changes, then request approval again. PDFs print with a DRAFT watermark.</p>`;
+      `<p class="m">Make the changes, then request approval again. PDFs are marked DRAFT.</p>`;
   else
-    h = `<p><span class="badge dr">Draft</span>: not approved yet. PDFs print with a DRAFT watermark.</p>`;
+    h = `<p><span class="badge dr">Draft</span>: not approved yet. PDFs are marked DRAFT.</p>`;
   // Details show when the badge next to the title is tapped (AP_OPEN), and
   // by themselves for news (a message) and warnings (changed after approval).
   const show =
