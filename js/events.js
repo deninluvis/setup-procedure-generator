@@ -1016,7 +1016,7 @@ document.addEventListener("change", async (e) => {
     return;
   }
   if (t.dataset.dm) {
-    DM = t.checked;
+    DM = t.value;
     saveView();
     return;
   }

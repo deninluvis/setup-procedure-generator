@@ -1338,16 +1338,30 @@ test("approval: request by email, sign with the approver code, import, and draft
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
     );
     assert.ok(s.includes("(DRAFT)") && s.includes("Not approved: draft"));
-    // The big DRAFT can be left out; the PDF still says it is not approved.
-    await openMenu(A.page);
-    await A.page.uncheck("[data-dm]");
-    s = pdfText(
-      (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
-    );
+    // The DRAFT mark can be small (in the header) or left out; the PDF still
+    // says it is not approved, and the print log records the choice.
+    const draftPdf = async (v) => {
+      await openMenu(A.page);
+      await A.page.selectOption("[data-dm]", v);
+      return pdfText(
+        (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
+      );
+    };
+    s = await draftPdf("small");
+    assert.ok(s.includes("(DRAFT)") && s.includes("Not approved: draft"));
+    s = await draftPdf("none");
     assert.ok(!s.includes("(DRAFT)") && s.includes("Not approved: draft"));
-    await openMenu(A.page);
-    await A.page.check("[data-dm]");
-    await A.page.keyboard.press("Escape");
+    assert.deepEqual(
+      await A.page.evaluate(() => S.log.slice(0, 3).map((e) => e.status)),
+      ["Draft (no mark)", "Draft (small mark)", "Draft"],
+    );
+    // The print log search also finds the status.
+    assert.equal(
+      await A.page.evaluate(() => ((LF = "no mark"), logShown().length)),
+      1,
+    );
+    await A.page.evaluate(() => (LF = ""));
+    await draftPdf("big");
 
     // Request approval: a .zip is saved and an email opened.
     await stubMail(A.page);

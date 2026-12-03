@@ -7,6 +7,12 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.10.0 · 2026-12-03
+
+- DRAFT mark choice for PDFs that are not approved: large across the page, small in the header, or none (replaces the tick box).
+- The print log status shows which DRAFT mark was used, and the print log search now also finds the status and the person's name.
+- User guide updated.
+
 ## 1.9.0 · 2026-12-03
 
 - The large red DRAFT on PDFs is now optional: untick "Print DRAFT across the pages" in the ⋮ menu. The file name and the Approved by box still show it is a draft, and the approver's review copy always has it.
