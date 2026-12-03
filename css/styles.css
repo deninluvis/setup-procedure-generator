@@ -1619,10 +1619,15 @@ table.rpsum {
 .hrev .row {
   margin: 0;
 }
-/* Recently opened on Home */
+/* Recently opened on Home: a separate block above the section cards */
+.recw {
+  margin: 16px 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bd);
+}
 .rech {
   font-size: 15px;
-  margin: 16px 0 6px;
+  margin: 0 0 8px;
 }
 .recs {
   display: flex;

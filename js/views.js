@@ -849,7 +849,7 @@ function recentHtml() {
     }
   }
   return out.length
-    ? `<h2 class="rech">Recently opened</h2><div class="recs">${out.join("")}</div>`
+    ? `<section class="recw"><h2 class="rech">Recently opened</h2><div class="recs">${out.join("")}</div></section>`
     : "";
 }
 function homeResults() {
