@@ -683,6 +683,7 @@ document.addEventListener("click", async (e) => {
     T = "log";
     LTAB = "act";
     LF = "";
+    LST = "";
   } else if (a == "logCsv") {
     logCsv();
     return;
@@ -691,6 +692,9 @@ document.addEventListener("click", async (e) => {
     AT = "";
   } else if (a == "lfClear") {
     LF = "";
+    LST = "";
+  } else if (a == "lst") {
+    LST = t.dataset.t;
   } else if (a == "logClear") {
     if (
       !(await ask(
@@ -1007,21 +1011,34 @@ document.addEventListener("change", async (e) => {
   }
   if (t.dataset.wm) {
     WM = t.checked;
+    logAct("change", `Watermark on PDFs: ${WM ? "on" : "off"}`);
+    save();
     saveView();
     return;
   }
   if (t.dataset.ps) {
+    const was = PHOTO_SIZES[PS].label;
     PS = t.value;
+    logAct("change", `Photo size in PDFs: ${was} → ${PHOTO_SIZES[PS].label}`);
+    save();
     saveView();
     return;
   }
   if (t.dataset.dm) {
+    const was = DRAFT_MARKS[DM] || DRAFT_MARKS.big;
     DM = t.value;
+    logAct(
+      "change",
+      `DRAFT mark on PDFs: ${was.label} → ${DRAFT_MARKS[DM].label}`,
+    );
+    save();
     saveView();
     return;
   }
   if (t.dataset.pl) {
     PL = t.checked;
+    logAct("change", `Spare part locations on PDFs: ${PL ? "on" : "off"}`);
+    save();
     saveView();
     return;
   }
