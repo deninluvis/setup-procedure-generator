@@ -224,7 +224,7 @@ panels (**?**). When the app changes, update both.
    **＋ New from template…** and pick one: the new item gets everything but the name, code
    and approval (revision 1, today's date, Prepared by = you). Left exactly as copied, it is
    removed again when you leave it.
-   **Recently opened:** Home lists the last five products, machines and parts opened in this
+   **Recently opened:** under the cards, Home lists the last five products, machines and parts opened in this
    browser.
 4. On a product or machine page, the title row shows the approval **badge** (Draft,
    Waiting, Approved or Rejected: tap it for details), **?** (how to fill in this
