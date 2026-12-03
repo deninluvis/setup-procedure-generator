@@ -15,6 +15,7 @@ let S = { lines: [], machines: [] },
   WM = false, // add a company/department watermark to downloaded PDFs
   PS = "medium", // photo size in the PDF: "small", "medium" or "large"
   PL = true,
+  DM = true, // print "DRAFT" across the pages of PDFs that are not approved
   // Order of the line, product and machine lists: "man" (as arranged) or "az" (by name)
   SORT = { l: "man", p: "man", m: "man" },
   // Recently opened on Home, newest first: "p:<id>", "m:<id>", "pt:<id>" (this browser only)
@@ -135,6 +136,7 @@ function loadView() {
     if (typeof v.wm == "boolean") WM = v.wm;
     if (PHOTO_SIZES[v.ps]) PS = v.ps;
     if (typeof v.pl == "boolean") PL = v.pl;
+    if (typeof v.dm == "boolean") DM = v.dm;
     if (Array.isArray(v.rec))
       RECENT = v.rec.filter((x) => typeof x == "string").slice(0, 10);
     if (v.sort && typeof v.sort == "object")
@@ -168,6 +170,7 @@ function saveView() {
         wm: WM,
         ps: PS,
         pl: PL,
+        dm: DM,
         sort: SORT,
         rec: RECENT,
         theme: THEME,

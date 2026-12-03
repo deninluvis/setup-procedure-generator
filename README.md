@@ -276,6 +276,8 @@ panels (**?**). When the app changes, update both.
    Optionally tick **Add watermark to the PDF**: the company name and the item's
    department are printed large, faint and diagonally across every page. The choice is
    remembered in this browser.
+   While the item is not approved, untick **Print DRAFT across the pages** to leave out
+   the large red DRAFT. The file name and the Approved by box still show it is a draft.
    Choose the **Photo size in the PDF**: Small, Medium (default) or Large. Photos keep
    their full resolution, so they stay sharp when zoomed at any size.
 10. Press **Download PDF**. If something looks missing (no product photo, no safety
@@ -288,7 +290,7 @@ panels (**?**). When the app changes, update both.
 11. Use **⚙ Settings → Quick full backup** regularly. Data lives only in this browser.
 
 **Approval:** every product and machine starts as a **Draft**: its PDF has a large red
-DRAFT watermark and "Not approved: draft" in the Approved by box. The status box at the
+DRAFT watermark (optional, see step 9) and "Not approved: draft" in the Approved by box. The status box at the
 top of its page shows where it is.
 
 1. **Author: request approval.** Press **⋮** → **Request approval**, choose the approver, enter

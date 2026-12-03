@@ -1338,6 +1338,16 @@ test("approval: request by email, sign with the approver code, import, and draft
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
     );
     assert.ok(s.includes("(DRAFT)") && s.includes("Not approved: draft"));
+    // The big DRAFT can be left out; the PDF still says it is not approved.
+    await openMenu(A.page);
+    await A.page.uncheck("[data-dm]");
+    s = pdfText(
+      (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
+    );
+    assert.ok(!s.includes("(DRAFT)") && s.includes("Not approved: draft"));
+    await openMenu(A.page);
+    await A.page.check("[data-dm]");
+    await A.page.keyboard.press("Escape");
 
     // Request approval: a .zip is saved and an email opened.
     await stubMail(A.page);
@@ -1459,6 +1469,9 @@ test("approval: request by email, sign with the approver code, import, and draft
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
     );
     assert.ok(!s.includes("(DRAFT)") && !s.includes("Not approved"));
+    await openMenu(A.page);
+    assert.equal(await A.page.locator("[data-dm]").count(), 0); // nothing to mark
+    await A.page.keyboard.press("Escape");
     assert.ok(
       s.includes("(Sam Lee)") &&
         !s.includes("Approver code") &&

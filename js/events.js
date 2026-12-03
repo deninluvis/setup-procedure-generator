@@ -1015,6 +1015,11 @@ document.addEventListener("change", async (e) => {
     saveView();
     return;
   }
+  if (t.dataset.dm) {
+    DM = t.checked;
+    saveView();
+    return;
+  }
   if (t.dataset.pl) {
     PL = t.checked;
     saveView();

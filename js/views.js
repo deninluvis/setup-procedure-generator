@@ -720,7 +720,7 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("dupP", "Duplicate into which line?")
-            : `<div class="kopt">${wmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button><button data-a="tplSet">${p.tpl ? "Stop using as template" : "Use as template"}</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
+            : `<div class="kopt">${wmBox(p)}${dmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button><button data-a="tplSet">${p.tpl ? "Stop using as template" : "Use as template"}</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
         `<button class="apb" id="apbadge" data-a="apInfo" aria-expanded="${AP_OPEN}" aria-controls="apbox" title="Approval status">${apBadgeNow(p)}</button><button class="kb hb" data-a="help" aria-expanded="${HELPS.item}" aria-label="How to fill in this ${mm ? "machine" : "product"}" title="Help">?</button>`,
       ) +
       `${apBox(p)}${HELPS.item ? itemHelp(mm) : ""}
