@@ -693,6 +693,17 @@ document.addEventListener("click", async (e) => {
   } else if (a == "lfClear") {
     LF = "";
     LST = "";
+  } else if (a == "pinSet") {
+    const k = openKey();
+    PINS = PINS.includes(k) ? PINS.filter((x) => x != k) : [...PINS, k];
+    saveView();
+    toast(PINS.includes(k) ? "Pinned to Home" : "Unpinned from Home", false);
+  } else if (a == "recClear") {
+    RECENT = [];
+    RECALL = false;
+    saveView();
+  } else if (a == "recAll") {
+    RECALL = !RECALL;
   } else if (a == "lst") {
     LST = t.dataset.t;
   } else if (a == "logClear") {

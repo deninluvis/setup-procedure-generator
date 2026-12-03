@@ -551,7 +551,7 @@ function PartV(x) {
       ]),
     ].filter(([k]) => !have.has(k));
   return (
-    `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu(esc(x.name) || "New part", () => `<button class="d" data-a="delPart">Delete part</button>`)}
+    `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu(esc(x.name) || "New part", () => `${pinBtn()}<button class="d" data-a="delPart">Delete part</button>`)}
 <label class="f">Part name<input data-pf="name" value="${esc(x.name)}"></label>
 <label class="f">Part number<input data-pf="no" value="${esc(x.no)}" placeholder="e.g. SKF 6204-2RS"></label>
 <span class="f">Locations</span><p class="m">Add each place where this part is kept.</p>${(x.locs && x.locs.length ? x.locs : [""]).map((v, i) => `<div class="drow"><input data-ploc="${i}" list="partLocs" value="${esc(v)}" placeholder="${i ? "e.g. Line 1 cabinet, drawer 2" : "e.g. Store 2, rack B, shelf 3"}" aria-label="Location ${i + 1}"><button class="sm" data-a="rmLoc" data-i="${i}" aria-label="Remove location ${i + 1}">${IC.x}</button></div>`).join("")}<button class="b2" data-a="addLoc">＋ Add location</button><datalist id="partLocs">${locs.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
@@ -602,14 +602,7 @@ const selectorOf = (el) => {
 
 function R(keep) {
   // Remember what was opened, for "Recently opened" on Home.
-  const rk =
-    T == "p" && V.p
-      ? "p:" + V.p
-      : T == "m" && MID
-        ? "m:" + MID
-        : T == "pt" && PID
-          ? "pt:" + PID
-          : "";
+  const rk = openKey();
   if (rk && RECENT[0] != rk) {
     RECENT = [rk, ...RECENT.filter((k) => k != rk)].slice(0, 10);
     saveView();
@@ -720,7 +713,7 @@ function R(keep) {
         () =>
           PICK
             ? linePicker("dupP", "Duplicate into which line?")
-            : `<div class="kopt">${wmBox(p)}${dmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button><button data-a="tplSet">${p.tpl ? "Stop using as template" : "Use as template"}</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
+            : `<div class="kopt">${wmBox(p)}${dmBox(p)}${psBox()}${plBox(p, mm)}</div><button data-a="pdf">Download PDF</button><hr>${apMenu(p)}${apMenu(p) ? "<hr>" : ""}<button data-a="dupP">Duplicate</button>${pinBtn()}<button data-a="tplSet">${p.tpl ? "Stop using as template" : "Use as template"}</button>${!mm && S.lines.length > 1 ? `<button data-a="pickLine" data-k="dup">Duplicate to another line…</button>` : ""}<button data-a="exItem">Export this ${mm ? "machine" : "product"}</button><button class="d" data-a="delP">Delete ${mm ? "machine" : "product"}</button>`,
         `<button class="apb" id="apbadge" data-a="apInfo" aria-expanded="${AP_OPEN}" aria-controls="apbox" title="Approval status">${apBadgeNow(p)}</button><button class="kb hb" data-a="help" aria-expanded="${HELPS.item}" aria-label="How to fill in this ${mm ? "machine" : "product"}" title="Help">?</button>`,
       ) +
       `${apBox(p)}${HELPS.item ? itemHelp(mm) : ""}
@@ -829,27 +822,56 @@ const comp = (f, png = false, max = 2000) =>
 // Matching products and machines as buttons that open them. Up to 50 shown.
 // Home: the last 5 products, machines and parts opened in this browser that
 // still exist (deleted ones are skipped).
+// Home key of the open product, machine or spare part ("" elsewhere).
+const openKey = () =>
+  T == "p" && V.p
+    ? "p:" + V.p
+    : T == "m" && MID
+      ? "m:" + MID
+      : T == "pt" && PID
+        ? "pt:" + PID
+        : "";
+const pinBtn = () => {
+  const k = openKey();
+  return k
+    ? `<button data-a="pinSet">${PINS.includes(k) ? "Unpin from Home" : "Pin to Home"}</button>`
+    : "";
+};
+
+// A Home button for a "p:"/"m:"/"pt:" key, or "" when it no longer exists.
+function homeBtn(k, items) {
+  if (k.startsWith("pt:")) {
+    const x = S.parts.find((y) => "pt:" + y.id == k);
+    return x
+      ? `<button class="rec" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">Spare part</span></button>`
+      : "";
+  }
+  const it = items.find((y) => y.key == k);
+  return it
+    ? `<button class="rec" data-a="openHit" data-k="${esc(it.key)}"><b>${esc(it.p.name || "Untitled")}</b><span class="m">${it.kind == "machine" ? "Machine" : "Product · " + esc(it.line)}</span></button>`
+    : "";
+}
+
+// Pinned, then Recently opened (without the pinned ones), under the Home cards.
 function recentHtml() {
   const items = exItems(),
-    out = [];
-  for (const k of RECENT) {
-    if (out.length == 5) break;
-    if (k.startsWith("pt:")) {
-      const x = S.parts.find((y) => "pt:" + y.id == k);
-      if (x)
-        out.push(
-          `<button class="rec" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">Spare part</span></button>`,
-        );
-    } else {
-      const it = items.find((y) => y.key == k);
-      if (it)
-        out.push(
-          `<button class="rec" data-a="openHit" data-k="${esc(it.key)}"><b>${esc(it.p.name || "Untitled")}</b><span class="m">${it.kind == "machine" ? "Machine" : "Product · " + esc(it.line)}</span></button>`,
-        );
-    }
-  }
-  return out.length
-    ? `<section class="recw"><h2 class="rech">Recently opened</h2><div class="recs">${out.join("")}</div></section>`
+    pins = PINS.map((k) => homeBtn(k, items)).filter(Boolean),
+    rec = RECENT.filter((k) => !PINS.includes(k))
+      .map((k) => homeBtn(k, items))
+      .filter(Boolean),
+    shown = RECALL ? rec : rec.slice(0, 5);
+  return pins.length || rec.length
+    ? `<section class="recw">` +
+        (pins.length
+          ? `<h2 class="rech">Pinned</h2><div class="recs">${pins.join("")}</div>`
+          : "") +
+        (rec.length
+          ? `<div class="rechr"><h2 class="rech">Recently opened</h2><button class="lk" data-a="recClear">Clear</button></div><div class="recs">${shown.join("")}</div>` +
+            (rec.length > 5
+              ? `<button class="lk" data-a="recAll">${RECALL ? "Show fewer" : `Show all (${rec.length})`}</button>`
+              : "")
+          : "") +
+        `</section>`
     : "";
 }
 function homeResults() {
