@@ -1,6 +1,14 @@
 // Made by scripts/changes.js from CHANGELOG.md. Do not edit: run npm run changes.
 const CHANGES = [
  {
+  "v": "1.13.1",
+  "d": "2026-12-04",
+  "items": [
+   "Settings → About and the What's new box show only the changes of the newest version, with an Earlier versions link to the full list online.",
+   "User guide updated."
+  ]
+ },
+ {
   "v": "1.13.0",
   "d": "2026-12-04",
   "items": [

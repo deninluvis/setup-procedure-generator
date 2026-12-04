@@ -7,6 +7,11 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.13.1 · 2026-12-04
+
+- Settings → About and the What's new box show only the changes of the newest version, with an Earlier versions link to the full list online.
+- User guide updated.
+
 ## 1.13.0 · 2026-12-04
 
 - Settings: new Overview with the number of procedures that are approved, waiting, rejected or draft, per line, for the machines and per department.

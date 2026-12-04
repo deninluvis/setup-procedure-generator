@@ -169,9 +169,10 @@ With no codes listed in `js/access.js`, the app opens without asking.
 The version number is in **⚙ Settings → About**, for example *Version 1.0.0 · 27 Nov
 2026*. It follows MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, MAJOR for
 changes that need action from users. Each release is listed in
-[`CHANGELOG.md`](CHANGELOG.md). The same list is under the version in Settings → About
-(**What's new: changelog**), and after an update the app shows the changes since the
-version that browser used last, once. After editing `CHANGELOG.md`, run
+[`CHANGELOG.md`](CHANGELOG.md). The changes of the newest version are shown under the
+version in Settings → About, and after an update the app shows them once in a
+**What's new** box. Both have an **Earlier versions** link to this file on GitHub (needs
+internet). After editing `CHANGELOG.md`, run
 `npm run changes` to update `js/changes.js` (a test checks it).
 
 **Overview:** ⚙ Settings → **Overview** counts the procedures by approval status
