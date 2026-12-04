@@ -26,6 +26,7 @@ const startApp = () =>
       if (isApprover()) T = "ap";
       R();
       startIdleWatch();
+      whatsNew();
     })
     .catch(() => {
       // The saved data could not be opened (e.g. damaged data or blocked storage).

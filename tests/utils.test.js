@@ -865,6 +865,28 @@ test("the app version is the same in js/version.js, package.json and CHANGELOG.m
       .includes(`## ${ver} · ${date}`),
     "CHANGELOG.md has an entry for this version",
   );
+  // js/changes.js (shown in the app) is up to date with CHANGELOG.md.
+  assert.equal(
+    fs.readFileSync(path.join(root, "js/changes.js"), "utf8"),
+    require("../scripts/changes.js").build(),
+    "run npm run changes",
+  );
+});
+
+test("parseChangelog and verNewer", () => {
+  const { parseChangelog, verNewer } = require("../js/utils.js");
+  assert.deepEqual(
+    parseChangelog(
+      "# Changelog\n\n- not an item\n\n## 1.2.0 · 2026-01-31\n\n- One\n  more\n- Two\n\n## 1.1.0 · 2026-01-01\n\n- Old\n",
+    ),
+    [
+      { v: "1.2.0", d: "2026-01-31", items: ["One more", "Two"] },
+      { v: "1.1.0", d: "2026-01-01", items: ["Old"] },
+    ],
+  );
+  assert.ok(verNewer("1.10.0", "1.9.2"));
+  assert.ok(!verNewer("1.9.2", "1.10.0"));
+  assert.ok(!verNewer("1.2.0", "1.2.0"));
 });
 
 test("spare parts: links, export by name, import and merge", () => {

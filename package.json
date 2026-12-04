@@ -9,6 +9,7 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.js",
     "code": "node scripts/access-code.js",
     "approver": "node scripts/approver-code.js",
-    "admin": "node scripts/access-code.js --admin"
+    "admin": "node scripts/access-code.js --admin",
+    "changes": "node scripts/changes.js"
   }
 }

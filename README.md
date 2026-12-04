@@ -24,6 +24,7 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 ```
 index.html          Page markup; loads the CSS, jsPDF and the scripts below
 css/styles.css      All styles (light and dark mode)
+js/changes.js       The changelog shown in the app (made from CHANGELOG.md: npm run changes)
 js/utils.js         Pure helpers (unit tested)
 js/storage.js       Saving and loading (IndexedDB, with a localStorage fallback)
 js/zip.js           Built-in ZIP writer/reader for backups (no library needed)
@@ -168,7 +169,14 @@ With no codes listed in `js/access.js`, the app opens without asking.
 The version number is in **⚙ Settings → About**, for example *Version 1.0.0 · 27 Nov
 2026*. It follows MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, MAJOR for
 changes that need action from users. Each release is listed in
-[`CHANGELOG.md`](CHANGELOG.md).
+[`CHANGELOG.md`](CHANGELOG.md). The same list is under the version in Settings → About
+(**What's new: changelog**), and after an update the app shows the changes since the
+version that browser used last, once. After editing `CHANGELOG.md`, run
+`npm run changes` to update `js/changes.js` (a test checks it).
+
+**Overview:** ⚙ Settings → **Overview** counts the procedures by approval status
+(Approved, Waiting, Rejected, Draft) per line, for the machines, in total, and per
+department when there is more than one.
 
 ## User guide
 

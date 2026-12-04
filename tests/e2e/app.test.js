@@ -978,6 +978,60 @@ test("templates, recently opened on Home, and lists in the chosen order", async 
   await ctx.close();
 });
 
+test("Settings: overview by approval status, changelog and What's new", async () => {
+  const { ctx, page, errors } = await open();
+  await setupCompany(page);
+  await newProduct(page);
+  // No What's new box on the first visit.
+  assert.deepEqual(await page.evaluate(() => window.ASKED), []);
+  await page.evaluate(() => {
+    const it = (id, ap) => ({ id, name: id, steps: [], ...(ap && { ap }) });
+    S.lines[0].products.push(
+      it("B", { st: "approved" }),
+      it("C", { st: "pending" }),
+      it("D", { st: "approved", chg: true }),
+    );
+    S.machines.push(it("M1", { st: "rejected" }));
+    S.co.depts.push({ id: "d2", name: "Assembly" });
+    S.lines[0].products[1].dept = "d2";
+  });
+  await settings(page);
+  const rows = (n) =>
+    page
+      .locator(".dash")
+      .nth(n)
+      .locator("tbody tr")
+      .evaluateAll((tr) =>
+        tr.map((r) => [...r.cells].map((c) => c.textContent)),
+      );
+  assert.deepEqual(await rows(0), [
+    ["Line 1", "1", "1", "0", "2", "4"],
+    ["Machines", "0", "0", "1", "0", "1"],
+    ["All", "1", "1", "1", "2", "5"],
+  ]);
+  assert.deepEqual(await rows(1), [
+    ["Press Shop", "0", "1", "1", "2", "4"],
+    ["Assembly", "1", "0", "0", "0", "1"],
+  ]);
+  // Changelog under the version.
+  await page.click(".chlog summary");
+  const log = await page.textContent(".chlog");
+  assert.ok(log.includes(await page.evaluate(() => APP_VERSION)));
+  assert.ok(log.includes("Pin products, machines and spare parts to Home"));
+  // After an update: the changes since the version seen last, once.
+  await page.evaluate(() => {
+    localStorage.setItem("sp-seen", "1.11.0");
+    whatsNew();
+    whatsNew();
+  });
+  const asked = await page.evaluate(() => window.ASKED);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /1\.11\.1/);
+  assert.doesNotMatch(asked[0], /1\.11\.0 ·/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("removing a step can be undone", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
