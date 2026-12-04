@@ -1,6 +1,16 @@
 // Made by scripts/changes.js from CHANGELOG.md. Do not edit: run npm run changes.
 const CHANGES = [
  {
+  "v": "1.13.0",
+  "d": "2026-12-04",
+  "items": [
+   "Settings: new Overview with the number of procedures that are approved, waiting, rejected or draft, per line, for the machines and per department.",
+   "Settings → About: the changelog of every version, under the version number.",
+   "After an update, a What's new box shows the changes since the version you used last (one time).",
+   "User guide updated."
+  ]
+ },
+ {
   "v": "1.12.0",
   "d": "2026-12-04",
   "items": [
