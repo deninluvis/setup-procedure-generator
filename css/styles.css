@@ -1625,6 +1625,17 @@ table.rpsum {
   padding-top: 16px;
   border-top: 1px solid var(--bd);
 }
+.rechr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.recs + .rechr {
+  margin-top: 16px;
+}
+.recs + .lk {
+  margin-top: 8px;
+}
 .rech {
   font-size: 15px;
   margin: 0 0 8px;

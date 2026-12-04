@@ -517,6 +517,7 @@ test("the ⋮ menu holds the page actions and closes when you tap elsewhere", as
     "Request approval",
     "Import approval file",
     "Duplicate",
+    "Pin to Home",
     "Use as template",
     "Export this product",
     "Delete product",
@@ -950,6 +951,29 @@ test("templates, recently opened on Home, and lists in the chosen order", async 
   );
   await page.click('.rec:has-text("Widget A")');
   assert.equal(await page.inputValue("[data-f=name]"), "Widget A");
+  // Pin to Home: shown under "Pinned", not again under Recently opened.
+  await menuClick(page, "[data-a=pinSet]");
+  await page.click("[data-a=goHome]");
+  const recNames = (sel) =>
+    page.$$eval(sel, (b) => b.map((x) => x.textContent));
+  assert.deepEqual(await recNames(".recs:first-of-type .rec b"), ["Widget A"]);
+  assert.deepEqual(await recNames(".rec b"), ["Widget A", "Bracket 10"]);
+  // Show all: more than 5 recently opened.
+  await page.evaluate(() => {
+    for (let i = 0; i < 6; i++)
+      S.machines.push({ id: "mx" + i, name: "Press " + i, steps: [] });
+    RECENT = [...S.machines.map((m) => "m:" + m.id), ...RECENT];
+    R();
+  });
+  assert.equal(await page.locator(".rec").count(), 6); // 1 pinned + 5
+  await page.click("[data-a=recAll]");
+  assert.equal(await page.locator(".rec").count(), 8); // 1 pinned + 7
+  // Clear: the recently opened list goes, the pinned one stays.
+  await page.click("[data-a=recClear]");
+  assert.deepEqual(await recNames(".rec b"), ["Widget A"]);
+  await page.click('.rec:has-text("Widget A")');
+  await menuClick(page, "[data-a=pinSet]"); // unpin
+  assert.deepEqual(await page.evaluate(() => PINS), []);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -225,7 +225,9 @@ panels (**?**). When the app changes, update both.
    and approval (revision 1, today's date, Prepared by = you). Left exactly as copied, it is
    removed again when you leave it.
    **Recently opened:** under the cards, Home lists the last five products, machines and parts opened in this
-   browser.
+   browser. **Show all** lists up to ten, and **Clear** empties the list (handy on a shared
+   computer). **Pinned:** choose ⋮ → **Pin to Home** on a product, machine or part to keep it
+   on Home above Recently opened; **Unpin from Home** removes it. Both are kept per browser.
 4. On a product or machine page, the title row shows the approval **badge** (Draft,
    Waiting, Approved or Rejected: tap it for details), **?** (how to fill in this
    product or machine) and **⋮** (PDF, approval, duplicate, export, delete). The page is
