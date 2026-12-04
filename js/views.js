@@ -288,7 +288,7 @@ ${dashHtml()}
     .join("")}</div>
 ${installHtml()}
 <h2 class="kbd-only">Keyboard shortcuts</h2><table class="log kbd-only"><tbody><tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Make the PDF of the open product or machine.</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add a step after the step you are in (or at the end).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo the last removal (when you do not type in a box).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Shows that your work is saved. The app saves automatically.</td></tr><tr><td><kbd>Esc</kbd></td><td>Close a menu, a photo or a question.</td></tr></tbody></table><p class="m kbd-only">On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
-<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p><div class="chlog"><h3 class="chv">What's new in this version</h3><ul>${(CHANGES[0] || { items: [] }).items.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul></div>
+<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p><div class="chlog"><h3 class="chv">What's new in this version</h3><ul>${(CHANGES[0] || { items: [] }).items.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>${CHLOG_LINK}</div>
 <h2>Help</h2><p class="m">Step-by-step instructions for authors, approvers and admins.</p><a class="b2" href="docs/user-guide.pdf" target="_blank" rel="noopener">Open the user guide (PDF)</a>
 <h2>Storage</h2><div id="stor"><p class="m">Checking storage…</p></div>
 ${isAdmin() ? `<h2>Logs</h2><p class="m">For admins: activity (logins, changes, approvals, deletions, exports and imports), the print log (${count((S.log || []).length, "PDF", "PDFs")}) and code usage on this computer.</p><button class="b2" data-a="goLog">Open logs</button>` : ""}
@@ -346,6 +346,9 @@ function dashHtml() {
   );
 }
 
+// The full changelog on GitHub (needs internet; the app itself shows only the newest version).
+const CHLOG_LINK = `<p class="m"><a href="https://github.com/deninluvis/setup-procedure-generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Earlier versions</a> (opens online)</p>`;
+
 // Changelog entries as HTML (**bold** and `code` from CHANGELOG.md kept).
 const mdInline = (t) =>
   esc(t)
@@ -372,7 +375,7 @@ function whatsNew() {
   if (!seen || !verNewer(APP_VERSION, seen)) return;
   const list = CHANGES.slice(0, 1);
   if (list.length)
-    ask(`<div class="chlog">${changesHtml(list)}</div>`, {
+    ask(`<div class="chlog">${changesHtml(list)}${CHLOG_LINK}</div>`, {
       title: `What's new in version ${APP_VERSION}`,
       html: true,
       one: true,

@@ -1018,6 +1018,7 @@ test("Settings: overview by approval status, changelog and What's new", async ()
   const log = await page.textContent(".chlog");
   assert.ok(log.includes(newest.items[0]));
   assert.ok(!log.includes(older.items[0]));
+  assert.match(await page.getAttribute(".chlog a", "href"), /\/CHANGELOG\.md$/);
   // After an update: the newest version's changes, once.
   await page.evaluate(() => {
     localStorage.setItem("sp-seen", "1.11.0");

@@ -171,7 +171,8 @@ The version number is in **⚙ Settings → About**, for example *Version 1.0.0 
 changes that need action from users. Each release is listed in
 [`CHANGELOG.md`](CHANGELOG.md). The changes of the newest version are shown under the
 version in Settings → About, and after an update the app shows them once in a
-**What's new** box. After editing `CHANGELOG.md`, run
+**What's new** box. Both have an **Earlier versions** link to this file on GitHub (needs
+internet). After editing `CHANGELOG.md`, run
 `npm run changes` to update `js/changes.js` (a test checks it).
 
 **Overview:** ⚙ Settings → **Overview** counts the procedures by approval status
