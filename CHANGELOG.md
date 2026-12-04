@@ -7,6 +7,12 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.12.0 · 2026-12-04
+
+- Pin products, machines and spare parts to Home: ⋮ → Pin to Home. Pinned ones show above Recently opened.
+- Recently opened: Show all (up to 10) and Clear.
+- User guide updated.
+
 ## 1.11.1 · 2026-12-03
 
 - Home: Recently opened moved below the Products, Machines, Daily reports and Spare parts cards, with a line between them.
