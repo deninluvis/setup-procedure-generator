@@ -1669,3 +1669,68 @@ table.rpsum {
 .rec .m {
   font-size: 13px;
 }
+
+/* Overview (Settings): a real table on phones too, with the same columns in both tables */
+.dash {
+  width: 100%;
+  table-layout: fixed;
+}
+.dash th:first-child {
+  width: 30%;
+}
+@media (max-width: 600px) {
+  .dash {
+    display: table;
+  }
+  .dash thead {
+    display: table-header-group;
+  }
+  .dash tbody {
+    display: table-row-group;
+  }
+  .dash tr {
+    display: table-row;
+  }
+  .dash th,
+  .dash td {
+    display: table-cell;
+    padding: 6px 3px;
+    border-bottom: 1px solid var(--bd);
+    overflow-wrap: anywhere;
+  }
+  .dash th {
+    font-size: 11px;
+  }
+  .dash td[data-l]::before {
+    content: none;
+  }
+}
+.dash td:not(:first-child),
+.dash th:not(:first-child) {
+  text-align: right;
+}
+.dash + .logw,
+.logw + .logw {
+  margin-top: 12px;
+}
+/* Changelog (Settings → About, What's new box) */
+.chlog summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.chlog .chv {
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+.chlog ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.chlog li {
+  margin: 2px 0;
+}
+#ask .chlog {
+  max-height: 55vh;
+  overflow: auto;
+}

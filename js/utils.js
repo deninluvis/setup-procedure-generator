@@ -1634,8 +1634,34 @@ function moveById(arr, id, d) {
   return true;
 }
 
+// CHANGELOG.md → [{ v, d, items: [text] }], newest first ("## 1.2.0 · 2026-01-31"
+// headings, "- " items; an item's wrapped lines are joined). Used by
+// scripts/changes.js to write js/changes.js, which the app shows in Settings.
+function parseChangelog(md) {
+  const out = [];
+  let cur = null;
+  for (const line of String(md).split(/\r?\n/)) {
+    const h = line.match(/^## (\d+\.\d+\.\d+) · (\d{4}-\d{2}-\d{2})/);
+    if (h) out.push((cur = { v: h[1], d: h[2], items: [] }));
+    else if (cur && /^- /.test(line)) cur.items.push(line.slice(2).trim());
+    else if (cur && /^\s+\S/.test(line) && cur.items.length)
+      cur.items[cur.items.length - 1] += " " + line.trim();
+  }
+  return out;
+}
+// Is version a newer than b? ("1.10.0" > "1.9.2")
+function verNewer(a, b) {
+  const x = String(a).split(".").map(Number),
+    y = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++)
+    if ((x[i] || 0) != (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+
 if (typeof module !== "undefined")
   module.exports = {
+    parseChangelog,
+    verNewer,
     byName,
     isBlankItem,
     isBlankPart,

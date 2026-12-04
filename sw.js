@@ -21,6 +21,7 @@ const FILES = [
   "vendor/fonts/ibm-plex-sans-latin-ext-700-normal.woff2",
   "vendor/jspdf/jspdf.umd.min.js",
   "js/version.js",
+  "js/changes.js",
   "js/utils.js",
   "js/storage.js",
   "js/zip.js",

@@ -7,6 +7,13 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.13.0 · 2026-12-04
+
+- Settings: new Overview with the number of procedures that are approved, waiting, rejected or draft, per line, for the machines and per department.
+- Settings → About: the changelog of every version, under the version number.
+- After an update, a What's new box shows the changes since the version you used last (one time).
+- User guide updated.
+
 ## 1.12.0 · 2026-12-04
 
 - Pin products, machines and spare parts to Home: ⋮ → Pin to Home. Pinned ones show above Recently opened.

@@ -274,6 +274,7 @@ const SetV = () =>
   `<button class="lk" data-a="goHome">← Home</button><h1>Settings</h1>
 <h2>Company</h2><div class="cohead">${S.logo ? `<img class="logo" src="${S.logo}" alt="Company logo">` : ""}<div><b>${esc(S.co.name)}</b>${S.co.depts.length ? `<p class="m">${S.co.depts.map((d) => esc(d.name)).join(" · ")}</p>` : ""}</div></div><button class="b2" data-a="editCo">Edit company details</button>
 <h2>Backup and sharing</h2><p class="m">Last backup: <b>${agoText(S.lastBackup)}</b>. Choose exactly what to export or import, including single products, lines, machines or a full backup.</p><div class="row" style="flex-wrap:wrap"><button class="b" data-a="goX">Export &amp; import</button><button class="b2" data-a="bk">Quick full backup</button></div>
+${dashHtml()}
 <h2>Approvals</h2><p class="m">${waiting() ? `${count(waiting(), "procedure", "procedures")} waiting for approval. ` : ""}Import the approval files (.json) that approvers send you.</p><button class="b2" data-a="goAp">Open approvals</button>
 <h2>Appearance</h2><div class="radios seg" role="radiogroup" aria-label="Appearance">${[
     ["auto", "Same as the device"],
@@ -287,11 +288,96 @@ const SetV = () =>
     .join("")}</div>
 ${installHtml()}
 <h2 class="kbd-only">Keyboard shortcuts</h2><table class="log kbd-only"><tbody><tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Make the PDF of the open product or machine.</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add a step after the step you are in (or at the end).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo the last removal (when you do not type in a box).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Shows that your work is saved. The app saves automatically.</td></tr><tr><td><kbd>Esc</kbd></td><td>Close a menu, a photo or a question.</td></tr></tbody></table><p class="m kbd-only">On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
-<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p>
+<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p><details class="chlog"><summary>What's new: changelog</summary>${changesHtml(CHANGES)}</details>
 <h2>Help</h2><p class="m">Step-by-step instructions for authors, approvers and admins.</p><a class="b2" href="docs/user-guide.pdf" target="_blank" rel="noopener">Open the user guide (PDF)</a>
 <h2>Storage</h2><div id="stor"><p class="m">Checking storage…</p></div>
 ${isAdmin() ? `<h2>Logs</h2><p class="m">For admins: activity (logins, changes, approvals, deletions, exports and imports), the print log (${count((S.log || []).length, "PDF", "PDFs")}) and code usage on this computer.</p><button class="b2" data-a="goLog">Open logs</button>` : ""}
 ${isAdmin() ? `<h2>Danger zone</h2><button class="b d" data-a="clearAll">Clear all saved data</button>` : ""}`;
+// Overview in Settings: procedures by approval state, per line (and machines)
+// and per department. Uses the quick list state, like the list badges.
+const DASH_COLS = [
+  ["approved", "Approved"],
+  ["pending", "Waiting"],
+  ["rejected", "Rejected"],
+  ["draft", "Draft"],
+];
+function dashHtml() {
+  const all = allItems();
+  if (!all.length) return "";
+  const row = (name, list) => {
+    const n = Object.fromEntries(DASH_COLS.map(([k]) => [k, 0]));
+    list.forEach((x) => n[apListSt(x.p)]++);
+    return `<tr><td>${name}</td>${DASH_COLS.map(([k, t]) => `<td data-l="${t}" class="${n[k] ? "" : "m"}">${n[k]}</td>`).join("")}<td data-l="Total"><b>${list.length}</b></td></tr>`;
+  };
+  const head = (first) =>
+    `<thead><tr><th>${first}</th>${DASH_COLS.map(([, t]) => `<th>${t}</th>`).join("")}<th>Total</th></tr></thead>`;
+  const byLine = [
+    ...sorted("l", S.lines)
+      .filter((l) => l.products.length)
+      .map((l) =>
+        row(
+          esc(l.name || "Untitled"),
+          all.filter((x) => x.l == l),
+        ),
+      ),
+    S.machines.length
+      ? row(
+          "Machines",
+          all.filter((x) => x.kind == "machine"),
+        )
+      : "",
+    row("<b>All</b>", all),
+  ].join("");
+  const depts = S.co.depts.length > 1 ? S.co.depts : [];
+  const byDept = depts
+    .map((d) =>
+      row(
+        esc(d.name),
+        all.filter((x) => deptOf(x.p, S.co) == d.id),
+      ),
+    )
+    .join("");
+  return (
+    `<h2>Overview</h2><p class="m">Procedures by approval status. "Draft" includes approved ones changed since.</p>` +
+    `<div class="logw"><table class="log dash">${head("Line")}<tbody>${byLine}</tbody></table></div>` +
+    (byDept
+      ? `<div class="logw"><table class="log dash">${head("Department")}<tbody>${byDept}</tbody></table></div>`
+      : "")
+  );
+}
+
+// Changelog entries as HTML (**bold** and `code` from CHANGELOG.md kept).
+const mdInline = (t) =>
+  esc(t)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/`(.+?)`/g, "<code>$1</code>");
+const changesHtml = (list) =>
+  list
+    .map(
+      (c) =>
+        `<h3 class="chv">${esc(c.v)} <span class="m">· ${esc(fmtDay(c.d))}</span></h3><ul>${c.items.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>`,
+    )
+    .join("");
+
+// After an update: once per browser, show the changes since the version last
+// seen (localStorage sp-seen). Nothing on the first visit.
+function whatsNew() {
+  let seen = null;
+  try {
+    seen = localStorage.getItem("sp-seen");
+    localStorage.setItem("sp-seen", APP_VERSION);
+  } catch (e) {
+    return;
+  }
+  if (!seen || !verNewer(APP_VERSION, seen)) return;
+  const list = CHANGES.filter((c) => verNewer(c.v, seen)).slice(0, 5);
+  if (list.length)
+    ask(
+      `<div class="chlog">${changesHtml(list)}</div><p class="m">The full list is in Settings → About.</p>`,
+      { title: `What's new in version ${APP_VERSION}`, html: true, one: true },
+    );
+}
+
 // "CODE · Department · " prefix for list cards (empty parts skipped).
 const cardMeta = (p) =>
   [p.code, deptName(deptOf(p, S.co), S.co)]

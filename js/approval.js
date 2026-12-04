@@ -94,12 +94,12 @@ async function apState(p, kind) {
 }
 
 // Small status label for lists.
+// Quick state for lists and the overview (no signature check): "approved",
+// "pending", "rejected" or "draft" (also an approved item changed since).
+const apListSt = (p) =>
+  p.ap ? (p.ap.st == "approved" && p.ap.chg ? "draft" : p.ap.st) : "draft";
 function apBadge(p) {
-  const st = p.ap
-    ? p.ap.st == "approved" && p.ap.chg
-      ? "draft"
-      : p.ap.st
-    : "draft";
+  const st = apListSt(p);
   const [cls, txt] =
     st == "approved"
       ? ["ok", "Approved"]
