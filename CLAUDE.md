@@ -91,7 +91,7 @@ Classic `<script>` files (not ES modules) share globals, including top-level `le
 
 - `js/version.js` holds `APP_VERSION` (MAJOR.MINOR.PATCH) and `APP_DATE` (YYYY-MM-DD), shown in Settings → About. `package.json` "version" must be the same, and `CHANGELOG.md` must have a `## <version> · <date>` entry (unit test checks all three).
 - **Every merge to main is a release:** before opening the PR, bump the version (PATCH: fixes, wording, small look changes; MINOR: new features; MAJOR: changes that need action from users, such as a new backup format or approvals that stop matching), set `APP_DATE` to the merge day, add a short CHANGELOG entry in plain words, and run `npm run changes`.
-- `js/changes.js` (`CHANGES = [{v, d, items}]`) is generated from `CHANGELOG.md` by `scripts/changes.js` (`parseChangelog` in utils.js); a unit test fails when it is out of date, and `.prettierignore` keeps Prettier off it. The app shows it under the version in Settings → About (`changesHtml`, `<details class="chlog">`) and, once per browser after an update, in a "What's new" `ask` box (`whatsNew()` from `startApp`: changes newer than localStorage `sp-seen`, compared with `verNewer`; nothing on the first visit).
+- `js/changes.js` (`CHANGES = [{v, d, items}]`) is generated from `CHANGELOG.md` by `scripts/changes.js` (`parseChangelog` in utils.js); a unit test fails when it is out of date, and `.prettierignore` keeps Prettier off it. The app shows only the newest entry (`CHANGES[0]`, `changesHtml` in `.chlog`) under the version in Settings → About and, once per browser after an update, in a "What's new" `ask` box (`whatsNew()` from `startApp`: when `APP_VERSION` is newer than localStorage `sp-seen`, compared with `verNewer`; nothing on the first visit).
 
 ## Conventions
 

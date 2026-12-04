@@ -288,7 +288,7 @@ ${dashHtml()}
     .join("")}</div>
 ${installHtml()}
 <h2 class="kbd-only">Keyboard shortcuts</h2><table class="log kbd-only"><tbody><tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Make the PDF of the open product or machine.</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add a step after the step you are in (or at the end).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo the last removal (when you do not type in a box).</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Shows that your work is saved. The app saves automatically.</td></tr><tr><td><kbd>Esc</kbd></td><td>Close a menu, a photo or a question.</td></tr></tbody></table><p class="m kbd-only">On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
-<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p><details class="chlog"><summary>What's new: changelog</summary>${changesHtml(CHANGES)}</details>
+<h2>About</h2><p>Setup Procedures · Version <b>${esc(APP_VERSION)}</b> · ${esc(fmtDay(APP_DATE))}</p><p class="m">Works offline. Your data stays in this browser.</p><div class="chlog"><h3 class="chv">What's new in this version</h3><ul>${(CHANGES[0] || { items: [] }).items.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul></div>
 <h2>Help</h2><p class="m">Step-by-step instructions for authors, approvers and admins.</p><a class="b2" href="docs/user-guide.pdf" target="_blank" rel="noopener">Open the user guide (PDF)</a>
 <h2>Storage</h2><div id="stor"><p class="m">Checking storage…</p></div>
 ${isAdmin() ? `<h2>Logs</h2><p class="m">For admins: activity (logins, changes, approvals, deletions, exports and imports), the print log (${count((S.log || []).length, "PDF", "PDFs")}) and code usage on this computer.</p><button class="b2" data-a="goLog">Open logs</button>` : ""}
@@ -359,8 +359,8 @@ const changesHtml = (list) =>
     )
     .join("");
 
-// After an update: once per browser, show the changes since the version last
-// seen (localStorage sp-seen). Nothing on the first visit.
+// After an update: once per browser, show the changes of the newest version
+// (when it is newer than localStorage sp-seen). Nothing on the first visit.
 function whatsNew() {
   let seen = null;
   try {
@@ -370,12 +370,13 @@ function whatsNew() {
     return;
   }
   if (!seen || !verNewer(APP_VERSION, seen)) return;
-  const list = CHANGES.filter((c) => verNewer(c.v, seen)).slice(0, 5);
+  const list = CHANGES.slice(0, 1);
   if (list.length)
-    ask(
-      `<div class="chlog">${changesHtml(list)}</div><p class="m">The full list is in Settings → About.</p>`,
-      { title: `What's new in version ${APP_VERSION}`, html: true, one: true },
-    );
+    ask(`<div class="chlog">${changesHtml(list)}</div>`, {
+      title: `What's new in version ${APP_VERSION}`,
+      html: true,
+      one: true,
+    });
 }
 
 // "CODE · Department · " prefix for list cards (empty parts skipped).

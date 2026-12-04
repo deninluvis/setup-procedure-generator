@@ -1013,12 +1013,12 @@ test("Settings: overview by approval status, changelog and What's new", async ()
     ["Press Shop", "0", "1", "1", "2", "4"],
     ["Assembly", "1", "0", "0", "0", "1"],
   ]);
-  // Changelog under the version.
-  await page.click(".chlog summary");
+  // The newest version's changes under the version, and only those.
+  const [newest, older] = await page.evaluate(() => [CHANGES[0], CHANGES[1]]);
   const log = await page.textContent(".chlog");
-  assert.ok(log.includes(await page.evaluate(() => APP_VERSION)));
-  assert.ok(log.includes("Pin products, machines and spare parts to Home"));
-  // After an update: the changes since the version seen last, once.
+  assert.ok(log.includes(newest.items[0]));
+  assert.ok(!log.includes(older.items[0]));
+  // After an update: the newest version's changes, once.
   await page.evaluate(() => {
     localStorage.setItem("sp-seen", "1.11.0");
     whatsNew();
@@ -1026,8 +1026,8 @@ test("Settings: overview by approval status, changelog and What's new", async ()
   });
   const asked = await page.evaluate(() => window.ASKED);
   assert.equal(asked.length, 1);
-  assert.match(asked[0], /1\.11\.1/);
-  assert.doesNotMatch(asked[0], /1\.11\.0 ·/);
+  assert.ok(asked[0].includes(newest.items[0]));
+  assert.ok(!asked[0].includes(older.items[0]));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
