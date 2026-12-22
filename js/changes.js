@@ -1,6 +1,19 @@
 // Made by scripts/changes.js from CHANGELOG.md. Do not edit: run npm run changes.
 const CHANGES = [
  {
+  "v": "1.15.0",
+  "d": "2026-12-22",
+  "items": [
+   "Safety signs (before: Safety equipment): 61 new signs in three groups: must wear, must do, and hazards such as electrical, height and mechanical. The list scrolls and has a search box.",
+   "The Back and Forward buttons of the browser move between the screens of the app.",
+   "Products: the table can have up to 10 columns.",
+   "Packaging photos, Safety signs and Sign-off are closed when you open the app.",
+   "Layout fixes, mostly for long names on phones.",
+   "Update the app on all computers, also for approvers. Older versions do not show the new signs or more than 6 columns.",
+   "User guide updated."
+  ]
+ },
+ {
   "v": "1.14.0",
   "d": "2026-12-22",
   "items": [
