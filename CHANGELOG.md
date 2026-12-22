@@ -7,6 +7,15 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.16.0 · 2026-12-22
+
+- Safety signs: when you tick a hazard, the app suggests signs for it, for example "Lock out the power" for an electrical hazard. Tap one to add it.
+- Copy steps from another product or machine: "Copy steps from…" below the steps.
+- Product table: paste cells from Excel. The app adds the rows and columns.
+- Spare parts: the lists and the Home search show a small photo of each part.
+- Spare parts: "Add to products…" adds a part to several products at once.
+- User guide updated.
+
 ## 1.15.0 · 2026-12-22
 
 - Safety signs (before: Safety equipment): 61 new signs in three groups: must wear, must do, and hazards such as electrical, height and mechanical. The list scrolls and has a search box.

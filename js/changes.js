@@ -1,6 +1,18 @@
 // Made by scripts/changes.js from CHANGELOG.md. Do not edit: run npm run changes.
 const CHANGES = [
  {
+  "v": "1.16.0",
+  "d": "2026-12-22",
+  "items": [
+   "Safety signs: when you tick a hazard, the app suggests signs for it, for example \"Lock out the power\" for an electrical hazard. Tap one to add it.",
+   "Copy steps from another product or machine: \"Copy steps from…\" below the steps.",
+   "Product table: paste cells from Excel. The app adds the rows and columns.",
+   "Spare parts: the lists and the Home search show a small photo of each part.",
+   "Spare parts: \"Add to products…\" adds a part to several products at once.",
+   "User guide updated."
+  ]
+ },
+ {
   "v": "1.15.0",
   "d": "2026-12-22",
   "items": [
