@@ -38,6 +38,7 @@ const parseBackup = (j) => {
   };
   if (typeof j.logo == "string" && j.logo.startsWith("data:image/"))
     b.logo = j.logo;
+  if (j.partLists) b.partLists = true;
   b.co = normCo(j.co);
   return b;
 };
@@ -105,6 +106,38 @@ const pdfName = (p, approved, review, d = new Date()) =>
 // (parameter, value, unit).
 const settingsOf = (p) =>
   (p.set || []).filter((x) => x && String(x.n || "").trim());
+// The free table of a product: p.tbl = { h: heading, c: [column headings],
+// r: [[cell, …], …] }. Returns a clean copy, or null when there is none.
+// Products made before 1.14.0 have machine settings (p.set) instead: shown as
+// a table, and changed into p.tbl at the first edit (so approvals still match).
+const MAX_COLS = 6;
+const tableOf = (p) => {
+  const s = (v) => String(v ?? ""),
+    list = (v) => (Array.isArray(v) ? v : []);
+  if (!p.tbl)
+    return list(p.set).length
+      ? {
+          h: "Machine settings",
+          c: ["Parameter", "Value", "Unit"],
+          r: p.set.map((x) => [s(x.n), s(x.v), s(x.u)]),
+        }
+      : null;
+  const c = list(p.tbl.c).slice(0, MAX_COLS).map(s);
+  return {
+    h: s(p.tbl.h),
+    c,
+    r: list(p.tbl.r).map((row) => c.map((_, j) => s(list(row)[j]))),
+  };
+};
+// The table as printed: rows with something in them; null when there are none.
+const printTable = (p) => {
+  const t = tableOf(p.tbl ? p : { set: settingsOf(p) });
+  if (!t) return null;
+  const r = t.r
+    .map((row) => row.map((v) => v.trim()))
+    .filter((row) => row.some(Boolean));
+  return r.length ? { h: t.h.trim(), c: t.c.map((v) => v.trim()), r } : null;
+};
 
 // Things worth checking before printing a procedure, in plain words ([] = fine).
 // kind = "product" / "machine".
@@ -130,6 +163,8 @@ function pdfChecks(p, kind) {
   return out;
 }
 
+// A spare part with its photos passed through f (kept like a step's: img, more).
+const partImgs = (x, f) => (photosOf(x).length ? withPhotos(x, f) : x);
 // Copy of S with every image value passed through fn (product/machine photos,
 // packaging/panel photos, step photos and the logo). test picks which values.
 const mapImgs = (S, test, fn) => {
@@ -161,6 +196,7 @@ const mapImgs = (S, test, fn) => {
     })),
     machines: (S.machines || []).map(item),
   };
+  if (Array.isArray(S.parts)) out.parts = S.parts.map((x) => partImgs(x, c));
   if (S.logo !== undefined) out.logo = c(S.logo) || undefined;
   if (out.logo === undefined) delete out.logo;
   return out;
@@ -254,7 +290,12 @@ const imgPlanner = () => {
       }),
     };
   };
-  return { files, put, item };
+  const part = (x) => {
+    if (!photosOf(x).length) return x;
+    const f = folder(`photos/Spare parts/${safeName(x.name, "Part")}`);
+    return partImgs(x, (v, n) => put(v, `${f}/photo-${n + 1}`));
+  };
+  return { files, put, item, part };
 };
 const PROD_KINDS = ["product", "packaging"],
   MACH_KINDS = ["machine", "panel"];
@@ -286,6 +327,7 @@ const planBackup = (S) => {
         ),
       ),
     };
+  if (Array.isArray(S.parts)) data.parts = S.parts.map(pl.part);
   if (S.logo) data.logo = pl.put(S.logo, "logo");
   else delete data.logo;
   return { data, files: pl.files };
@@ -300,6 +342,7 @@ const planItems = (list, company, parts) => {
   const data = {
     format: "setup-procedures-items",
     version: 1,
+    partLists: true, // parts say which products use them (see splitParts)
     exported: dateStamp(),
     items: list.map(({ p, kind, line, dept }) => ({
       kind,
@@ -319,7 +362,7 @@ const planItems = (list, company, parts) => {
             ),
     })),
   };
-  if (parts && parts.length) data.parts = parts; // from partsForItems()
+  if (parts && parts.length) data.parts = parts.map(pl.part); // from partsForItems()
   if (company) {
     data.company = {
       name: company.co.name,
@@ -393,6 +436,10 @@ const mapFileImgs = (data, test, fn) => {
               .filter((x) => x && x.item)
               .map((x, i) => ({ ...x, item: items[i] })),
           };
+  if (Array.isArray(data.parts))
+    out.parts = data.parts.map((x) =>
+      partImgs(x, (v) => (test(v) ? fn(v) : v)),
+    );
   if (data.company && data.company.logo !== undefined) {
     const logo = mapImgs({ logo: data.company.logo }, test, fn).logo;
     out.company = { ...data.company };
@@ -404,7 +451,7 @@ const mapFileImgs = (data, test, fn) => {
 
 // Every photo a data.json refers to, with where it belongs, so a missing one
 // can be reported clearly: [{ path, item, kind, line, what }].
-// kind is "product", "machine" or "logo".
+// kind is "product", "machine", "part" or "logo".
 const imgRefs = (data) => {
   const out = [];
   if (!data || typeof data != "object") return out;
@@ -437,6 +484,19 @@ const imgRefs = (data) => {
       );
     });
   };
+  (Array.isArray(data.parts) ? data.parts : []).forEach((x) =>
+    photosOf(x).forEach(
+      (v, i) =>
+        isImgPath(v) &&
+        out.push({
+          path: v,
+          item: String(x.name || "Untitled"),
+          kind: "part",
+          line: "",
+          what: `Photo ${i + 1}`,
+        }),
+    ),
+  );
   const logo = (v) =>
     isImgPath(v) &&
     out.push({
@@ -556,17 +616,35 @@ const fileContents = (data) => {
             logo: c.logo || undefined,
           }
         : null;
+    let parts = Array.isArray(data.parts) ? data.parts : [];
+    // Older file: a part linked to a line was used by all of its products.
+    if (!data.partLists)
+      parts = parts.map((x) =>
+        x && Array.isArray(x.at)
+          ? {
+              ...x,
+              at: [
+                ...x.at,
+                ...packs
+                  .filter(
+                    (pk) =>
+                      pk.kind == "product" &&
+                      x.at.some(
+                        (u) => u && u.line != null && sameLine(u.line, pk.line),
+                      ),
+                  )
+                  .map((pk) => ({ product: pk.item.name, line: pk.line })),
+              ],
+            }
+          : x,
+      );
     return packs.length || company
-      ? {
-          packs,
-          company,
-          full: null,
-          parts: Array.isArray(data.parts) ? data.parts : [],
-        }
+      ? { packs, company, full: null, parts }
       : null;
   }
   const b = parseBackup(data);
   if (!b) return null;
+  splitParts(b);
   return {
     packs: backupPacks(b),
     company: {
@@ -682,92 +760,131 @@ const addItem = (S, pk, replace) => {
 
 // ---------- Spare parts ----------
 // S.parts = [{ id, name, no (part number), locs: [location, …], note,
-//   at: ["l:<line id>", "m:<machine id>"] }]: where each part is used.
+//   img, more (photos, as on a step),
+//   at: ["l:<line id>" (line tag: products of that line can add the part),
+//        "p:<product id>", "m:<machine id>" (uses the part)] }].
+// S.partLists: true once products have their own lists (see splitParts).
 const partKeys = (x) => (Array.isArray(x.at) ? x.at : []);
 // A part's locations that are filled in.
 const partLocs = (x) =>
   (Array.isArray(x.locs) ? x.locs : [])
     .map((v) => String(v ?? "").trim())
     .filter(Boolean);
-// The lines and machines a part is used in: [{ key, kind, name }]. Links to
-// lines or machines that were deleted are skipped.
+// What a part is linked to: [{ key, kind: "line" | "product" | "machine",
+// name, line (of a product) }]. Links to deleted things are skipped.
 const partUses = (S, part) =>
   partKeys(part)
-    .map((k) => {
-      const ln = k.startsWith("l:"),
-        o = (ln ? S.lines : S.machines).find((x) => x.id == k.slice(2));
-      return o && { key: k, kind: ln ? "line" : "machine", name: o.name };
+    .map((key) => {
+      const k = key.slice(2);
+      if (key.startsWith("p:")) {
+        for (const l of S.lines) {
+          const p = (l.products || []).find((x) => x.id == k);
+          if (p) return { key, kind: "product", name: p.name, line: l.name };
+        }
+        return null;
+      }
+      const ln = key.startsWith("l:"),
+        o = (ln ? S.lines : S.machines).find((x) => x.id == k);
+      return o && { key, kind: ln ? "line" : "machine", name: o.name };
     })
     .filter(Boolean);
-// "Line 1" / "Machine Press 2" for a part's link (no "Line Line 1").
+// Only the line tags, or only the products and machines that use the part.
+const partTags = (S, x) => partUses(S, x).filter((u) => u.kind == "line");
+const partUsers = (S, x) => partUses(S, x).filter((u) => u.kind != "line");
+// "Line 1" / "Machine Press 2" (no "Line Line 1") / "Widget A (Line 1)".
 const useName = (u) => {
+  if (u.kind == "product") return `${u.name || "Untitled"} (${u.line})`;
   const w = u.kind == "line" ? "Line" : "Machine";
   return nameKey(u.name).startsWith(w.toLowerCase())
     ? u.name
     : `${w} ${u.name}`;
 };
-// Parts used by one line ("l:<id>") or machine ("m:<id>").
+// Parts with a link: line tag "l:<id>", or used by "p:<id>" / "m:<id>".
 const partsOfKey = (S, key) =>
   (S.parts || []).filter((x) => partKeys(x).includes(key));
-// The key of the line a product is in, or of a machine.
-const itemKey = (S, p, machine) => {
-  if (machine) return "m:" + p.id;
-  const l = S.lines.find((x) => x.products.includes(p));
-  return l ? "l:" + l.id : "";
+// The link key of a product or machine.
+const itemKey = (p, machine) => (machine ? "m:" : "p:") + p.id;
+// Older data linked parts to whole lines: give every product of such a line
+// the part once, so nothing it shows or prints changes (changes S).
+const splitParts = (S) => {
+  if (S.partLists) return;
+  for (const x of S.parts || [])
+    x.at = [
+      ...new Set([
+        ...partKeys(x),
+        ...S.lines
+          .filter((l) => partKeys(x).includes("l:" + l.id))
+          .flatMap((l) => (l.products || []).map((p) => "p:" + p.id)),
+      ]),
+    ];
+  S.partLists = true;
 };
-// Parts for a file: links as names ({line} or {machine}), because imported
-// lines and machines get new ids.
+// Parts for a file: links as names ({line}, {machine} or {product, line}),
+// because imported lines, products and machines get new ids.
 const partsOut = (S, parts) =>
-  (parts || []).map((x) => ({
-    name: String(x.name || ""),
-    no: String(x.no || ""),
-    locs: partLocs(x),
-    note: String(x.note || ""),
-    at: partUses(S, x).map((u) => ({ [u.kind]: u.name })),
-  }));
+  (parts || []).map((x) => {
+    const o = {
+      name: String(x.name || ""),
+      no: String(x.no || ""),
+      locs: partLocs(x),
+      note: String(x.note || ""),
+      at: partUses(S, x).map((u) => ({
+        [u.kind]: u.name,
+        ...(u.kind == "product" ? { line: u.line } : {}),
+      })),
+    };
+    if (photosOf(x).length) setPhotos(o, photosOf(x));
+    return o;
+  });
 // Parts used by exported items (list as for planItems).
 const partsForItems = (S, list) => {
   const keys = new Set(
-    list.map(({ p, kind, line }) => {
-      if (kind == "machine") return "m:" + p.id;
-      const l = S.lines.find((x) => nameKey(x.name) == nameKey(line));
-      return l ? "l:" + l.id : "";
-    }),
+    list.map(({ p, kind }) => itemKey(p, kind == "machine")),
   );
   return partsOut(
     S,
     (S.parts || []).filter((x) => partKeys(x).some((k) => keys.has(k))),
   );
 };
-// Parts in a file that belong to the chosen imported items (same line or
-// machine name), so importing one product does not bring every part.
-const partsForPacks = (parts, packs) => {
-  const want = new Set(
-    packs.map((pk) =>
-      pk.kind == "machine"
-        ? "m|" + nameKey(pk.item.name)
-        : "l|" + nameKey(String(pk.line || "").trim() || "Imported"),
-    ),
-  );
-  return (parts || []).filter(
-    (x) =>
-      x &&
-      Array.isArray(x.at) &&
+const sameLine = (a, b) => {
+  const k = (n) => nameKey(n) || "imported"; // the line addItem uses for ""
+  return k(a) == k(b);
+};
+// Parts in a file that the imported items use. packs: the chosen packs, each
+// with key = itemKey of the item it became. Links to these items become
+// {key}; line tags stay as names; links to other items are left out.
+const partsForPacks = (parts, packs) =>
+  (parts || []).flatMap((x) => {
+    if (!x || !Array.isArray(x.at)) return [];
+    const use = packs.filter((pk) =>
       x.at.some(
         (u) =>
           u &&
-          want.has(
-            u.machine != null
-              ? "m|" + nameKey(u.machine)
-              : "l|" + nameKey(u.line),
-          ),
+          (pk.kind == "machine"
+            ? u.machine != null && nameKey(u.machine) == nameKey(pk.item.name)
+            : u.product != null &&
+              nameKey(u.product) == nameKey(pk.item.name) &&
+              sameLine(u.line, pk.line)),
       ),
-  );
-};
-// Add imported parts (as partsOut makes them) to S. A part with the same part
+    );
+    return use.length
+      ? [
+          {
+            ...x,
+            at: [
+              ...x.at.filter((u) => u && u.line != null && u.product == null),
+              ...use.map((pk) => ({ key: pk.key })),
+            ],
+          },
+        ]
+      : [];
+  });
+// Most photos on one spare part.
+const MAX_PART_PHOTOS = 5;
+// Add imported parts (from partsForPacks) to S. A part with the same part
 // number (or, without one, the same name) is the same part: its links are
-// added, and its locations and note are kept (filled in only when empty).
-// Links go to lines and machines with that name. Returns how many were new.
+// added, and its locations, note and photos are kept (filled in only when
+// empty). Line tags go to lines with that name. Returns how many were new.
 const mergeParts = (S, parts) => {
   S.parts = S.parts || [];
   const str = (v) => String(v ?? "");
@@ -796,15 +913,15 @@ const mergeParts = (S, parts) => {
       if (!partLocs(p).length) p.locs = partLocs(x);
       if (!str(p.note).trim()) p.note = str(x.note);
     }
+    const ph = photosOf(x).filter(isImgData).slice(0, MAX_PART_PHOTOS);
+    if (ph.length && !photosOf(p).length) setPhotos(p, ph);
     for (const u of Array.isArray(x.at) ? x.at : []) {
       if (!u || typeof u != "object") continue;
-      const ln = u.line != null,
-        o = ln
-          ? S.lines.find((l) => nameKey(l.name) == nameKey(u.line))
-          : u.machine != null
-            ? S.machines.find((m) => nameKey(m.name) == nameKey(u.machine))
-            : null,
-        k = o && (ln ? "l:" : "m:") + o.id;
+      const l =
+          u.line != null &&
+          u.product == null &&
+          S.lines.find((l) => nameKey(l.name) == nameKey(u.line)),
+        k = u.key || (l && "l:" + l.id);
       if (k && !partKeys(p).includes(k)) p.at = [...partKeys(p), k];
     }
   }
@@ -812,12 +929,13 @@ const mergeParts = (S, parts) => {
 };
 // Parts list as CSV rows (header first).
 const partsRows = (S) => [
-  ["Part", "Part number", "Locations", "Used in", "Note"],
+  ["Part", "Part number", "Locations", "Line tags", "Used in", "Note"],
   ...(S.parts || []).map((x) => [
     x.name,
     x.no,
     partLocs(x).join("; "),
-    partUses(S, x).map(useName).join("; "),
+    partTags(S, x).map(useName).join("; "),
+    partUsers(S, x).map(useName).join("; "),
     x.note,
   ]),
 ];
@@ -1393,7 +1511,10 @@ const apContent = (p, kind, dept, imgHash) => {
       // q: quantity from older versions (no longer shown); kept so earlier
       // approvals still match.
       .map((t) => ({ n: s(t.n), s: s(t.s), q: s(t.q) })),
-    // Machine settings only when there are some, so older approvals still match.
+    // Notes, table and machine settings only when there are some, so older
+    // approvals still match.
+    ...(s(p.note) ? { note: s(p.note) } : {}),
+    ...(p.tbl && printTable(p) ? { tbl: printTable(p) } : {}),
     ...(settingsOf(p).length
       ? {
           set: settingsOf(p).map((x) => ({ n: s(x.n), v: s(x.v), u: s(x.u) })),
@@ -1557,7 +1678,10 @@ function itemDiff(a, b, co, kind) {
   const tools = (p) =>
     (p.tools || []).filter((t) => s(t.n) || s(t.s) || s(t.q));
   if (!same(tools(a), tools(b))) out.push("Tools required");
-  if (!same(settingsOf(a), settingsOf(b))) out.push("Machine settings");
+  if (String(a.note || "") != String(b.note || "")) out.push("Notes");
+  if (kind == "machine") {
+    if (!same(settingsOf(a), settingsOf(b))) out.push("Machine settings");
+  } else if (!same(printTable(a), printTable(b))) out.push("Table");
   const as = a.steps || [],
     bs = b.steps || [];
   if (as.length != bs.length) out.push(`Steps ${as.length} → ${bs.length}`);
@@ -1586,6 +1710,8 @@ const isBlankItem = (p) =>
   !(p.tools || []).some(
     (t) => String(t.n || "").trim() || String(t.s || "").trim(),
   ) &&
+  !String(p.note || "").trim() &&
+  !(p.tbl && [p.tbl.h, ...p.tbl.c, ...p.tbl.r.flat()].some((v) => v.trim())) &&
   !(p.set || []).some(
     (x) => String(x.n || "").trim() || String(x.v || "").trim(),
   ) &&
@@ -1608,7 +1734,8 @@ const isBlankPart = (x) =>
   !String(x.no || "").trim() &&
   !partLocs(x).length &&
   !String(x.note || "").trim() &&
-  !(x.at || []).length;
+  !(x.at || []).length &&
+  !photosOf(x).length;
 // Sort by name, as people read it: "Line 2" before "Line 10", case ignored.
 const byName = (a, b) =>
   String(a.name || "").localeCompare(String(b.name || ""), undefined, {
@@ -1669,6 +1796,8 @@ if (typeof module !== "undefined")
     reorderByIds,
     pdfName,
     settingsOf,
+    tableOf,
+    printTable,
     pdfChecks,
     nameKey,
     photosOf,
@@ -1693,6 +1822,9 @@ if (typeof module !== "undefined")
     esc,
     parseBackup,
     partUses,
+    partTags,
+    partUsers,
+    splitParts,
     partLocs,
     useName,
     partsOfKey,

@@ -1,6 +1,18 @@
 // Made by scripts/changes.js from CHANGELOG.md. Do not edit: run npm run changes.
 const CHANGES = [
  {
+  "v": "1.14.0",
+  "d": "2026-12-22",
+  "items": [
+   "Spare parts: each product now has its own parts list. Give a part one or more line tags, and products on those lines can add it. Products keep the parts they had.",
+   "Machines can add any spare part, with or without a line tag.",
+   "Spare parts: up to 5 photos for each part (they do not print on PDFs).",
+   "Products: a Notes box under the product code and revision. The notes print at the top of the PDF.",
+   "Products: a table with your own heading, rows and columns, in place of Machine settings. Settings that a product already had show in the table.",
+   "User guide updated."
+  ]
+ },
+ {
   "v": "1.13.1",
   "d": "2026-12-04",
   "items": [

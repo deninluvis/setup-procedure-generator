@@ -128,6 +128,7 @@ async function readFile(f) {
 const ACCEPT_IMP = ".zip,.json,application/zip,application/json";
 const imgBytes = (p) =>
   [
+    ...photosOf(p), // spare part
     ...(p.prod || []),
     ...(p.pack || []),
     ...(p.steps || []).flatMap((s) => [
@@ -469,13 +470,13 @@ const itemHelp = (mm) => {
     "item",
     `How to fill in this ${it}`,
     `<ol>
-<li><b>Details.</b> Type the name of the ${it}. Select the <b>Department</b>. Type the ${mm ? "machine ID or asset number" : "product code"}. Increase the <b>Revision</b> number each time that you change the procedure.</li>
+<li><b>Details.</b> Type the name of the ${it}. Select the <b>Department</b>. Type the ${mm ? "machine ID or asset number" : "product code"}. Increase the <b>Revision</b> number each time that you change the procedure.${mm ? "" : " Type general information in <b>Notes</b>. The notes print at the top of the PDF."}</li>
 <li><b>Photos.</b> In <b>${mm ? "Machine photos" : "Product photos"}</b> and <b>${mm ? "Control panel / nameplate photos" : "Packaging photos"}</b>, select <b>＋ Add photo</b>. You can select more than one photo. To remove a photo, select <b>${IC.x}</b>. To draw arrows, circles or numbers on a photo, select <b>${IC.pen}</b>.</li>
 <li><b>Approval.</b> The badge next to the name shows the status: <b>Draft</b>, <b>Waiting</b>, <b>Approved</b> or <b>Rejected</b>. Select the badge to see the details. To request approval, select <b>⋮</b>, then <b>Request approval</b>. When the reply comes, select <b>⋮</b>, then <b>Import approval file</b>. If you change an approved ${it}, it becomes a draft again.</li>
 <li><b>Safety equipment (PPE).</b> Select each item that the operator must wear. Each item prints as a safety sign at the top of the PDF. Type other items in <b>Other safety equipment</b>.</li>
 <li><b>Tools required.</b> Select <b>＋ Add tool</b>. Type the tool and the size or specification. Push Enter to add the next tool. The tools print as a table before the procedure.</li>
-<li><b>Machine settings.</b> Select <b>＋ Add setting</b>. Type the parameter, the value and the unit, for example "Mould temperature, 220, °C". Push Enter to add the next setting. The settings print as a table after the tools.</li>
-<li><b>Spare parts.</b> Select a part in <b>Add a spare part</b>. The list shows where each part is kept. Make new parts and change locations on the <b>Spare parts</b> page.</li>
+${mm ? `<li><b>Machine settings.</b> Select <b>＋ Add setting</b>. Type the parameter, the value and the unit, for example "Mould temperature, 220, °C". Push Enter to add the next setting. The settings print as a table after the tools.</li>` : `<li><b>Table.</b> Select <b>＋ Add table</b>. Type a heading for the table and for each column. Select <b>＋ Add row</b> or <b>＋ Add column</b> to make the table larger. Push Enter to go to the cell below. The table prints after the tools.</li>`}
+<li><b>Spare parts.</b> Select a part in <b>Add a spare part</b>. ${mm ? "You can add all parts." : "You can add the parts that have the tag of this line."} The parts that you add print as a table. Make new parts, set line tags and change locations on the <b>Spare parts</b> page.</li>
 <li><b>Steps.</b> Write one step for each action:
 <ul>
 <li>Type a short <b>headline</b>. The headline is optional and prints in bold.</li>
@@ -516,11 +517,11 @@ function missingHtml(list, done) {
   }
   const files = new Set(list.map((m) => m.file)).size;
   return `<details class="miss" open><summary>${count(list.length, "photo", "photos")} ${done ? (list.length == 1 ? "was" : "were") + " missing and left empty" : "could not be loaded and will be left empty"}</summary>
-<p class="m">To fix: put each photo back in the .zip with <b>exactly</b> the folder and file name shown, then import again. Or add the photo later on the ${list.some((m) => m.kind == "machine") ? "product or machine" : "product"} page.</p>
+<p class="m">To fix: put each photo back in the .zip with <b>exactly</b> the folder and file name shown, then import again. Or add the photo later in the app.</p>
 <ul>${[...groups.values()]
     .map(
       ({ m, rows }) =>
-        `<li><b>${esc(m.item)}</b> <span class="m">${esc([m.kind == "logo" ? "company details" : m.kind, m.line, files > 1 ? "from " + m.file : ""].filter(Boolean).join(" · "))}</span><ul>${rows
+        `<li><b>${esc(m.item)}</b> <span class="m">${esc([m.kind == "logo" ? "company details" : m.kind == "part" ? "spare part" : m.kind, m.line, files > 1 ? "from " + m.file : ""].filter(Boolean).join(" · "))}</span><ul>${rows
           .map(
             (r) =>
               `<li>${esc(r.what)}: <code>${esc(r.path)}</code> ${esc(r.reason)}.${r.similar ? ` A file with a similar name is in the .zip: <code>${esc(r.similar)}</code>. Rename it to match.` : ""}</li>`,
@@ -551,7 +552,16 @@ function XV() {
     co = EXS.has("co"),
     all = allKeys("x").every((k) => EXS.has(k)),
     bytes =
-      [...prods, ...machs].reduce((a, p) => a + imgBytes(p), 0) +
+      [
+        ...prods,
+        ...machs,
+        ...(all
+          ? S.parts
+          : partsForItems(S, [
+              ...prods.map((p) => ({ p, kind: "product" })),
+              ...machs.map((p) => ({ p, kind: "machine" })),
+            ])),
+      ].reduce((a, p) => a + imgBytes(p), 0) +
       (co && S.logo ? S.logo.length * 0.75 : 0),
     picked = [
       prods.length && count(prods.length, "product", "products"),
@@ -757,25 +767,36 @@ async function applyImport() {
       `Import of ${count(chosen.length, "item", "items")}${co ? " and company details" : ""}`,
     );
     if (co) mergeCompany(S, IMP.company);
-    // Missing photos of the items (and logo) actually imported.
+    const res = chosen.map((pk) =>
+        addItem(S, pk, () => IMP.clash == "replace"),
+      ),
+      rep = res.filter((r) => r.replaced).length,
+      parts = partsForPacks(
+        IMP.parts,
+        chosen.map((pk, i) => ({
+          ...pk,
+          key: itemKey(res[i].item, pk.kind == "machine"),
+        })),
+      ),
+      np = mergeParts(S, parts),
+      // Daily reports in a full backup that are not here yet (one per
+      // person and date: the one here is kept).
+      rpi = rpImport(S.reports, IMP.reports),
+      nr = rpi.add;
+    S.reports.push(...nr);
+    // Missing photos of the items, parts and logo actually imported.
     const same = (m, pk) =>
       m.file == pk.file &&
       m.kind == pk.kind &&
       m.item == String(pk.item.name || "Untitled") &&
       (m.kind == "machine" || lineKey(m.line) == lineKey(pk.line));
     LASTMISS = IMP.missingList.filter((m) =>
-      m.kind == "logo" ? co : chosen.some((pk) => same(m, pk)),
+      m.kind == "logo"
+        ? co
+        : m.kind == "part"
+          ? parts.some((x) => m.item == String(x.name || "Untitled"))
+          : chosen.some((pk) => same(m, pk)),
     );
-    const res = chosen.map((pk) =>
-        addItem(S, pk, () => IMP.clash == "replace"),
-      ),
-      rep = res.filter((r) => r.replaced).length,
-      np = mergeParts(S, partsForPacks(IMP.parts, chosen)),
-      // Daily reports in a full backup that are not here yet (one per
-      // person and date: the one here is kept).
-      rpi = rpImport(S.reports, IMP.reports),
-      nr = rpi.add;
-    S.reports.push(...nr);
     msg =
       [
         res.length - rep && `${count(res.length - rep, "item", "items")} added`,
