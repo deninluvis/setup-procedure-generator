@@ -813,6 +813,31 @@ input[type="radio"] {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
 }
+/* Signs suggested for the ticked hazards. */
+.pphint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.pphint .m {
+  width: 100%;
+  margin: 0;
+}
+.pphint .b2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 12px 6px 8px;
+  font-size: 14px;
+  text-align: left;
+}
+.pphint svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
 /* Access code screen. */
 .lock {
   max-width: 360px;
@@ -1562,6 +1587,73 @@ kbd {
 }
 .prow .sm {
   grid-area: 1 / 2 / 3;
+}
+/* Small part photo in the lists, left of the name and details. */
+.pth {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: var(--bd);
+  object-fit: cover;
+}
+span.pth {
+  background: none;
+  border: 1px dashed var(--bd);
+}
+.card.pc {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 2px 12px;
+}
+.prow.pc {
+  grid-template-columns: 48px 1fr auto;
+}
+.pc .pth {
+  grid-area: 1 / 1 / 3;
+}
+.prow.pc .lk,
+.prow.pc .m {
+  grid-column: 2;
+}
+.prow.pc .sm {
+  grid-area: 1 / 3 / 3;
+}
+/* A list to pick from in a question box (pickBox). */
+.pkl {
+  max-height: 45vh;
+  overflow-y: auto;
+  margin: 12px 0 0;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+.pkq {
+  margin: 12px 0 0;
+}
+.pk,
+div.pkh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+}
+.pk {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pk[hidden] {
+  display: none;
+}
+.pk > span {
+  min-width: 0;
+}
+.pk .m {
+  display: block;
+}
+.pkh ~ .pk {
+  border-top: 1px solid var(--bd);
 }
 /* Daily reports: search and date filters in one wrapping row; total time. */
 .rpbar {

@@ -636,6 +636,28 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
     ]),
     [0, 0, 0],
   );
+  // A hazard suggests signs until they are ticked; "either" pairs need one.
+  const hints = () =>
+    page.$$eval("[data-a=ppeAdd]", (l) => l.map((x) => x.dataset.k));
+  assert.deepEqual(await hints(), []);
+  await tickPpe(page, "w_elec");
+  assert.deepEqual(await hints(), ["insgloves", "m_lockout"]);
+  await page.click("[data-a=ppeAdd][data-k=m_lockout]");
+  assert.ok(await page.isChecked("[data-ppe=m_lockout]"));
+  assert.deepEqual(await hints(), ["insgloves"]);
+  await tickPpe(page, "w_noise");
+  assert.deepEqual(await hints(), ["ear", "earplugs", "insgloves"]);
+  await tickPpe(page, "earplugs");
+  assert.deepEqual(await hints(), ["insgloves"]);
+  // Every suggested key is a real sign.
+  assert.deepEqual(
+    await page.evaluate(() =>
+      Object.entries(PPE_HINTS)
+        .flatMap(([k, v]) => [k, ...v.flatMap((x) => x.split("|"))])
+        .filter((k) => !PPE_BY_KEY[k]),
+    ),
+    [],
+  );
   await page.click("[data-sec=ppe] > summary");
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");
@@ -2442,6 +2464,155 @@ test("the browser's Back and Forward buttons move between screens", async () => 
   await page.waitForSelector("#ask", { state: "detached" });
   await h1("Product A");
   assert.equal(await page.evaluate(() => S.lines[0].products.length), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("copy steps, paste from Excel, part photos in lists, a part to several products", async () => {
+  const { ctx, page, errors } = await open();
+  await page.waitForFunction(() => DATA_READY);
+  await page.evaluate(
+    (img) => {
+      const it = (id, name, steps = []) => ({
+        id,
+        name,
+        code: "",
+        rev: "1",
+        date: "",
+        prod: [],
+        pack: [],
+        tools: [],
+        ppe: [],
+        steps,
+      });
+      initState({
+        co: { name: "ACME", depts: [{ id: "d", name: "Press" }], done: true },
+        lines: [
+          {
+            id: "l1",
+            name: "Line 1",
+            products: [it("a", "A", [{ t: "", img: "" }]), it("b", "B")],
+          },
+          { id: "l2", name: "Line 2", products: [it("c", "C")] },
+        ],
+        machines: [
+          it("m1", "Press 2", [
+            { h: "Lock out", t: "Turn the switch", img, warn: "Danger" },
+            { t: "Skip me", img: "" },
+            { t: "Clean", img: "", subs: [{ t: "Wipe", img: "" }] },
+          ]),
+        ],
+        parts: [
+          {
+            id: "x",
+            name: "Bearing",
+            no: "",
+            locs: [],
+            note: "",
+            img,
+            at: ["l:l1"],
+          },
+          { id: "y", name: "Belt", no: "", locs: [], note: "", at: [] },
+        ],
+        partLists: true,
+      });
+      window.ASK_MANUAL = true;
+      T = "p";
+      V = { l: "l1", p: "a" };
+      R();
+    },
+    "data:image/jpeg;base64," +
+      require("node:fs").readFileSync(PHOTO).toString("base64"),
+  );
+  const ok = () => page.click('#ask [data-ask="1"]');
+  // Copy steps 1 and 3 of the machine; the empty first step goes.
+  await page.click("[data-a=copyS]");
+  await ok(); // nothing picked: the box stays
+  assert.equal(await page.textContent("#askerr"), "Select one.");
+  await page.check('#ask [value="m:m1"]');
+  await ok();
+  await page.check("#ask [data-all]");
+  await page.uncheck('#ask [value="1"]');
+  await ok();
+  const steps = () => page.evaluate(() => P().steps.map((s) => s.t));
+  assert.deepEqual(await steps(), ["Turn the switch", "Clean"]);
+  assert.ok(
+    await page.evaluate(() => {
+      const [a, b] = P().steps,
+        m = S.machines[0].steps;
+      return (
+        a !== m[0] &&
+        a.img == m[0].img &&
+        a.warn == "Danger" &&
+        b.subs[0] !== m[2].subs[0]
+      );
+    }),
+    "separate copies with photo, note and sub-step",
+  );
+  await page.click("[data-undo]");
+  await page.waitForFunction(() => P().steps.length == 1);
+  // Paste cells from Excel in the first heading; one Undo takes it back.
+  await page.click("[data-a=addTbl]");
+  const paste = (sel, text) =>
+    page.$eval(
+      sel,
+      (el, text) => {
+        const d = new DataTransfer();
+        d.setData("text/plain", text);
+        return el.dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData: d,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      },
+      text,
+    );
+  const head = '[data-tb="c"][data-j="0"]';
+  assert.equal(await paste(head, "one value"), true, "left to the browser");
+  await paste(head, "Size\tRate\tTorque\r\nS\t60\t25\r\nM\t50\t30\r\n");
+  assert.deepEqual(await page.evaluate(() => [P().tbl.c, ...P().tbl.r]), [
+    ["Size", "Rate", "Torque"],
+    ["S", "60", "25"],
+    ["M", "50", "30"],
+  ]);
+  await paste(head, Array(12).fill("v").join("\t"));
+  assert.match(await page.textContent("#askt"), /2 columns do not fit/);
+  await ok();
+  assert.equal(await page.locator(".tb th").count(), 10);
+  // The part goes to both products of its line at once, not to Line 2.
+  await page.evaluate(() => {
+    T = "pt";
+    PID = null;
+    R();
+  });
+  await page.waitForSelector('.card img.pth[src^="data:image/jpeg"]');
+  assert.equal(await page.locator(".card span.pth").count(), 1); // no photo
+  await page.click(".card >> text=Bearing");
+  await page.click("[data-a=useMany]");
+  assert.equal(await page.locator("#ask [name=pk]").count(), 2);
+  await page.check("#ask [data-all]");
+  await ok();
+  assert.deepEqual(await page.evaluate(() => S.parts[0].at), [
+    "l:l1",
+    "p:a",
+    "p:b",
+  ]);
+  assert.equal(await page.locator("[data-a=useMany]").count(), 0);
+  assert.match(
+    await page.evaluate(() => S.act[0].text),
+    /used in A \(Line 1\), B \(Line 1\)/,
+  );
+  // The photo also shows on the product page and in the Home search.
+  await page.click('[data-a=openUse][data-k="p:a"]');
+  await page.waitForSelector(".prow img.pth[src]");
+  await page.evaluate(() => {
+    T = "h";
+    R();
+  });
+  await page.fill("[data-hs]", "bear");
+  await page.waitForSelector("#hres img.pth[src]");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -480,6 +480,44 @@ const PPE = [
 ];
 const PPE_BY_KEY = Object.fromEntries(PPE.map((x) => [x.k, x]));
 
+// Signs to suggest for each hazard. "a|b": either one is enough. No gloves for
+// turning parts and rollers: they can be pulled in.
+const PPE_HINTS = {
+  w_elec: ["m_lockout", "insgloves"],
+  w_height: ["harness", "helmet"],
+  w_mech: ["m_guard", "m_hair", "m_jewel"],
+  w_crush: ["m_lockout", "m_guard"],
+  w_roll: ["m_guard", "m_hair", "m_jewel"],
+  w_cut: ["cutgloves", "sleeves"],
+  w_auto: ["m_lockout", "m_guard"],
+  w_robot: ["m_lockout", "m_guard"],
+  w_hot: ["heatgloves"],
+  w_press: ["glasses|goggles|face"],
+  w_load: ["helmet", "shoes"],
+  w_fork: ["vest", "shoes"],
+  w_heavy: ["m_lift", "shoes"],
+  w_slip: ["shoes|boots"],
+  w_trip: ["shoes|boots"],
+  w_noise: ["ear|earplugs"],
+  w_chem: ["chemgloves", "goggles|face", "apron|chemsuit"],
+  w_toxic: ["respirator|airsupply", "chemgloves", "m_wash"],
+  w_flam: ["flameclothes"],
+  w_expl: ["esdshoes", "esdclothes", "gasdet"],
+  w_laser: ["laserglasses"],
+  w_magnet: ["m_jewel"],
+};
+// The suggested signs that are not ticked yet, in the fixed order.
+function ppeHints(p) {
+  const on = new Set(p.ppe || []),
+    out = new Set();
+  for (const k of on)
+    for (const h of PPE_HINTS[k] || []) {
+      const any = h.split("|");
+      if (!any.some((x) => on.has(x))) any.forEach((x) => out.add(x));
+    }
+  return PPE.filter((x) => out.has(x.k));
+}
+
 // The ticked equipment of an item, in the fixed order above.
 const ppeOf = (p) => PPE.filter((x) => (p.ppe || []).includes(x.k));
 
@@ -501,7 +539,8 @@ const ppeHit = (x, q) =>
   `${x.n} ${x.a || ""}`.toLowerCase().includes(q.trim().toLowerCase());
 function ppeHtml(p) {
   const on = new Set(p.ppe || []),
-    ticked = ppeOf(p);
+    ticked = ppeOf(p),
+    hints = ppeHints(p);
   return (
     `<p class="m">Tick what must be worn or done, and the hazards. They print as safety signs at the top of the PDF.</p>${sbox(`<input type="search" data-ppq="1" value="${esc(PPQ)}" placeholder="Search signs, e.g. electrical" aria-label="Search safety signs">`, "ppq")}<div class="ppe" tabindex="-1">` +
     PPE_GROUPS.map(([g, name]) => {
@@ -519,6 +558,9 @@ function ppeHtml(p) {
     `</div><p class="m" id="ppenone"${PPE.some((x) => ppeHit(x, PPQ)) ? " hidden" : ""}>Nothing matches. Type it under "Other safety equipment".</p>` +
     (ticked.length
       ? `<p class="m">Ticked: ${ticked.map((x) => x.n).join(", ")}</p>`
+      : "") +
+    (hints.length
+      ? `<div class="pphint"><p class="m">Suggested for the hazards you ticked. Select the ones that apply:</p>${hints.map((x) => `<button type="button" class="b2" data-a="ppeAdd" data-k="${x.k}">${ppeSvg(x)}<span>＋ ${x.n}</span></button>`).join("")}</div>`
       : "") +
     `<label class="f">Other safety equipment (optional)<input data-f="ppeo" value="${esc(p.ppeo || "")}" placeholder="e.g. Respirator type, extra clothing"></label>`
   );
