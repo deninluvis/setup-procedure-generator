@@ -28,6 +28,8 @@ const IC = {
 // o: { title, ok: "Delete", danger: true (red main button), cancel, html, one (OK only),
 // input: { label, value, check(v) => error text or "" } }. With input it
 // resolves the typed text (trimmed), or false; an error keeps the box open.
+// body = more HTML below the message, read(el) = the answer to resolve, or
+// null to keep the box open and show the text in need (used by pickBox).
 function ask(msg, o = {}) {
   return new Promise((done) => {
     const old = $("#ask");
@@ -42,7 +44,7 @@ function ask(msg, o = {}) {
     el.setAttribute("role", "alertdialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-labelledby", "askt");
-    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : msg ? `<p>${esc(msg)}</p>` : ""}</div>${o.input ? `<label class="f">${esc(o.input.label)}<input id="askin" value="${esc(o.input.value || "")}" autocomplete="off"></label><p class="err" id="askerr" role="alert" hidden></p>` : ""}<div class="row">${o.one ? "" : `<button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button>`}<button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
+    el.innerHTML = `<div class="askbox">${o.title ? `<h2>${esc(o.title)}</h2>` : ""}<div id="askt">${o.html ? msg : msg ? `<p>${esc(msg)}</p>` : ""}</div>${o.body ? `${o.body}<p class="err" id="askerr" role="alert" hidden></p>` : ""}${o.input ? `<label class="f">${esc(o.input.label)}<input id="askin" value="${esc(o.input.value || "")}" autocomplete="off"></label><p class="err" id="askerr" role="alert" hidden></p>` : ""}<div class="row">${o.one ? "" : `<button class="b2" data-ask="0">${esc(o.cancel || "Cancel")}</button>`}<button class="b${o.danger ? " dng" : ""}" data-ask="1">${esc(o.ok || "OK")}</button></div></div>`;
     const end = (v) => {
       document.removeEventListener("keydown", key, true);
       el.remove();
@@ -52,6 +54,13 @@ function ask(msg, o = {}) {
     const inp = () => el.querySelector("#askin");
     // OK with a name field: check it first; a problem keeps the box open.
     const ok = () => {
+      if (o.read) {
+        const v = o.read(el);
+        if (v !== null) return end(v);
+        el.querySelector("#askerr").textContent = o.need;
+        el.querySelector("#askerr").hidden = false;
+        return;
+      }
       if (!o.input) return end(true);
       const v = inp().value.trim(),
         bad = o.input.check ? o.input.check(v) : v ? "" : "Enter a name.";
@@ -72,7 +81,9 @@ function ask(msg, o = {}) {
         ok();
       } else if (e.key == "Tab") {
         // keep the focus inside the box
-        const b = [...el.querySelectorAll("input, button")],
+        const b = [...el.querySelectorAll("input, button")].filter(
+            (x) => x.getClientRects().length,
+          ),
           k = b.indexOf(document.activeElement);
         e.preventDefault();
         b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
@@ -85,8 +96,86 @@ function ask(msg, o = {}) {
     });
     document.addEventListener("keydown", key, true);
     document.body.append(el);
-    (inp() || el.querySelector('[data-ask="1"]')).focus();
+    (
+      el.querySelector("#askin, .pkl input") ||
+      el.querySelector('[data-ask="1"]')
+    ).focus();
   });
+}
+// A question box with a list to pick from: tick boxes, or one choice (o.one).
+// groups = [{ name, items: [{ v, label, sub }] }]. Resolves the picked v's
+// (an array), or false. A long list gets a search box; a group of several
+// gets a box that ticks all it shows.
+function pickBox(title, msg, groups, o = {}) {
+  const long = groups.reduce((n, g) => n + g.items.length, 0) > 8,
+    type = o.one ? "radio" : "checkbox",
+    row = (x) =>
+      `<label class="pk"><input type="${type}" name="pk" value="${esc(x.v)}"><span>${esc(x.label)}${x.sub ? `<span class="m">${esc(x.sub)}</span>` : ""}</span></label>`,
+    wait = ask(msg, {
+      title,
+      ok: o.ok,
+      need: o.one ? "Select one." : "Select at least one.",
+      read: (el) => {
+        const v = [...el.querySelectorAll("[name=pk]:checked")].map(
+          (x) => x.value,
+        );
+        return v.length ? v : null;
+      },
+      body:
+        (long
+          ? `<input type="search" class="pkq" placeholder="Search" aria-label="Search this list">`
+          : "") +
+        `<div class="pkl">${groups
+          .map(
+            (g) =>
+              `<div class="pkg" role="group" aria-label="${esc(g.name)}">${!o.one && g.items.length > 1 ? `<label class="pk pkh"><input type="checkbox" data-all="1" aria-label="All of ${esc(g.name)}"><b>${esc(g.name)}</b></label>` : `<div class="pkh"><b>${esc(g.name)}</b></div>`}${g.items.map(row).join("")}</div>`,
+          )
+          .join("")}<p class="m" hidden>Nothing matches.</p></div>`,
+    }),
+    el = $("#ask");
+  if (!el) return wait;
+  // The rest of the app does not see typing and ticks in this box.
+  const shown = (g) =>
+      [...g.querySelectorAll("[name=pk]")].filter(
+        (x) => !x.closest(".pk").hidden,
+      ),
+    sync = () =>
+      el.querySelectorAll("[data-all]").forEach((a) => {
+        const l = shown(a.closest(".pkg")),
+          n = l.filter((x) => x.checked).length;
+        a.checked = n > 0 && n == l.length;
+        a.indeterminate = n > 0 && n < l.length;
+      });
+  el.addEventListener("change", (e) => {
+    e.stopPropagation();
+    if (e.target.dataset.all)
+      shown(e.target.closest(".pkg")).forEach(
+        (x) => (x.checked = e.target.checked),
+      );
+    el.querySelector("#askerr").hidden = true;
+    sync();
+  });
+  el.addEventListener("input", (e) => {
+    e.stopPropagation();
+    if (!e.target.classList.contains("pkq")) return;
+    const q = e.target.value.trim().toLowerCase();
+    let any = false;
+    groups.forEach((g, n) => {
+      const box = el.querySelectorAll(".pkg")[n],
+        all = g.name.toLowerCase().includes(q);
+      box.querySelectorAll("[name=pk]").forEach((x, k) => {
+        const i = g.items[k];
+        x.closest(".pk").hidden = !(
+          all || `${i.label} ${i.sub || ""}`.toLowerCase().includes(q)
+        );
+      });
+      box.hidden = !shown(box).length;
+      any = any || !box.hidden;
+    });
+    el.querySelector(".pkl > .m").hidden = any;
+    sync();
+  });
+  return wait;
 }
 // A search box with a ✕ button that clears it (shown only when there is text).
 // k = the input's data attribute (hs, xf, lf or af).
@@ -523,6 +612,22 @@ ${photoBtn(u, "rmSubI", "sub", `data-i="${i}" data-j="${j}"`)}</div>`,
 </div>`;
 };
 
+// The other products and machines that have steps to copy, by line.
+const stepSources = (p) => {
+  const by = new Map();
+  for (const it of exItems()) {
+    const n = it.p.steps.filter((s) => !isBlankStep(s)).length;
+    if (it.p === p || !n) continue;
+    const g = it.lk || "m";
+    if (!by.has(g)) by.set(g, { name: it.line || "Machines", items: [] });
+    by.get(g).items.push({
+      v: it.key,
+      label: it.p.name || "Untitled",
+      sub: [it.p.code, count(n, "step", "steps")].filter(Boolean).join(" · "),
+    });
+  }
+  return [...by.values()];
+};
 // "Tools required" list on the product/machine page. p.tools = [{ n, s, q }]
 // (name, size / specification; q = quantity from older versions, no longer
 // shown or printed but kept so earlier approvals still match).
@@ -556,10 +661,11 @@ function tableHtml(p) {
     x = (a, at, label) =>
       `<button class="sm" data-a="${a}" ${at} aria-label="${label}">${IC.x}</button>`;
   if (!t)
-    return `<p class="m">A table with your own heading, columns and rows, for example machine settings. It prints before the procedure.</p><button class="b2" data-a="addTbl">＋ Add table</button>`;
+    return `<p class="m">A table with your own heading, columns and rows, for example machine settings. It prints before the procedure. You can also paste cells from Excel into it.</p><button class="b2" data-a="addTbl">＋ Add table</button>`;
   return (
     `<label class="f">Table heading<input data-tb="h" value="${esc(t.h)}" placeholder="e.g. Machine settings"></label>
 <div class="tbw"><table class="tb"><thead><tr>${t.c.map((v, j) => `<th><div><input data-tb="c" data-j="${j}" value="${esc(v)}" placeholder="Column ${j + 1}" aria-label="Heading of column ${j + 1}">${t.c.length > 1 ? x("rmCol", `data-j="${j}"`, `Remove column ${j + 1}`) : ""}</div></th>`).join("")}<td></td></tr></thead><tbody>${t.r.map((row, i) => `<tr>${row.map((v, j) => `<td><input data-tb="r" data-i="${i}" data-j="${j}" value="${esc(v)}" aria-label="Row ${i + 1}, column ${j + 1}"></td>`).join("")}<td>${x("rmRow", `data-i="${i}"`, `Remove row ${i + 1}`)}</td></tr>`).join("")}</tbody></table></div>` +
+    `<p class="m">To paste from Excel: copy the cells there, select the first box here, then paste. Rows and columns are added.</p>` +
     `<div class="row acts"><button class="b2" data-a="addRow">＋ Add row</button>${t.c.length < MAX_COLS ? `<button class="b2" data-a="addCol">＋ Add column</button>` : ""}<button class="b2 d" data-a="rmTbl">Remove table</button></div>` +
     (t.c.length < MAX_COLS
       ? ""
@@ -624,10 +730,60 @@ const partLine = (x) =>
     .filter((v) => String(v || "").trim())
     .map(esc)
     .join(" · ");
+// A small photo of a part for the lists. The small copies are made once
+// (fillThumbs, after drawing) and kept in memory, so long lists stay fast.
+// box = keep the space when the part has no photo, so the names line up.
+const THUMBS = new Map(); // full photo → small copy ("" = unreadable)
+const partPic = (x, box) => {
+  const f = photosOf(x)[0],
+    t = f && THUMBS.get(f);
+  return f && t !== ""
+    ? `<img class="pth" alt="" ${t ? `src="${t}"` : `data-th="${esc(x.id)}"`}>`
+    : box
+      ? `<span class="pth"></span>`
+      : "";
+};
+const smallPic = (src) =>
+  new Promise((done) => {
+    const i = new Image(),
+      n = 112; // shown at 48 px, sharp on phones
+    i.onerror = () => done("");
+    i.onload = () => {
+      if (!i.width || !i.height) return done("");
+      const c = document.createElement("canvas"),
+        g = c.getContext("2d"),
+        k = Math.max(n / i.width, n / i.height);
+      c.width = c.height = n;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, n, n);
+      g.drawImage(
+        i,
+        (n - i.width * k) / 2,
+        (n - i.height * k) / 2,
+        i.width * k,
+        i.height * k,
+      );
+      done(c.toDataURL("image/jpeg", 0.8));
+    };
+    i.src = src;
+  });
+let thumbing = false;
+async function fillThumbs() {
+  if (thumbing) return; // the running loop also finds new ones
+  thumbing = true;
+  for (let el; (el = $("img[data-th]")); ) {
+    const f = photosOf(S.parts.find((x) => x.id == el.dataset.th))[0];
+    if (f && !THUMBS.has(f)) THUMBS.set(f, await smallPic(f));
+    el.removeAttribute("data-th");
+    if (f && THUMBS.get(f)) el.src = THUMBS.get(f);
+  }
+  thumbing = false;
+}
 // Parts list: search, one card per part, "＋ New part".
 function PartsV() {
   const q = PQ.trim().toLowerCase(),
-    list = S.parts.filter((x) => !q || partHit(x, q));
+    list = S.parts.filter((x) => !q || partHit(x, q)),
+    pics = S.parts.some((x) => photosOf(x).length);
   return (
     `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Spare parts", () => `<button data-a="partsCsv">Download the list (CSV for Excel)</button>`)}<p class="m">Where each spare part is kept, and the products and machines that use it.</p>` +
     (S.parts.length
@@ -652,12 +808,29 @@ function PartsV() {
             uses.length - np &&
               "Used in " + count(uses.length - np, "machine", "machines"),
           ].filter(Boolean);
-        return `<div class="card" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${sub.length ? `<br>${esc(sub.join(" · "))}` : ""}</span></div>`;
+        return `<div class="card${pics ? " pc" : ""}" data-a="openPart" data-id="${esc(x.id)}">${partPic(x, pics)}<b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${sub.length ? `<br>${esc(sub.join(" · "))}` : ""}</span></div>`;
       })
       .join("") +
     `<button class="b2" data-a="addPart">＋ New part</button>`
   );
 }
+// The products that can get part x: on a tagged line and without the part yet.
+const partFree = (x) => {
+  const have = new Set(x.at || []);
+  return sorted("l", S.lines)
+    .filter((l) => have.has("l:" + l.id))
+    .map((l) => ({
+      name: l.name,
+      items: sorted("p", l.products)
+        .filter((p) => !have.has("p:" + p.id))
+        .map((p) => ({
+          v: "p:" + p.id,
+          label: p.name || "Untitled",
+          sub: p.code,
+        })),
+    }))
+    .filter((g) => g.items.length);
+};
 // One part: name, number, photos, locations, note, line tags, and the
 // products and machines that use it.
 function PartV(x) {
@@ -686,8 +859,11 @@ function PartV(x) {
     (S.lines.length
       ? add("Add a line tag", "l:", "line", S.lines)
       : `<p class="m">Add product lines first.</p>`) +
-    `<h2>Used in</h2><p class="m">The products and machines that have this part in their list. Add it to a product on the product's page.</p>` +
+    `<h2>Used in</h2><p class="m">The products and machines that have this part in their list.</p>` +
     (uses.length ? chips(uses) : `<p class="empty">Not used yet.</p>`) +
+    (partFree(x).length
+      ? `<button class="b2" data-a="useMany">＋ Add to products…</button>`
+      : `<p class="m">${!tags.length ? "To add this part to products, first add a line tag." : "All products of the tagged lines have this part."}</p>`) +
     add("Add a machine", "m:", "machine", S.machines)
   );
 }
@@ -696,6 +872,7 @@ function PartV(x) {
 function itemPartsHtml(p, mm) {
   const key = itemKey(p, mm),
     list = partsOfKey(S, key),
+    pics = list.some((x) => photosOf(x).length),
     can = mm ? S.parts : partsOfKey(S, "l:" + L().id),
     free = can.filter((x) => !list.includes(x)),
     page = `<button class="lk" data-a="tab" data-t="pt">Spare parts</button> page`,
@@ -705,7 +882,7 @@ function itemPartsHtml(p, mm) {
     list
       .map(
         (x) =>
-          `<div class="prow"><button class="lk" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b></button><span class="m">${partLine(x) || "No location yet"}</span><button class="sm" data-a="rmUse" data-id="${esc(x.id)}" data-k="${esc(key)}" aria-label="Remove ${esc(x.name)} from ${where}">${IC.x}</button></div>`,
+          `<div class="prow${pics ? " pc" : ""}">${partPic(x, pics)}<button class="lk" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b></button><span class="m">${partLine(x) || "No location yet"}</span><button class="sm" data-a="rmUse" data-id="${esc(x.id)}" data-k="${esc(key)}" aria-label="Remove ${esc(x.name)} from ${where}">${IC.x}</button></div>`,
       )
       .join("") +
     (free.length
@@ -943,7 +1120,7 @@ ${sec(
     ? ""
     : `<p class="empty">No steps yet. Press <b>Add step</b> to write the first one.</p>`) +
     p.steps.map((s, i) => stepHtml(s, i)).join("") +
-    `<button class="b2" data-a="addS">＋ Add step</button>`,
+    `<div class="row acts"><button class="b2" data-a="addS">＋ Add step</button>${stepSources(p).length ? `<button class="b2" data-a="copyS">Copy steps from…</button>` : ""}</div>`,
 )}
 <details class="sec" data-sec="sign"${SECS.has("sign") ? "" : " open"}><summary><span class="stt">Sign-off</span><span class="m">${esc(p.by ? "Prepared by " + p.by : "")}</span></summary><div class="two"><div><span class="f">Time required</span><div class="hm"><label><input type="number" min="0" inputmode="numeric" data-f="th" aria-label="Time required, hours" value="${esc(p.th)}"><span class="m">Hours</span></label><label><input type="number" min="0" max="59" inputmode="numeric" data-f="tm" aria-label="Time required, minutes" value="${esc(p.tm)}"><span class="m">Minutes</span></label></div></div><label class="f">Technicians required<input type="number" min="0" inputmode="numeric" data-f="tech" value="${esc(p.tech)}"></label></div>
 <p class="m">Leave empty to fill in by hand.</p>
@@ -975,6 +1152,7 @@ ${histHtml(p)}
     }
   }
   if (T == "set") showStorage();
+  fillThumbs();
   if ((T == "p" && V.p) || (T == "m" && MID)) apRefresh();
 }
 
@@ -1118,7 +1296,7 @@ function homeResults() {
       .slice(0, 50)
       .map(
         (x) =>
-          `<button class="card hit" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${["Spare part", partLine(x)].filter(Boolean).join(" · ")}</span></button>`,
+          `<button class="card hit${photosOf(x).length ? " pc" : ""}" data-a="openPart" data-id="${esc(x.id)}">${partPic(x)}<b>${esc(x.name || "Untitled part")}</b><span class="m">${["Spare part", partLine(x)].filter(Boolean).join(" · ")}</span></button>`,
       )
       .join("")
   );

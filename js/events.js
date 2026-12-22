@@ -415,6 +415,55 @@ document.addEventListener("click", async (e) => {
   } else if (a == "addS") {
     P().steps.push({ t: "", img: "" });
     focus = `[data-h="${P().steps.length - 1}"]`;
+  } else if (a == "copyS") {
+    // Copies of steps from another product or machine, added at the end.
+    const p = P(),
+      from = await pickBox(
+        "Copy steps",
+        "Copy from which product or machine?",
+        stepSources(p),
+        { one: true, ok: "Next" },
+      ),
+      src = from && exItems().find((it) => it.key == from[0]).p;
+    if (!src) return;
+    const got = await pickBox(
+      "Copy steps",
+      "The steps are added at the end, with their notes, photos and sub-steps.",
+      [
+        {
+          name: src.name || "Untitled",
+          items: src.steps
+            .map((s, n) => {
+              const text = String(s.t || "").trim(),
+                head = String(s.h || "").trim(),
+                subs = (s.subs || []).length,
+                pics = photosOf(s).length;
+              return {
+                v: n,
+                blank: isBlankStep(s),
+                label: `${n + 1}. ${(head || text || "(no text)").slice(0, 90)}`,
+                sub: [
+                  head && text.slice(0, 90),
+                  subs && count(subs, "sub-step", "sub-steps"),
+                  pics && count(pics, "photo", "photos"),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              };
+            })
+            .filter((x) => !x.blank),
+        },
+      ],
+      { ok: "Copy" },
+    );
+    if (!got) return;
+    remember(
+      `${count(got.length, "step", "steps")} copied from "${src.name || "Untitled"}"`,
+    );
+    // A new procedure's empty first step makes room for the copies.
+    if (p.steps.every(isBlankStep)) p.steps = [];
+    focus = `[data-h="${p.steps.length}"]`;
+    p.steps.push(...got.map((n) => copyData(src.steps[n])));
   } else if (a == "insS") {
     P().steps.splice(i + 1, 0, { t: "", img: "" });
     focus = `[data-h="${i + 1}"]`;
@@ -822,6 +871,26 @@ document.addEventListener("click", async (e) => {
     logAct("delete", `Spare part "${x.name}" deleted`);
     S.parts = S.parts.filter((y) => y !== x);
     PID = null;
+  } else if (a == "useMany") {
+    // The open part gets into the lists of several products at once.
+    const x = S.parts.find((y) => y.id == PID),
+      got = await pickBox(
+        "Add to products",
+        `Products on the tagged lines that do not have "${x.name || "Untitled part"}" yet.`,
+        partFree(x),
+        { ok: "Add" },
+      );
+    if (!got) return;
+    remember(
+      `"${x.name || "Untitled part"}" added to ${count(got.length, "product", "products")}`,
+    );
+    x.at = [...(x.at || []), ...got];
+    logAct(
+      "change",
+      `Spare part "${x.name}" used in ${partUses(S, { at: got }).map(useName).join(", ")}`,
+    );
+    save();
+    return R(true);
   } else if (a == "rmUse") {
     // On a part page: the open part; on a product/machine page: data-id.
     const x = S.parts.find((y) => y.id == (t.dataset.id || PID)),
@@ -955,11 +1024,39 @@ const editTable = (p) => {
   return p.tbl;
 };
 
+// Cells copied from Excel, pasted into the product table: they fill it from
+// the box they are pasted in. One value pastes as usual.
+document.addEventListener("paste", (e) => {
+  const d = e.target.dataset;
+  if (!d || !/^[cr]$/.test(d.tb) || !e.clipboardData) return;
+  const cells = parseCells(e.clipboardData.getData("text/plain"));
+  if (!cells.length || (cells.length == 1 && cells[0].length == 1)) return;
+  e.preventDefault();
+  const n = Math.min(cells.length, MAX_PASTE);
+  remember(`${count(n, "row", "rows")} pasted`);
+  const cut = pasteCells(editTable(P()), d.tb == "c" ? -1 : +d.i, +d.j, cells);
+  save();
+  R(true);
+  if (cut.cols || cut.rows)
+    ask(
+      [
+        cut.cols &&
+          `${count(cut.cols, "column does", "columns do")} not fit: a table can have ${MAX_COLS} columns.`,
+        cut.rows &&
+          `${count(cut.rows, "row was", "rows were")} left out: you can paste ${MAX_PASTE} rows at a time.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      { title: "Not everything was pasted", one: true },
+    );
+});
+
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.dataset.hs) {
     HS = t.value;
     $("#hres").innerHTML = homeResults();
+    fillThumbs();
     return;
   }
   if (t.dataset.lf) {

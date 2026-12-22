@@ -129,6 +129,44 @@ const tableOf = (p) => {
     r: list(p.tbl.r).map((row) => c.map((_, j) => s(list(row)[j]))),
   };
 };
+// Cells copied from Excel or Google Sheets (tabs and lines) as rows of text.
+// A cell with a line break or tab comes in quotes; a line break becomes a space.
+// Empty rows and columns at the end are left out.
+function parseCells(text) {
+  const rows = [[]],
+    re = /(?:"((?:[^"]|"")*)"(?=[\t\r\n]|$)|([^\t\r\n]*))(\t|\r\n|\r|\n|$)/y;
+  for (let m; (m = re.exec(text)); ) {
+    const v = m[1] === undefined ? m[2] : m[1].replace(/""/g, '"');
+    rows[rows.length - 1].push(v.replace(/\s+/g, " ").trim());
+    if (!m[3]) break;
+    if (m[3] != "\t") rows.push([]);
+  }
+  while (rows.length && !rows[rows.length - 1].some(Boolean)) rows.pop();
+  const w = Math.max(
+    0,
+    ...rows.map((r) => r.reduce((n, v, j) => (v ? j + 1 : n), 0)),
+  );
+  return rows.map((r) => Array.from({ length: w }, (_, j) => r[j] || ""));
+}
+// Put pasted cells in table t (changes it) from row i, column j; i = -1 is the
+// column headings. Adds the rows and columns it needs, up to the limits.
+// Returns what did not fit: { rows, cols }.
+const MAX_PASTE = 200;
+function pasteCells(t, i, j, cells) {
+  const w = cells.length ? cells[0].length : 0,
+    cols = Math.max(0, j + w - MAX_COLS),
+    rows = Math.max(0, cells.length - MAX_PASTE);
+  while (t.c.length < Math.min(j + w, MAX_COLS)) {
+    t.c.push("");
+    t.r.forEach((r) => r.push(""));
+  }
+  cells.slice(0, MAX_PASTE).forEach((row, k) => {
+    while (t.r.length <= i + k) t.r.push(t.c.map(() => ""));
+    const to = i + k < 0 ? t.c : t.r[i + k];
+    row.slice(0, MAX_COLS - j).forEach((v, n) => (to[j + n] = v));
+  });
+  return { rows, cols };
+}
 // The table as printed: rows with something in them; null when there are none.
 const printTable = (p) => {
   const t = tableOf(p.tbl ? p : { set: settingsOf(p) });
@@ -1699,6 +1737,12 @@ function itemDiff(a, b, co, kind) {
   return out;
 }
 
+const isBlankStep = (s) =>
+  !String(s.t || "").trim() &&
+  !String(s.h || "").trim() &&
+  !photosOf(s).length &&
+  s.warn === undefined &&
+  !(s.subs || []).length;
 // Nothing filled in yet? (a product or machine just made with "＋ New …":
 // the app removes it again when you leave it like this)
 const isBlankItem = (p) =>
@@ -1721,14 +1765,7 @@ const isBlankItem = (p) =>
   !String(p.tech || "").trim() &&
   !String(p.appr || "").trim() &&
   !p.ap &&
-  (p.steps || []).every(
-    (s) =>
-      !String(s.t || "").trim() &&
-      !String(s.h || "").trim() &&
-      !photosOf(s).length &&
-      s.warn === undefined &&
-      !(s.subs || []).length,
-  );
+  (p.steps || []).every(isBlankStep);
 // The same for a spare part.
 const isBlankPart = (x) =>
   !String(x.name || "").trim() &&
@@ -1792,6 +1829,8 @@ if (typeof module !== "undefined")
     verNewer,
     byName,
     isBlankItem,
+    parseCells,
+    pasteCells,
     isBlankPart,
     moveById,
     reorderByIds,

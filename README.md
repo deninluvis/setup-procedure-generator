@@ -260,7 +260,9 @@ panels (**?**). When the app changes, update both.
    value and unit (for example "Mould temperature · 220 · °C"). They print as a table after
    the tools. A product has a free **Table** instead: press **＋ Add table**, give it a
    heading, then use **＋ Add row** and **＋ Add column** (up to 10 columns; Enter goes to the
-   cell below). Machine settings that a product already had show in this table. A product
+   cell below). To fill it from Excel, copy the cells there, select the first box (a column
+   heading if you copied headings too) and paste: rows and columns are added, up to 200 rows
+   at a time. Machine settings that a product already had show in this table. A product
    also has a **Notes** box under the code and revision; it prints at the top of the PDF.
    Under **Spare parts** you see the parts of this product or machine and where they are
    kept; choose one in **Add a spare part** to add it (a product: the parts with its line's
@@ -273,7 +275,8 @@ panels (**?**). When the app changes, update both.
      **◀ Move left** / **Move right ▶** to change the order the photos print in.
    - The **⋮** on a step holds **Move up**, **Move down**, **Insert step below**,
      **Add sub-step**, **Add warning or note** and **Delete step**. **＋ Add step** adds
-     one at the end. Steps renumber automatically. On a computer you can also drag a
+     one at the end; **Copy steps from…** adds copies of the steps you pick from another
+     product or machine, with their notes, photos and sub-steps. Steps renumber automatically. On a computer you can also drag a
      step by its **⠿** handle and drop it on another step (top half: before it, bottom
      half: after it).
    - Sub-steps (2.1, 2.2, …) each have their own text, photos and **⋮** (move, add a
@@ -454,9 +457,10 @@ added, except a second report for a person and date already written (the one her
    press **＋ Add location** or Enter when the part is kept in more than one place;
    locations you used before are suggested) and an optional **Note**.
 3. Add up to 5 **Photos** (tap one to open, move, mark up or remove it). They are kept in
-   backups and exports, but do not print on PDFs.
+   backups and exports, but do not print on PDFs. Lists show the first one as a small picture.
 4. Under **Line tags**, choose each product line whose products may use the part.
-5. Open a product on that line and choose the part in **Add a spare part**. Each product has
+5. Open a product on that line and choose the part in **Add a spare part**, or press
+   **＋ Add to products…** on the part's page to add it to several at once. Each product has
    its own list; removing a line tag later leaves the lists as they are. Machines can add any
    part, with or without a tag. **Used in** on the part's page shows them all.
 6. When a part moves, change its location once: every product and machine shows the new one.

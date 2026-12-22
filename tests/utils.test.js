@@ -1415,3 +1415,43 @@ test("revision history photos go into backups once and come back on import", () 
   );
   assert.deepEqual(seen.sort(), [A, A, B]);
 });
+
+test("cells copied from Excel fill the table from the chosen box", () => {
+  const { parseCells, pasteCells } = require("../js/utils.js");
+  assert.deepEqual(parseCells("a\tb\r\n1\t\r\n"), [
+    ["a", "b"],
+    ["1", ""],
+  ]);
+  // Quotes only around a whole cell; inches stay; empty ends go.
+  assert.deepEqual(
+    parseCells('"two\nlines"\t5" pipe\t"say ""hi"""\t\n\t\t\t\n'),
+    [["two lines", '5" pipe', 'say "hi"']],
+  );
+  assert.deepEqual(parseCells("a\n\nb"), [["a"], [""], ["b"]]);
+  assert.deepEqual(parseCells(""), []);
+  assert.deepEqual(parseCells("\t\n\t"), []);
+  // From the headings: the first row is the headings; columns and rows grow.
+  let t = { h: "", c: ["", ""], r: [["", ""]] };
+  const three = [
+    ["H1", "H2", "H3"],
+    ["1", "2", "3"],
+    ["4", "5", "6"],
+  ];
+  assert.deepEqual(pasteCells(t, -1, 0, three), { rows: 0, cols: 0 });
+  assert.deepEqual(t.c, three[0]);
+  assert.deepEqual(t.r, three.slice(1));
+  // In the middle: the other cells stay.
+  pasteCells(t, 1, 1, [["x"], ["y"]]);
+  assert.deepEqual(t.r, [
+    ["1", "2", "3"],
+    ["4", "x", "6"],
+    ["", "y", ""],
+  ]);
+  // Too wide and too long: cut, and reported.
+  t = { h: "", c: ["a"], r: [["b"]] };
+  const big = Array.from({ length: 203 }, () => Array(11).fill("v"));
+  assert.deepEqual(pasteCells(t, 0, 1, big), { rows: 3, cols: 2 });
+  assert.equal(t.c.length, 10);
+  assert.equal(t.r.length, 200);
+  assert.ok(t.r.every((r) => r.length == 10));
+});
