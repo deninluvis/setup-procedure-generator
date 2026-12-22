@@ -9,8 +9,9 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 - Data is stored in the browser (IndexedDB, typically hundreds of MB or more); a storage meter in Settings shows space used and free; export and import backups as .zip files with photos as normal image files
 - Export & import page: tick exactly what to export or import in a tree (everything, company details, lines, products, machines)
 - Backup reminder after 7 days without a backup
+- The browser's Back and Forward buttons move between the screens of the app
 - High-quality photos (up to 2000 px) so the PDF can be zoomed on a phone or computer
-- Safety equipment (PPE) printed as safety signs at the top of the PDF
+- Safety signs (equipment to wear, actions, hazards) printed at the top of the PDF
 - Works offline: everything it needs is in the repository, and it can be installed as an app
 - Log in and log out with access (author), admin or approver codes; each opens its own pages
 - Mark up photos with arrows, circles and numbers
@@ -29,7 +30,7 @@ js/utils.js         Pure helpers (unit tested)
 js/storage.js       Saving and loading (IndexedDB, with a localStorage fallback)
 js/zip.js           Built-in ZIP writer/reader for backups (no library needed)
 js/state.js         App state, saving, remembered view settings
-js/ppe.js           Safety equipment (PPE) list and safety-sign pictures
+js/ppe.js           Safety signs: list and pictures
 js/views.js         Screens and the HTML they are built from
 js/undo.js          Undo and the message bar at the bottom
 js/transfer.js      Export & import page and .zip backups
@@ -244,10 +245,11 @@ panels (**?**). When the app changes, update both.
    to fold it away; the number on the right says what is inside, and folded sections
    stay folded on this computer.
    Pick the **Department**, then fill in the code or asset number, the revision and photos.
-5. Under **Safety equipment (PPE)**, tick what must be worn: safety glasses, gloves,
-   ear protection, safety shoes, hard hat, hi-vis vest, face shield or dust mask. Each one
-   prints as a blue safety sign with its name under the header of the PDF. Type anything
-   else in **Other safety equipment**; it prints under the signs.
+5. Open **Safety signs** (closed at first), then tick what must be worn (gloves, safety shoes,
+   harness …), what must be done (lock out the power, keep the guards closed …) and the hazards
+   (electrical, fall from height, moving machine parts …). The search box finds a sign by name.
+   Ticked signs print under the header of the PDF: hazards as yellow triangles, the others as
+   blue circles. Type anything else in **Other safety equipment**; it prints under the signs.
 6. Under **Tools required**, press **＋ Add tool** and enter each tool with its size or
    specification (Enter adds the next row; names you used before are
    suggested). In the PDF they print as a table (tool, size / specification) before the
@@ -255,7 +257,7 @@ panels (**?**). When the app changes, update both.
    On a machine, under **Machine settings**, press **＋ Add setting** for each parameter,
    value and unit (for example "Mould temperature · 220 · °C"). They print as a table after
    the tools. A product has a free **Table** instead: press **＋ Add table**, give it a
-   heading, then use **＋ Add row** and **＋ Add column** (up to 6 columns; Enter goes to the
+   heading, then use **＋ Add row** and **＋ Add column** (up to 10 columns; Enter goes to the
    cell below). Machine settings that a product already had show in this table. A product
    also has a **Notes** box under the code and revision; it prints at the top of the PDF.
    Under **Spare parts** you see the parts of this product or machine and where they are
@@ -375,7 +377,7 @@ sub-step photo and press **✎ Mark up**. A full-screen editor opens:
   - **Login:** logged in, logged out, logged out automatically, failed logins (wrong code).
   - **Change:** lines, products and machines created; edits, recorded when you leave the
     page, make a PDF or log out, with what changed (for example `Revision "1" → "2"; Steps
-    1 → 2; Step 1 changed; Safety equipment`); company details; Undo.
+    1 → 2; Step 1 changed; Safety signs`); company details; Undo.
   - **Approval:** requests sent (to whom), approvals and rejections imported (by whom,
     with the comment), decisions signed on this computer, approval files refused and why.
   - **Deletion:** products, machines, lines (with their products) and departments.

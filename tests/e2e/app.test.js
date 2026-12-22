@@ -104,6 +104,20 @@ async function newProduct(page, name = "Widget A") {
   await addNew(page, "addP", name);
 }
 
+// Open a section that starts closed.
+async function openSec(page, k) {
+  if (!(await page.locator(`[data-sec=${k}][open]`).count()))
+    await page.click(`[data-sec=${k}] > summary`);
+}
+async function fillBy(page, name) {
+  await openSec(page, "sign");
+  await page.fill("[data-f=by]", name);
+}
+async function tickPpe(page, key) {
+  await openSec(page, "ppe");
+  await page.check(`[data-ppe="${key}"]`);
+}
+
 // Save a download and return its bytes as a latin1 string (jsPDF writes
 // text uncompressed, so printed text can be searched for directly).
 async function download(page, click) {
@@ -186,11 +200,13 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await page.waitForSelector(".g img");
 
   // Safety equipment
-  await page.check('[data-ppe="glasses"]');
-  await page.check('[data-ppe="gloves"]');
-  await page.check('[data-ppe="shoes"]');
+  await tickPpe(page, "glasses");
+  await tickPpe(page, "gloves");
+  await tickPpe(page, "shoes");
+  await tickPpe(page, "m_lockout");
+  await tickPpe(page, "w_elec");
   await page.fill("[data-f=ppeo]", "Cut-resistant sleeves");
-  assert.equal(await page.locator(".pp.on").count(), 3);
+  assert.equal(await page.locator(".pp.on").count(), 5);
 
   // Tools
   await page.click("[data-a=addTool]");
@@ -213,7 +229,7 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await page.click("[data-a=addS]");
   await page.fill('[data-s="1"]', "Run one test part.");
 
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await openMenu(page);
   await page.check("[data-wm]");
   await page.selectOption("[data-ps]", "large");
@@ -238,6 +254,10 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   for (const t of [
     "Widget A",
     "Safety equipment required",
+    "Safety actions required",
+    "Lock out the", // "power" is on the next line
+    "Hazards",
+    "Electrical hazard",
     "Safety glasses",
     "Gloves",
     "Safety shoes",
@@ -280,7 +300,7 @@ test("changes are kept after reloading the page", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await newProduct(page);
-  await page.check('[data-ppe="ear"]');
+  await tickPpe(page, "ear");
   await page.fill('[data-s="0"]', "Saved text");
   await page.waitForTimeout(300);
   await page.reload();
@@ -400,7 +420,7 @@ test("empty, validation, success and no-results states", async () => {
     /No products in this line yet/,
   );
   await addNew(page, "addP", "Widget A");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
   await page.waitForSelector("#toast:not([hidden])");
   assert.match(
@@ -592,10 +612,37 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   assert.equal(await page.locator("#pv [data-a=mk]").count(), 1);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#pv").count(), 0);
+  // These sections start closed; the others start open.
+  assert.deepEqual(
+    await page.$$eval("[data-sec]:not([open])", (l) =>
+      l.map((x) => x.dataset.sec),
+    ),
+    ["pack", "ppe", "sign"],
+  );
+  // Safety equipment: the search hides what does not match.
+  await openSec(page, "ppe");
+  await page.fill("[data-ppq]", "hard hat");
+  assert.equal(await page.locator(".pp:visible").count(), 1);
+  await page.fill("[data-ppq]", "zzz");
+  assert.ok(await page.isVisible("#ppenone"));
+  await page.click('[data-sec=ppe] [data-a="sClear"]');
+  assert.ok((await page.locator(".pp:visible").count()) > 7);
+  // Every sign has its own key and name, and a picture for the PDF.
+  assert.deepEqual(
+    await page.evaluate(async () => [
+      new Set(PPE.map((x) => x.k)).size - PPE.length,
+      new Set(PPE.map((x) => x.n)).size - PPE.length,
+      (await Promise.all(PPE.map(ppePng))).filter((x) => !x).length,
+    ]),
+    [0, 0, 0],
+  );
+  await page.click("[data-sec=ppe] > summary");
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");
   await page.waitForFunction(() =>
-    /"sec":\["tools"\]/.test(localStorage.getItem("sp-view")),
+    /"sec":\["pack","sign","ppe","tools"\]/.test(
+      localStorage.getItem("sp-view"),
+    ),
   ); // saved
   await page.waitForTimeout(300); // and not undone by a late event
   // Read the saved settings again and redraw (a full reload of a file://
@@ -679,7 +726,7 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
   );
   await page.keyboard.press("Escape");
   // Check before printing: empty step text, no tools, no product photo.
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { bytes } = await download(page, () => menuClick(page, "[data-a=pdf]"));
   assert.match(
     await page.evaluate(() => ASKED.pop()),
@@ -837,7 +884,7 @@ test("theme choice, app-styled questions and keyboard shortcuts", async () => {
     await page.textContent("#toast"),
     /saves your work automatically/,
   );
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { name } = await download(page, () => page.keyboard.press("Control+p"));
   assert.match(name, /^Widget A - Rev 1 - .* - DRAFT\.pdf$/);
   assert.deepEqual(errors, []);
@@ -923,7 +970,7 @@ test("templates, recently opened on Home, and lists in the chosen order", async 
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await newProduct(page, "Widget A");
-  await page.check('[data-ppe="ear"]');
+  await tickPpe(page, "ear");
   await page.fill('[data-s="0"]', "Clamp the mould.");
   // ⋮ → Use as template: a Template badge on its card.
   await menuClick(page, "[data-a=tplSet]");
@@ -1085,9 +1132,9 @@ test("a machine prints to PDF", async () => {
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=m]");
   await addNew(page, "addM", "Press 3");
-  await page.check('[data-ppe="helmet"]');
+  await tickPpe(page, "helmet");
   await page.fill('[data-s="0"]', "Switch off the main power.");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { bytes } = await download(page, () => menuClick(page, "[data-a=pdf]"));
   const s = pdfText(bytes);
   for (const t of [
@@ -1105,7 +1152,7 @@ test("a full backup exports and imports into another browser, with photos and PP
   const a = await open();
   await setupCompany(a.page);
   await newProduct(a.page);
-  await a.page.check('[data-ppe="mask"]');
+  await tickPpe(a.page, "mask");
   await a.page.setInputFiles('[data-up="step"][data-i="0"]', PHOTO);
   await a.page.waitForSelector('[data-a=view][data-k=step][data-i="0"]');
   await a.page.click("[data-a=openL]");
@@ -1245,8 +1292,8 @@ test("from a web address the app works offline after the first visit", async () 
     assert.match(await page.textContent("h1"), /Welcome/);
     await setupCompany(page);
     await newProduct(page);
-    await page.check('[data-ppe="vest"]');
-    await page.fill("[data-f=by]", "Alex");
+    await tickPpe(page, "vest");
+    await fillBy(page, "Alex");
     const { bytes } = await download(page, () =>
       menuClick(page, "[data-a=pdf]"),
     );
@@ -1360,7 +1407,7 @@ test("each PDF is listed in the print log, which filters and downloads as CSV", 
   await setupCompany(page);
   await newProduct(page);
   await page.fill("[data-f=code]", "WA-1");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
   await page.fill("[data-f=rev]", "2");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
@@ -1437,7 +1484,7 @@ test("approval: request by email, sign with the approver code, import, and draft
     await setupCompany(A.page);
     await newProduct(A.page);
     await A.page.fill('[data-s="0"]', "Tighten the clamps.");
-    await A.page.fill("[data-f=by]", "Alex");
+    await fillBy(A.page, "Alex");
     await A.page.waitForSelector("#apbadge .badge.dr");
     let s = pdfText(
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
@@ -1853,7 +1900,7 @@ test("admins see activity, print log and code usage; authors' names fill in Prep
     );
     await page.fill('[data-s="0"]', "Tighten the clamps.");
     await page.fill("[data-f=rev]", "2");
-    await page.check('[data-ppe="gloves"]');
+    await tickPpe(page, "gloves");
     await download(page, () => menuClick(page, "[data-a=pdf]"));
     await page.fill('[data-s="0"]', "Tighten the clamps to 25 Nm.");
     await page.click("[data-a=openL]"); // leave the product: the edit is recorded
@@ -2332,6 +2379,69 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
     return document.querySelector(".empty").textContent;
   });
   assert.match(other, /No reports yet/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("the browser's Back and Forward buttons move between screens", async () => {
+  const { ctx, page, errors } = await open();
+  await page.waitForFunction(() => DATA_READY);
+  await page.evaluate(() => {
+    initState({
+      co: { name: "ACME", depts: [], done: true },
+      lines: [
+        {
+          id: "l1",
+          name: "Line 1",
+          products: ["A", "B"].map((n) => ({
+            id: n,
+            name: "Product " + n,
+            prod: [],
+            pack: [],
+            tools: [],
+            steps: [],
+          })),
+        },
+      ],
+      machines: [],
+    });
+    R();
+  });
+  const h1 = (t) =>
+    page.waitForFunction((x) => $("#app h1").textContent == x, t);
+  const back = () => page.evaluate(() => history.back());
+  await page.click('[data-a=tab][data-t="p"]');
+  await page.click("[data-a=openL]");
+  await page.click('[data-a=openP][data-id="A"]');
+  await h1("Product A");
+  // An open menu closes first; the page stays.
+  await openMenu(page);
+  await back();
+  await page.waitForFunction(() => !$(".kmenu"));
+  await h1("Product A");
+  await back();
+  await h1("Line 1");
+  await back();
+  await h1("Products");
+  await page.evaluate(() => history.forward());
+  await h1("Line 1");
+  // A deleted product is skipped.
+  await page.click('[data-a=openP][data-id="B"]');
+  await menuClick(page, "[data-a=delP]");
+  await h1("Line 1");
+  await back();
+  // B is gone and the line is already shown, so Back lands on the lines list.
+  await h1("Products");
+  // A question is cancelled, not answered.
+  await page.click("[data-a=openL]");
+  await page.click('[data-a=openP][data-id="A"]');
+  await page.evaluate(() => (window.ASK_MANUAL = true));
+  await menuClick(page, "[data-a=delP]");
+  await page.waitForSelector("#ask");
+  await back();
+  await page.waitForSelector("#ask", { state: "detached" });
+  await h1("Product A");
+  assert.equal(await page.evaluate(() => S.lines[0].products.length), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

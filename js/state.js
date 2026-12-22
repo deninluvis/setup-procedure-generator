@@ -158,6 +158,8 @@ function loadView() {
     if (Array.isArray(v.col))
       COL = new Set(v.col.filter((x) => typeof x == "string").slice(0, 500));
   } catch (e) {}
+  // These sections start closed each time the app opens.
+  for (const k of ["pack", "ppe", "sign"]) SECS.add(k);
   applyTheme();
 }
 // Light or dark look: data-theme on <html> overrides the device setting.

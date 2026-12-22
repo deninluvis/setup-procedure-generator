@@ -663,7 +663,7 @@ test("itemDiff describes what changed in plain words", () => {
     'Revision "3" → "4"',
     'Department "Press" → "Assembly"',
     "Product photos 1 → 2",
-    "Safety equipment",
+    "Safety signs",
     "Tools required",
     "Steps 2 → 3",
     "Step 2 changed",
@@ -808,6 +808,12 @@ test("pdfChecks lists what is missing before printing", () => {
   assert.ok(
     pdfChecks({ steps: [] }, "product").includes("There are no steps."),
   );
+  // Hazards and actions alone are not safety equipment.
+  const none = "No safety equipment is ticked.";
+  assert.ok(
+    pdfChecks({ ppe: ["w_elec", "m_guard"] }, "product").includes(none),
+  );
+  assert.ok(!pdfChecks({ ppe: ["w_elec", "ear"] }, "product").includes(none));
 });
 
 test("machine settings count for approvals and change history only when there are some", async () => {
@@ -1021,6 +1027,13 @@ test("product table and notes: older settings, printing, approvals, changes", as
     ],
   });
   assert.equal(U.printTable({ tbl: { h: "x" } }), null); // damaged or empty
+  // At most 10 columns.
+  const wide = Array.from({ length: 12 }, (_, i) => `C${i + 1}`);
+  assert.deepEqual(U.printTable({ tbl: { h: "x", c: wide, r: [wide] } }), {
+    h: "x",
+    c: wide.slice(0, 10),
+    r: [wide.slice(0, 10)],
+  });
   // Empty notes and tables leave the approval as it is; filled ones change it.
   assert.equal(
     await fp({ ...base, note: " ", tbl: { h: "", c: [""], r: [[""]] } }),

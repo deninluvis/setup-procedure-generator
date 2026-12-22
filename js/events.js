@@ -641,6 +641,7 @@ document.addEventListener("click", async (e) => {
     else if (k == "lf") LF = "";
     else if (k == "pq") PQ = "";
     else if (k == "rq") RQ = "";
+    else if (k == "ppq") PPQ = "";
     else AF = "";
     R(true);
     const f = $(`[data-${k}]`);
@@ -971,6 +972,7 @@ document.addEventListener("input", (e) => {
     return;
   }
   if (rpInput(t)) return;
+  if (t.dataset.ppq) return ppeSearch(t.value);
   if (t.dataset.pq) {
     PQ = t.value;
     const pos = t.selectionStart;
@@ -1157,7 +1159,7 @@ document.addEventListener("change", async (e) => {
     save();
     R(true);
     const el = $(`[data-ppe="${t.dataset.ppe}"]`);
-    if (el) el.focus();
+    if (el) el.focus({ preventScroll: true });
     return;
   }
   if (t.name == "theme") {

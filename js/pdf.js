@@ -183,6 +183,11 @@ async function mkPdf(o) {
     own = !o || batch || !!o.hist; // o.hist: an earlier approved revision
   if (!o && !String(P().by || "").trim()) {
     alert('Enter "Prepared by" before downloading.');
+    // It is in Sign-off, which may be closed.
+    SECS.delete("sign");
+    MENU = "";
+    R(true);
+    $("[data-f=by]").focus();
     return;
   }
   const c = o || {
@@ -323,36 +328,42 @@ async function mkPdf(o) {
     para(String(p.note).trim(), M, CW, 10, 0);
     y += 2;
   }
-  // Safety equipment: a row of safety signs with their names, then any
-  // other equipment as text.
+  // Safety signs, a heading for each group: hazards, equipment to wear (with
+  // any other equipment as text), then actions.
   const ppe = ppeOf(p),
-    ppeo = String(p.ppeo || "").trim();
-  if (ppe.length || ppeo) {
-    sec("Safety equipment required");
-    const pngs = await Promise.all(ppe.map(ppePng)),
-      sz = 14,
-      cell = 26,
-      per = Math.max(1, Math.floor(CW / cell));
-    ppe.forEach((x, i) => {
-      const col = i % per;
-      if (col == 0 && i) y += sz + 10;
-      if (col == 0) need(sz + 10);
-      const cx = M + col * cell + cell / 2;
-      if (pngs[i]) d.addImage(pngs[i], "PNG", cx - sz / 2, y, sz, sz);
-      else {
-        d.setFillColor(31, 90, 166);
-        d.circle(cx, y + sz / 2, sz / 2, "F");
-      }
-      d.setFont("helvetica", "bold");
-      d.setFontSize(7.5);
-      tc(K);
-      d.text(d.splitTextToSize(x.n, cell - 2).slice(0, 2), cx, y + sz + 3.6, {
-        align: "center",
+    ppeo = String(p.ppeo || "").trim(),
+    signs = async (list) => {
+      const pngs = await Promise.all(list.map(ppePng)),
+        sz = 14,
+        cell = 26,
+        per = Math.max(1, Math.floor(CW / cell));
+      list.forEach((x, i) => {
+        const col = i % per;
+        if (col == 0 && i) y += sz + 10;
+        if (col == 0) need(sz + 10);
+        const cx = M + col * cell + cell / 2;
+        if (pngs[i]) d.addImage(pngs[i], "PNG", cx - sz / 2, y, sz, sz);
+        else {
+          d.setFillColor(...(x.g == "haz" ? [255, 204, 0] : [31, 90, 166]));
+          d.circle(cx, y + sz / 2, sz / 2, "F");
+        }
+        d.setFont("helvetica", "bold");
+        d.setFontSize(7.5);
+        tc(K);
+        d.text(d.splitTextToSize(x.n, cell - 2).slice(0, 2), cx, y + sz + 3.6, {
+          align: "center",
+        });
       });
-    });
-    if (ppe.length) y += sz + 10;
-    if (ppeo) {
-      para("Also required: " + ppeo, M, CW, 10, 0);
+      if (list.length) y += sz + 10;
+    };
+  for (const g of ["haz", "", "do"]) {
+    const list = ppe.filter((x) => (x.g || "") == g),
+      other = g == "" ? ppeo : "";
+    if (!list.length && !other) continue;
+    sec(PPE_GROUPS.find((x) => x[0] == g)[2]);
+    await signs(list);
+    if (other) {
+      para("Also required: " + other, M, CW, 10, 0);
       y += 2;
     }
   }
@@ -414,11 +425,38 @@ async function mkPdf(o) {
     });
     y += 4;
   }
+  // Column widths for a table with many columns: each fits its longest word,
+  // and the rest of the page width is shared. If that is too wide, all
+  // columns shrink in proportion (long words then break).
+  const fitCols = (rows, n, hs, bs, pad) => {
+    const w = Array(n).fill(8);
+    rows.forEach((r, i) => {
+      d.setFont("helvetica", i ? "normal" : "bold");
+      d.setFontSize(i ? bs : hs);
+      r.forEach((v, c) =>
+        String(v || "")
+          .split(/\s+/)
+          .forEach(
+            (t) => (w[c] = Math.max(w[c], d.getTextWidth(t) + 2 * pad + 0.2)),
+          ),
+      );
+    });
+    const sum = w.reduce((a, b) => a + b, 0);
+    return w.map((x) => (sum > CW ? (x * CW) / sum : x + (CW - sum) / n));
+  };
   // A table under its own heading. heads: null = no heading row; bold: the
   // column in bold.
   const grid = (title, heads, cols, rows, bold) => {
     sec(title);
-    const split = (v, c) => d.splitTextToSize(v, cols[c] - 4);
+    // More than 6 columns: smaller text, so words still fit.
+    const small = cols.length > 6,
+      pad = small ? 1.2 : 2,
+      hs = small ? 7.5 : 9,
+      bs = small ? 8 : 10,
+      hstep = small ? 3.4 : 4,
+      bstep = small ? 3.7 : 4.6;
+    if (small) cols = fitCols([heads || [], ...rows], cols.length, hs, bs, pad);
+    const split = (v, c) => d.splitTextToSize(v, cols[c] - 2 * pad);
     const line = (cells, h, size, step, style) => {
       let x = M;
       d.setDrawColor(...K);
@@ -429,7 +467,7 @@ async function mkPdf(o) {
         d.rect(x, y, cols[c], h);
         d.setFont("helvetica", style(c));
         lines.forEach((l, k) =>
-          d.text(l, x + 2, y + (size == 9 ? 5.4 : 5.8) + k * step),
+          d.text(l, x + pad, y + (size == hs ? 5.4 : 5.8) + k * step),
         );
         x += cols[c];
       });
@@ -440,24 +478,25 @@ async function mkPdf(o) {
       hh = 0;
     if (heads) {
       d.setFont("helvetica", "bold");
-      d.setFontSize(9);
+      d.setFontSize(hs);
       hd = heads.map(split);
-      hh = most(hd) * 4 + 4;
+      hh = most(hd) * hstep + 4;
     }
-    const header = () => hd && line(hd, hh, 9, 4, () => "bold");
+    const header = () => hd && line(hd, hh, hs, hstep, () => "bold");
     need(hh + 9 + 2);
     header();
     rows.forEach((r) => {
       d.setFont("helvetica", "normal");
-      d.setFontSize(10);
+      d.setFontSize(bs);
       const cells = r.map((v, c) => split(String(v || "").trim(), c)),
-        rh = Math.max(9, most(cells) * 4.6 + 4.4);
+        rh = Math.max(9, most(cells) * bstep + 4.4);
       if (y + rh > B) {
         d.addPage();
         y = M + 4;
         header();
+        d.setFontSize(bs);
       }
-      line(cells, rh, 10, 4.6, (c) => (c == bold ? "bold" : "normal"));
+      line(cells, rh, bs, bstep, (c) => (c == bold ? "bold" : "normal"));
     });
     y += 4;
   };

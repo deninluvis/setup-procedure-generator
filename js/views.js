@@ -731,6 +731,83 @@ const selectorOf = (el) => {
       : null;
 };
 
+// ---------- Browser Back and Forward ----------
+// Every screen is an entry in the browser's history: { i: its number, nav:
+// the screen, y: scroll position }. The page address does not change.
+const navNow = () => ({
+  T,
+  l: T == "p" ? V.l : null,
+  p: T == "p" ? V.p : null,
+  m: T == "m" ? MID : null,
+  pt: T == "pt" ? PID : null,
+  r: T == "dr" ? RID : null,
+  s: T == "dr" && !RID ? RSUM : null,
+});
+let NAV = null, // the screen of the current history entry, as text
+  NAVI = 0; // and its number
+// Called by R(): a new screen gets its own entry.
+function navSync() {
+  if (!DATA_READY) return;
+  const nav = navNow(),
+    k = JSON.stringify(nav);
+  if (k == NAV) return;
+  PPQ = "";
+  try {
+    if (NAV === null) {
+      history.scrollRestoration = "manual";
+      NAVI = (history.state && history.state.i) || 0; // after a reload
+      history.replaceState({ i: NAVI, nav }, "");
+    } else {
+      history.replaceState({ ...history.state, y: window.scrollY }, "");
+      history.pushState({ i: ++NAVI, nav }, "");
+    }
+  } catch (e) {} // no history here: only Back is missing
+  NAV = k;
+}
+// Go to a screen from the history; deleted things show their list instead.
+function navTo(n) {
+  const l = S.lines.find((x) => x.id == n.l);
+  T = S.co.done ? n.T : "co";
+  V = {
+    l: l ? n.l : null,
+    p: l && l.products.some((x) => x.id == n.p) ? n.p : null,
+  };
+  MID = S.machines.some((x) => x.id == n.m) ? n.m : null;
+  PID = S.parts.some((x) => x.id == n.pt) ? n.pt : null;
+  RID = S.reports.some((x) => x.id == n.r) ? n.r : null;
+  RSUM = n.s;
+}
+addEventListener("popstate", (e) => {
+  const st = e.state;
+  if (!DATA_READY || !st || !st.nav) return;
+  const dir = st.i < NAVI ? -1 : 1;
+  // Something is open on top of the screen: close that and stay here.
+  const box = $("#ask");
+  if (box || $("#mk") || VIEW || MENU) {
+    history.pushState({ i: (NAVI = st.i + 1), nav: JSON.parse(NAV) }, "");
+    if (box) box.querySelector("[data-ask]").click();
+    else if ($("#mk")) toast("Select Save or Cancel first.", false);
+    else {
+      VIEW = null;
+      MENU = PICK = "";
+      R(true);
+    }
+    return;
+  }
+  // Leave the field first, so its last change is kept.
+  if (document.activeElement) document.activeElement.blur();
+  const before = NAV;
+  navTo(st.nav);
+  NAVI = st.i;
+  NAV = JSON.stringify(navNow());
+  // The same screen again (e.g. after deleting an item): go one further.
+  if (NAV == before && NAVI > 0) return history.go(dir);
+  APMSG = null;
+  REQ = false;
+  R();
+  window.scrollTo(0, st.y || 0);
+});
+
 function R(keep) {
   // Remember what was opened, for "Recently opened" on Home.
   const rk = openKey();
@@ -771,6 +848,7 @@ function R(keep) {
     toast("Only admins can open the logs.", false);
   }
   actTrack();
+  navSync();
   if (T == "x") {
     h = XV();
   } else if (T == "log") {
@@ -853,7 +931,7 @@ ${deptSel(p)}
 <div class="two"><label class="f">${mm ? "Machine ID / asset no." : "Product code"}<input data-f="code" value="${esc(p.code)}"></label><label class="f">Revision<input data-f="rev" value="${esc(p.rev)}"></label></div>${mm ? "" : `<label class="f">Notes<textarea data-f="note" rows="3">${esc(p.note)}</textarea></label>`}
 ${sec("prod", mm ? "Machine photos" : "Product photos", count(p.prod.length, "photo", "photos"), gal(p.prod, "prod"))}
 ${sec("pack", mm ? "Control panel / nameplate photos" : "Packaging photos", count(p.pack.length, "photo", "photos"), gal(p.pack, "pack"))}
-${sec("ppe", "Safety equipment (PPE)", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "item", "items"), ppeHtml(p))}
+${sec("ppe", "Safety signs", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "sign", "signs"), ppeHtml(p))}
 ${sec("tools", "Tools required", count((p.tools || []).filter((t) => String(t.n || "").trim()).length, "tool", "tools"), toolsHtml(p))}
 ${mm ? sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p)) : sec("tbl", "Table", tableSum(p), tableHtml(p))}
 ${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}
@@ -879,10 +957,12 @@ ${sec(
 ${histHtml(p)}
 <p class="m">Download PDF, approval, duplicate, export and delete: in the <b>⋮</b> menu at the top right.</p>`;
   }
+  const ppeTop = keep && $(".ppe") ? $(".ppe").scrollTop : 0;
   $("#app").innerHTML = userBar() + h + (VIEW ? viewerHtml() : "");
   document
     .querySelectorAll("[data-ind]")
     .forEach((e) => (e.indeterminate = true));
+  if (ppeTop && $(".ppe")) $(".ppe").scrollTop = ppeTop; // its own scroll position
   if (!keep) window.scrollTo(0, 0);
   if (fsel) {
     const el = $(fsel);

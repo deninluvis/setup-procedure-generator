@@ -110,7 +110,7 @@ const settingsOf = (p) =>
 // r: [[cell, …], …] }. Returns a clean copy, or null when there is none.
 // Products made before 1.14.0 have machine settings (p.set) instead: shown as
 // a table, and changed into p.tbl at the first edit (so approvals still match).
-const MAX_COLS = 6;
+const MAX_COLS = 10;
 const tableOf = (p) => {
   const s = (v) => String(v ?? ""),
     list = (v) => (Array.isArray(v) ? v : []);
@@ -146,7 +146,8 @@ function pdfChecks(p, kind) {
     s = (x) => String(x ?? "").trim(),
     steps = p.steps || [];
   if (!(p.prod || []).length) out.push(`There is no ${kind} photo.`);
-  if (!(p.ppe || []).length && !s(p.ppeo))
+  // Hazard signs (keys "w_…") and actions ("m_…") are not equipment.
+  if (!(p.ppe || []).some((k) => !/^[wm]_/.test(k)) && !s(p.ppeo))
     out.push("No safety equipment is ticked.");
   if (!(p.tools || []).some((t) => s(t.n))) out.push("No tools are listed.");
   if (!steps.length) out.push("There are no steps.");
@@ -1674,7 +1675,7 @@ function itemDiff(a, b, co, kind) {
   photos("prod", mm ? "Machine photos" : "Product photos");
   photos("pack", mm ? "Control panel photos" : "Packaging photos");
   if (!same(a.ppe || [], b.ppe || []) || s(a.ppeo) != s(b.ppeo))
-    out.push("Safety equipment");
+    out.push("Safety signs");
   const tools = (p) =>
     (p.tools || []).filter((t) => s(t.n) || s(t.s) || s(t.q));
   if (!same(tools(a), tools(b))) out.push("Tools required");

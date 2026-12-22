@@ -50,7 +50,7 @@ body > figure figcaption { display: flex; justify-content: center; white-space: 
 <tr><td><b>Approver</b>: you examine and approve procedures</td><td>1 and 3</td></tr>
 <tr><td><b>Admin</b>: you manage the app</td><td>1, 2 and 4</td></tr>
 </table>
-<p class="v">For app version 1.14.0 and later. Refer to Settings → About for the version of your app.<br>This guide is written in ASD-STE100 Simplified Technical English (STE).</p>
+<p class="v">For app version 1.15.0 and later. Refer to Settings → About for the version of your app.<br>This guide is written in ASD-STE100 Simplified Technical English (STE).</p>
 </div>
 
 <h2>Contents</h2>
@@ -233,7 +233,7 @@ body > figure figcaption { display: flex; justify-content: center; white-space: 
 <tr><td><b>?</b></td><td>Opens a short help.</td></tr>
 <tr><td>⋮</td><td>Opens the menu: PDF, approval, duplicate, export and delete.</td></tr>
 </table>
-<p>The page has sections. Select the title of a section to close it or to open it. The number at the right shows the quantity of items in the section. The app keeps closed sections closed on this computer.</p>
+<p>The page has sections. Select the title of a section to close it or to open it. The number at the right shows the quantity of items in the section. The app keeps closed sections closed on this computer. Three sections are closed each time that you open the app: <b>Packaging photos</b>, <b>Safety signs</b> and <b>Sign-off</b>.</p>
 <figure style="width: 80%"><img src="img/12-1a.png" alt=""><figcaption>The top of a product page</figcaption></figure>
 
 <h3>2.5 Fill in the procedure</h3>
@@ -257,12 +257,20 @@ body > figure figcaption { display: flex; justify-content: center; white-space: 
 <p>To remove a photo, select ✕ on the photo.</p>
 <div class="note"><b>NOTE:</b> For a machine, the sections are <b>Machine photos</b> and <b>Control panel / nameplate photos</b>.</div>
 
-<h4>2.5.3 Safety equipment</h4>
+<h4>2.5.3 Safety signs</h4>
 <ol>
-<li>Select each item of safety equipment that the operator must wear.</li>
+<li>Select <b>Safety signs</b> to open the section.</li>
+<li>Scroll the list. Or, type a word in the search box, for example "electrical".</li>
+<li>Select each sign that applies.</li>
 <li>If necessary, type other items in <b>Other safety equipment</b>.</li>
 </ol>
-<div class="note"><b>NOTE:</b> Each item prints as a safety sign at the top of the PDF.</div>
+<table>
+<tr><th>Group</th><th>Colour</th><th>Examples</th></tr>
+<tr><td><b>Must wear</b></td><td>Blue circle</td><td>Gloves, safety shoes, safety harness</td></tr>
+<tr><td><b>Must do</b></td><td>Blue circle</td><td>Lock out the power, keep the guards closed</td></tr>
+<tr><td><b>Hazards</b></td><td>Yellow triangle</td><td>Electrical hazard, fall from height, moving machine parts</td></tr>
+</table>
+<div class="note"><b>NOTE:</b> The signs print at the top of the PDF. The hazards print first.</div>
 
 <h4>2.5.4 Tools</h4>
 <ol>
@@ -291,11 +299,11 @@ body > figure figcaption { display: flex; justify-content: center; white-space: 
 <li>Type a heading for each column.</li>
 <li>Type the values in the cells. To go to the cell below, push Enter.</li>
 <li>To add a row, select ＋ <b>Add row</b>.</li>
-<li>To add a column, select ＋ <b>Add column</b>. A table can have a maximum of 6 columns.</li>
+<li>To add a column, select ＋ <b>Add column</b>. A table can have a maximum of 10 columns.</li>
 </ol>
 <p>To remove a row or a column, select ✕ next to it. To remove all of the table, select <b>Remove table</b>.</p>
 <div class="note"><b>NOTE:</b> The table prints after the tools. Empty rows do not print. If a product had machine settings before version 1.14.0, they show in this table.</div>
-<figure style="width: 67%"><img src="img/14-1a.png" alt=""><figcaption>Safety equipment, tools and the table of a product</figcaption></figure>
+<figure style="width: 67%"><img src="img/14-1a.png" alt=""><figcaption>Safety signs, tools and the table of a product</figcaption></figure>
 
 <h4>2.5.7 Steps</h4>
 <p>Write one step for each action.</p>
@@ -343,6 +351,7 @@ body > figure figcaption { display: flex; justify-content: center; white-space: 
 
 <h4>2.5.8 Sign-off</h4>
 <ol>
+<li>Select <b>Sign-off</b> to open the section.</li>
 <li>Type the time required, in hours and minutes.</li>
 <li>Type the number of technicians.</li>
 </ol>
