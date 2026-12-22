@@ -550,7 +550,25 @@ function toolsHtml(p) {
   );
 }
 
-// "Machine settings" on the product/machine page: p.set = [{ n, v, u }].
+// "Table" on the product page: a heading, column headings and rows (p.tbl).
+function tableHtml(p) {
+  const t = tableOf(p),
+    x = (a, at, label) =>
+      `<button class="sm" data-a="${a}" ${at} aria-label="${label}">${IC.x}</button>`;
+  if (!t)
+    return `<p class="m">A table with your own heading, columns and rows, for example machine settings. It prints before the procedure.</p><button class="b2" data-a="addTbl">＋ Add table</button>`;
+  return (
+    `<label class="f">Table heading<input data-tb="h" value="${esc(t.h)}" placeholder="e.g. Machine settings"></label>
+<div class="tbw"><table class="tb"><thead><tr>${t.c.map((v, j) => `<th><div><input data-tb="c" data-j="${j}" value="${esc(v)}" placeholder="Column ${j + 1}" aria-label="Heading of column ${j + 1}">${t.c.length > 1 ? x("rmCol", `data-j="${j}"`, `Remove column ${j + 1}`) : ""}</div></th>`).join("")}<td></td></tr></thead><tbody>${t.r.map((row, i) => `<tr>${row.map((v, j) => `<td><input data-tb="r" data-i="${i}" data-j="${j}" value="${esc(v)}" aria-label="Row ${i + 1}, column ${j + 1}"></td>`).join("")}<td>${x("rmRow", `data-i="${i}"`, `Remove row ${i + 1}`)}</td></tr>`).join("")}</tbody></table></div>` +
+    `<div class="row acts"><button class="b2" data-a="addRow">＋ Add row</button>${t.c.length < MAX_COLS ? `<button class="b2" data-a="addCol">＋ Add column</button>` : ""}<button class="b2 d" data-a="rmTbl">Remove table</button></div>` +
+    (t.c.length < MAX_COLS
+      ? ""
+      : `<p class="m">${MAX_COLS} columns is the most that fits on the PDF.</p>`)
+  );
+}
+const tableSum = (p) =>
+  count((printTable(p) || { r: [] }).r.length, "row", "rows");
+// "Machine settings" on the machine page: p.set = [{ n, v, u }].
 function settingsHtml(p) {
   const rows = p.set || [];
   return (
@@ -832,12 +850,12 @@ function R(keep) {
       `${apBox(p)}${HELPS.item ? itemHelp(mm) : ""}
 <label class="f">${mm ? "Machine name" : "Product name"}<input data-f="name" value="${esc(p.name)}"></label>
 ${deptSel(p)}
-<div class="two"><label class="f">${mm ? "Machine ID / asset no." : "Product code"}<input data-f="code" value="${esc(p.code)}"></label><label class="f">Revision<input data-f="rev" value="${esc(p.rev)}"></label></div>
+<div class="two"><label class="f">${mm ? "Machine ID / asset no." : "Product code"}<input data-f="code" value="${esc(p.code)}"></label><label class="f">Revision<input data-f="rev" value="${esc(p.rev)}"></label></div>${mm ? "" : `<label class="f">Notes<textarea data-f="note" rows="3">${esc(p.note)}</textarea></label>`}
 ${sec("prod", mm ? "Machine photos" : "Product photos", count(p.prod.length, "photo", "photos"), gal(p.prod, "prod"))}
 ${sec("pack", mm ? "Control panel / nameplate photos" : "Packaging photos", count(p.pack.length, "photo", "photos"), gal(p.pack, "pack"))}
 ${sec("ppe", "Safety equipment (PPE)", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "item", "items"), ppeHtml(p))}
 ${sec("tools", "Tools required", count((p.tools || []).filter((t) => String(t.n || "").trim()).length, "tool", "tools"), toolsHtml(p))}
-${sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p))}
+${mm ? sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p)) : sec("tbl", "Table", tableSum(p), tableHtml(p))}
 ${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}
 ${sec(
   "steps",

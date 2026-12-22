@@ -252,8 +252,12 @@ panels (**?**). When the app changes, update both.
    specification (Enter adds the next row; names you used before are
    suggested). In the PDF they print as a table (tool, size / specification) before the
    procedure.
-   Under **Machine settings**, press **＋ Add setting** for each parameter, value and
-   unit (for example "Mould temperature · 220 · °C"). They print as a table after the tools.
+   On a machine, under **Machine settings**, press **＋ Add setting** for each parameter,
+   value and unit (for example "Mould temperature · 220 · °C"). They print as a table after
+   the tools. A product has a free **Table** instead: press **＋ Add table**, give it a
+   heading, then use **＋ Add row** and **＋ Add column** (up to 6 columns; Enter goes to the
+   cell below). Machine settings that a product already had show in this table. A product
+   also has a **Notes** box under the code and revision; it prints at the top of the PDF.
    Under **Spare parts** you see the parts of this product or machine and where they are
    kept; choose one in **Add a spare part** to add it (a product: the parts with its line's
    tag; a machine: any part). They print as a table

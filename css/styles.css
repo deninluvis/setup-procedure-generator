@@ -663,6 +663,36 @@ input[type="radio"] {
   gap: 6px;
   align-items: center;
 }
+/* A product's own table; wide ones scroll sideways on phones. */
+.tbw {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.tb {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tb th,
+.tb td {
+  padding: 2px;
+  min-width: 140px;
+}
+.tb td:last-child {
+  width: 38px;
+  min-width: 0;
+}
+.tb th div {
+  display: flex;
+  gap: 2px;
+}
+.tb input {
+  margin: 0;
+  padding: 8px;
+  min-width: 0;
+}
+.tb th input {
+  font-weight: 600;
+}
 /* Machine settings: a wider unit column ("strokes/min"). */
 .tl.stl {
   grid-template-columns: 1.3fr 1fr 120px 34px;

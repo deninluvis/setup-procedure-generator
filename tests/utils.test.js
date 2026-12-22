@@ -829,7 +829,7 @@ test("machine settings count for approvals and change history only when there ar
     await apFingerprint(q, "product", ""),
   );
   assert.deepEqual(settingsOf(q), q.set);
-  assert.deepEqual(itemDiff(p, q, co, "product"), ["Machine settings"]);
+  assert.deepEqual(itemDiff(p, q, co, "machine"), ["Machine settings"]);
 });
 
 test("pdfName gives a readable PDF file name", () => {
@@ -993,6 +993,47 @@ test("spare parts: line tags, own lists, export by name, import and merge", () =
     "Widget (Line 1); Machine Press",
     undefined,
   ]);
+});
+
+test("product table and notes: older settings, printing, approvals, changes", async () => {
+  const U = require("../js/utils.js");
+  const co = { depts: [] },
+    fp = (p) => U.apFingerprint(p, "product", ""),
+    base = { name: "Widget", steps: [] },
+    old = { ...base, set: [{ n: "Temp", v: "220", u: "C" }, { v: "5" }] };
+  // Older settings show as a table; the row without a name does not print.
+  assert.equal(U.tableOf(old).r.length, 2);
+  assert.deepEqual(U.printTable(old), {
+    h: "Machine settings",
+    c: ["Parameter", "Value", "Unit"],
+    r: [["Temp", "220", "C"]],
+  });
+  const p = {
+    ...base,
+    tbl: { h: " Speeds ", c: ["Size", ""], r: [["S", "1"], ["", " "], ["L"]] },
+  };
+  assert.deepEqual(U.printTable(p), {
+    h: "Speeds",
+    c: ["Size", ""],
+    r: [
+      ["S", "1"],
+      ["L", ""],
+    ],
+  });
+  assert.equal(U.printTable({ tbl: { h: "x" } }), null); // damaged or empty
+  // Empty notes and tables leave the approval as it is; filled ones change it.
+  assert.equal(
+    await fp({ ...base, note: " ", tbl: { h: "", c: [""], r: [[""]] } }),
+    await fp(base),
+  );
+  assert.notEqual(await fp(p), await fp(base));
+  assert.notEqual(await fp({ ...base, note: "Hot" }), await fp(base));
+  assert.deepEqual(U.itemDiff(base, { ...p, note: "Hot" }, co, "product"), [
+    "Notes",
+    "Table",
+  ]);
+  assert.ok(U.isBlankItem({ tbl: { h: "", c: ["", ""], r: [["", ""]] } }));
+  assert.ok(!U.isBlankItem({ tbl: { h: "", c: ["", ""], r: [["", "1"]] } }));
 });
 
 test("spare parts: older data and files keep the parts of every product", () => {

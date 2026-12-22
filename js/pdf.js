@@ -318,6 +318,11 @@ async function mkPdf(o) {
   d.setLineWidth(0.5);
   d.line(M, y, W - M, y);
   y += 1;
+  if (String(p.note || "").trim()) {
+    sec("Notes");
+    para(String(p.note).trim(), M, CW, 10, 0);
+    y += 2;
+  }
   // Safety equipment: a row of safety signs with their names, then any
   // other equipment as text.
   const ppe = ppeOf(p),
@@ -409,58 +414,71 @@ async function mkPdf(o) {
     });
     y += 4;
   }
-  // Machine settings: Parameter | Value | Unit.
-  const sets = settingsOf(p);
-  if (sets.length) {
-    sec("Machine settings");
-    const cols = [CW - 75, 50, 25],
-      heads = ["Parameter", "Value", "Unit"],
-      hh = 8;
-    const header = () => {
+  // A table under its own heading. heads: null = no heading row; bold: the
+  // column in bold.
+  const grid = (title, heads, cols, rows, bold) => {
+    sec(title);
+    const split = (v, c) => d.splitTextToSize(v, cols[c] - 4);
+    const line = (cells, h, size, step, style) => {
       let x = M;
       d.setDrawColor(...K);
       d.setLineWidth(0.3);
-      d.setFont("helvetica", "bold");
-      d.setFontSize(9);
+      d.setFontSize(size);
       tc(K);
-      heads.forEach((t, c) => {
-        d.rect(x, y, cols[c], hh);
-        d.text(t, x + 2, y + 5.4);
+      cells.forEach((lines, c) => {
+        d.rect(x, y, cols[c], h);
+        d.setFont("helvetica", style(c));
+        lines.forEach((l, k) =>
+          d.text(l, x + 2, y + (size == 9 ? 5.4 : 5.8) + k * step),
+        );
         x += cols[c];
       });
-      y += hh;
+      y += h;
     };
+    const most = (cells) => Math.max(...cells.map((x) => x.length || 1));
+    let hd = null,
+      hh = 0;
+    if (heads) {
+      d.setFont("helvetica", "bold");
+      d.setFontSize(9);
+      hd = heads.map(split);
+      hh = most(hd) * 4 + 4;
+    }
+    const header = () => hd && line(hd, hh, 9, 4, () => "bold");
     need(hh + 9 + 2);
     header();
-    sets.forEach((r) => {
+    rows.forEach((r) => {
       d.setFont("helvetica", "normal");
       d.setFontSize(10);
-      const cells = [r.n, r.v, r.u].map((v, c) =>
-          d.splitTextToSize(String(v || "").trim(), cols[c] - 4),
-        ),
-        rh = Math.max(
-          9,
-          Math.max(...cells.map((x) => x.length || 1)) * 4.6 + 4.4,
-        );
+      const cells = r.map((v, c) => split(String(v || "").trim(), c)),
+        rh = Math.max(9, most(cells) * 4.6 + 4.4);
       if (y + rh > B) {
         d.addPage();
         y = M + 4;
         header();
       }
-      let x = M;
-      d.setDrawColor(...K);
-      d.setLineWidth(0.3);
-      tc(K);
-      cells.forEach((lines, c) => {
-        d.rect(x, y, cols[c], rh);
-        d.setFont("helvetica", c == 1 ? "bold" : "normal");
-        lines.forEach((l, k) => d.text(l, x + 2, y + 5.8 + k * 4.6));
-        x += cols[c];
-      });
-      y += rh;
+      line(cells, rh, 10, 4.6, (c) => (c == bold ? "bold" : "normal"));
     });
     y += 4;
-  }
+  };
+  // Machine settings (machines), or the product's own table.
+  const sets = settingsOf(p),
+    tbl = mm ? null : printTable(p);
+  if (mm && sets.length)
+    grid(
+      "Machine settings",
+      ["Parameter", "Value", "Unit"],
+      [CW - 75, 50, 25],
+      sets.map((r) => [r.n, r.v, r.u]),
+      1,
+    );
+  if (tbl)
+    grid(
+      tbl.h || "Table",
+      tbl.c.some(Boolean) ? tbl.c : null,
+      tbl.c.map(() => CW / tbl.c.length),
+      tbl.r,
+    );
   // Spare parts: Part | Part no. (| Location, when "Print spare part
   // locations" is ticked). Not for an approver's review copy.
   const spares = own ? partsOfKey(S, itemKey(p, mm)) : [];

@@ -106,6 +106,38 @@ const pdfName = (p, approved, review, d = new Date()) =>
 // (parameter, value, unit).
 const settingsOf = (p) =>
   (p.set || []).filter((x) => x && String(x.n || "").trim());
+// The free table of a product: p.tbl = { h: heading, c: [column headings],
+// r: [[cell, …], …] }. Returns a clean copy, or null when there is none.
+// Products made before 1.14.0 have machine settings (p.set) instead: shown as
+// a table, and changed into p.tbl at the first edit (so approvals still match).
+const MAX_COLS = 6;
+const tableOf = (p) => {
+  const s = (v) => String(v ?? ""),
+    list = (v) => (Array.isArray(v) ? v : []);
+  if (!p.tbl)
+    return list(p.set).length
+      ? {
+          h: "Machine settings",
+          c: ["Parameter", "Value", "Unit"],
+          r: p.set.map((x) => [s(x.n), s(x.v), s(x.u)]),
+        }
+      : null;
+  const c = list(p.tbl.c).slice(0, MAX_COLS).map(s);
+  return {
+    h: s(p.tbl.h),
+    c,
+    r: list(p.tbl.r).map((row) => c.map((_, j) => s(list(row)[j]))),
+  };
+};
+// The table as printed: rows with something in them; null when there are none.
+const printTable = (p) => {
+  const t = tableOf(p.tbl ? p : { set: settingsOf(p) });
+  if (!t) return null;
+  const r = t.r
+    .map((row) => row.map((v) => v.trim()))
+    .filter((row) => row.some(Boolean));
+  return r.length ? { h: t.h.trim(), c: t.c.map((v) => v.trim()), r } : null;
+};
 
 // Things worth checking before printing a procedure, in plain words ([] = fine).
 // kind = "product" / "machine".
@@ -1479,7 +1511,10 @@ const apContent = (p, kind, dept, imgHash) => {
       // q: quantity from older versions (no longer shown); kept so earlier
       // approvals still match.
       .map((t) => ({ n: s(t.n), s: s(t.s), q: s(t.q) })),
-    // Machine settings only when there are some, so older approvals still match.
+    // Notes, table and machine settings only when there are some, so older
+    // approvals still match.
+    ...(s(p.note) ? { note: s(p.note) } : {}),
+    ...(p.tbl && printTable(p) ? { tbl: printTable(p) } : {}),
     ...(settingsOf(p).length
       ? {
           set: settingsOf(p).map((x) => ({ n: s(x.n), v: s(x.v), u: s(x.u) })),
@@ -1643,7 +1678,10 @@ function itemDiff(a, b, co, kind) {
   const tools = (p) =>
     (p.tools || []).filter((t) => s(t.n) || s(t.s) || s(t.q));
   if (!same(tools(a), tools(b))) out.push("Tools required");
-  if (!same(settingsOf(a), settingsOf(b))) out.push("Machine settings");
+  if (String(a.note || "") != String(b.note || "")) out.push("Notes");
+  if (kind == "machine") {
+    if (!same(settingsOf(a), settingsOf(b))) out.push("Machine settings");
+  } else if (!same(printTable(a), printTable(b))) out.push("Table");
   const as = a.steps || [],
     bs = b.steps || [];
   if (as.length != bs.length) out.push(`Steps ${as.length} → ${bs.length}`);
@@ -1672,6 +1710,8 @@ const isBlankItem = (p) =>
   !(p.tools || []).some(
     (t) => String(t.n || "").trim() || String(t.s || "").trim(),
   ) &&
+  !String(p.note || "").trim() &&
+  !(p.tbl && [p.tbl.h, ...p.tbl.c, ...p.tbl.r.flat()].some((v) => v.trim())) &&
   !(p.set || []).some(
     (x) => String(x.n || "").trim() || String(x.v || "").trim(),
   ) &&
@@ -1756,6 +1796,8 @@ if (typeof module !== "undefined")
     reorderByIds,
     pdfName,
     settingsOf,
+    tableOf,
+    printTable,
     pdfChecks,
     nameKey,
     photosOf,

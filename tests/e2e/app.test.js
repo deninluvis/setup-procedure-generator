@@ -641,11 +641,24 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
   page.on("dialog", (d) => dialogs.push(d.message()));
   await setupCompany(page);
   await newProduct(page);
-  // Machine settings print as a table.
-  await page.click("[data-a=addSet]");
-  await page.fill('[data-set="0"][data-sk="n"]', "Mould temperature");
-  await page.fill('[data-set="0"][data-sk="v"]', "220");
-  await page.fill('[data-set="0"][data-sk="u"]', "C");
+  // Notes, and a table with its own heading, columns and rows.
+  await page.fill("[data-f=note]", "Handle with care");
+  const cell = (i, j) => `[data-tb="r"][data-i="${i}"][data-j="${j}"]`;
+  await page.click("[data-a=addTbl]");
+  await page.fill('[data-tb="h"]', "Press data");
+  await page.fill('[data-tb="c"][data-j="0"]', "Parameter");
+  await page.click("[data-a=addCol]");
+  await page.fill('[data-tb="c"][data-j="2"]', "Shift B");
+  await page.fill(cell(0, 0), "Mould temperature");
+  await page.fill(cell(0, 2), "220");
+  await page.click('[data-a=rmCol][data-j="1"]');
+  assert.equal(await page.inputValue(cell(0, 1)), "220");
+  await page.press(cell(0, 1), "Enter");
+  await page.keyboard.type("Second");
+  await page.keyboard.press("Enter"); // last row: adds one
+  assert.equal(await page.locator(".tb tbody tr").count(), 3);
+  await page.click('[data-a=rmRow][data-i="2"]');
+  assert.match(await page.textContent('[data-sec="tbl"] summary'), /2 rows/);
   // Photo order: move the second photo to the front.
   await page.setInputFiles('[data-up="step"][data-i="0"]', [PHOTO, PHOTO2]);
   await page.waitForSelector('[data-a=view][data-n="1"]');
@@ -674,7 +687,10 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
   );
   const s = pdfText(bytes);
   assert.ok(
-    s.includes("Machine settings") &&
+    s.includes("Handle with care") &&
+      s.includes("Press data") &&
+      s.includes("Shift B") &&
+      s.includes("Second") &&
       s.includes("Mould temperature") &&
       s.includes("220"),
   );

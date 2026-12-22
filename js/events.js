@@ -349,6 +349,32 @@ document.addEventListener("click", async (e) => {
   } else if (a == "rmPh") {
     remember("Photo removed");
     P()[t.dataset.k].splice(i, 1);
+  } else if (a == "addTbl") {
+    editTable(P());
+    focus = '[data-tb="h"]';
+  } else if (a == "addRow") {
+    const b = editTable(P());
+    b.r.push(b.c.map(() => ""));
+    focus = `[data-tb="r"][data-i="${b.r.length - 1}"][data-j="0"]`;
+  } else if (a == "addCol") {
+    const b = editTable(P());
+    b.c.push("");
+    b.r.forEach((row) => row.push(""));
+    focus = `[data-tb="c"][data-j="${b.c.length - 1}"]`;
+  } else if (a == "rmRow") {
+    remember(`Table row ${i + 1} removed`);
+    editTable(P()).r.splice(i, 1);
+  } else if (a == "rmCol") {
+    const b = tableOf(P());
+    remember(
+      `Table column ${b.c[j].trim() ? `"${b.c[j].trim()}"` : j + 1} removed`,
+    );
+    const e = editTable(P());
+    [e.c, ...e.r].forEach((row) => row.splice(j, 1));
+  } else if (a == "rmTbl") {
+    remember("Table removed");
+    delete P().tbl;
+    delete P().set;
   } else if (a == "addSet") {
     const p = P();
     p.set = p.set || [];
@@ -897,12 +923,27 @@ document.addEventListener("click", async (e) => {
   }
   save();
   R(
-    /^(sortSet|ordEdit|ordDone|ordMv|rmPh|rmPI|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
+    /^(sortSet|ordEdit|ordDone|ordMv|rmPh|rmPI|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool|addSet|rmSet|addTbl|rmTbl|addRow|rmRow|addCol|rmCol)$/.test(
       a,
     ),
   );
   if (focus && $(focus)) $(focus).focus();
 });
+
+// The open product's table, ready to change: older machine settings become a
+// table here; with none yet, an empty one.
+const editTable = (p) => {
+  p.tbl = tableOf(p) || {
+    h: "",
+    c: ["", ""],
+    r: [
+      ["", ""],
+      ["", ""],
+    ],
+  };
+  delete p.set;
+  return p.tbl;
+};
 
 document.addEventListener("input", (e) => {
   const t = e.target;
@@ -969,7 +1010,12 @@ document.addEventListener("input", (e) => {
     stepOrSub(+t.dataset.w, +t.dataset.wj).warn = t.value;
   else if (t.dataset.tool !== undefined)
     p.tools[+t.dataset.tool][t.dataset.tk] = t.value;
-  else if (t.dataset.set !== undefined)
+  else if (t.dataset.tb) {
+    const b = editTable(p),
+      j = +t.dataset.j;
+    if (t.dataset.tb == "h") b.h = t.value;
+    else (t.dataset.tb == "c" ? b.c : b.r[+t.dataset.i])[j] = t.value;
+  } else if (t.dataset.set !== undefined)
     p.set[+t.dataset.set][t.dataset.sk] = t.value;
   else if (t.dataset.ss !== undefined)
     p.steps[+t.dataset.ss].subs[+t.dataset.sj].t = t.value;
@@ -988,6 +1034,7 @@ document.addEventListener("input", (e) => {
         "tools",
       ),
     );
+  if (t.dataset.tb) sum("tbl", tableSum(p));
   if (t.dataset.set !== undefined)
     sum("set", count(settingsOf(p).length, "setting", "settings"));
   save();
@@ -1225,6 +1272,21 @@ document.addEventListener("keydown", (e) => {
     const next = $(`[data-set="${+e.target.dataset.set + 1}"][data-sk="n"]`);
     if (next) next.focus();
     else $("[data-a=addSet]").click();
+    return;
+  }
+  // Enter in the table: the cell below, or a new row.
+  if (
+    e.key == "Enter" &&
+    e.target.dataset &&
+    /^[cr]$/.test(e.target.dataset.tb)
+  ) {
+    e.preventDefault();
+    const { tb, i, j } = e.target.dataset,
+      next = $(
+        `[data-tb="r"][data-i="${tb == "c" ? 0 : +i + 1}"][data-j="${j}"]`,
+      );
+    if (next) next.focus();
+    else $("[data-a=addRow]").click();
     return;
   }
   // Enter in a location box: the next one, or a new one.
