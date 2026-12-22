@@ -2335,3 +2335,66 @@ test("daily reports: write today's report, total time, search, PDF, CSV, own rep
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("the browser's Back and Forward buttons move between screens", async () => {
+  const { ctx, page, errors } = await open();
+  await page.waitForFunction(() => DATA_READY);
+  await page.evaluate(() => {
+    initState({
+      co: { name: "ACME", depts: [], done: true },
+      lines: [
+        {
+          id: "l1",
+          name: "Line 1",
+          products: ["A", "B"].map((n) => ({
+            id: n,
+            name: "Product " + n,
+            prod: [],
+            pack: [],
+            tools: [],
+            steps: [],
+          })),
+        },
+      ],
+      machines: [],
+    });
+    R();
+  });
+  const h1 = (t) =>
+    page.waitForFunction((x) => $("#app h1").textContent == x, t);
+  const back = () => page.evaluate(() => history.back());
+  await page.click('[data-a=tab][data-t="p"]');
+  await page.click("[data-a=openL]");
+  await page.click('[data-a=openP][data-id="A"]');
+  await h1("Product A");
+  // An open menu closes first; the page stays.
+  await openMenu(page);
+  await back();
+  await page.waitForFunction(() => !$(".kmenu"));
+  await h1("Product A");
+  await back();
+  await h1("Line 1");
+  await back();
+  await h1("Products");
+  await page.evaluate(() => history.forward());
+  await h1("Line 1");
+  // A deleted product is skipped.
+  await page.click('[data-a=openP][data-id="B"]');
+  await menuClick(page, "[data-a=delP]");
+  await h1("Line 1");
+  await back();
+  // B is gone and the line is already shown, so Back lands on the lines list.
+  await h1("Products");
+  // A question is cancelled, not answered.
+  await page.click("[data-a=openL]");
+  await page.click('[data-a=openP][data-id="A"]');
+  await page.evaluate(() => (window.ASK_MANUAL = true));
+  await menuClick(page, "[data-a=delP]");
+  await page.waitForSelector("#ask");
+  await back();
+  await page.waitForSelector("#ask", { state: "detached" });
+  await h1("Product A");
+  assert.equal(await page.evaluate(() => S.lines[0].products.length), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

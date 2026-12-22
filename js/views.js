@@ -731,6 +731,82 @@ const selectorOf = (el) => {
       : null;
 };
 
+// ---------- Browser Back and Forward ----------
+// Every screen is an entry in the browser's history: { i: its number, nav:
+// the screen, y: scroll position }. The page address does not change.
+const navNow = () => ({
+  T,
+  l: T == "p" ? V.l : null,
+  p: T == "p" ? V.p : null,
+  m: T == "m" ? MID : null,
+  pt: T == "pt" ? PID : null,
+  r: T == "dr" ? RID : null,
+  s: T == "dr" && !RID ? RSUM : null,
+});
+let NAV = null, // the screen of the current history entry, as text
+  NAVI = 0; // and its number
+// Called by R(): a new screen gets its own entry.
+function navSync() {
+  if (!DATA_READY) return;
+  const nav = navNow(),
+    k = JSON.stringify(nav);
+  if (k == NAV) return;
+  try {
+    if (NAV === null) {
+      history.scrollRestoration = "manual";
+      NAVI = (history.state && history.state.i) || 0; // after a reload
+      history.replaceState({ i: NAVI, nav }, "");
+    } else {
+      history.replaceState({ ...history.state, y: window.scrollY }, "");
+      history.pushState({ i: ++NAVI, nav }, "");
+    }
+  } catch (e) {} // no history here: only Back is missing
+  NAV = k;
+}
+// Go to a screen from the history; deleted things show their list instead.
+function navTo(n) {
+  const l = S.lines.find((x) => x.id == n.l);
+  T = S.co.done ? n.T : "co";
+  V = {
+    l: l ? n.l : null,
+    p: l && l.products.some((x) => x.id == n.p) ? n.p : null,
+  };
+  MID = S.machines.some((x) => x.id == n.m) ? n.m : null;
+  PID = S.parts.some((x) => x.id == n.pt) ? n.pt : null;
+  RID = S.reports.some((x) => x.id == n.r) ? n.r : null;
+  RSUM = n.s;
+}
+addEventListener("popstate", (e) => {
+  const st = e.state;
+  if (!DATA_READY || !st || !st.nav) return;
+  const dir = st.i < NAVI ? -1 : 1;
+  // Something is open on top of the screen: close that and stay here.
+  const box = $("#ask");
+  if (box || $("#mk") || VIEW || MENU) {
+    history.pushState({ i: (NAVI = st.i + 1), nav: JSON.parse(NAV) }, "");
+    if (box) box.querySelector("[data-ask]").click();
+    else if ($("#mk")) toast("Select Save or Cancel first.", false);
+    else {
+      VIEW = null;
+      MENU = PICK = "";
+      R(true);
+    }
+    return;
+  }
+  // Leave the field first, so its last change is kept.
+  if (document.activeElement) document.activeElement.blur();
+  const before = NAV;
+  navTo(st.nav);
+  NAVI = st.i;
+  NAV = JSON.stringify(navNow());
+  // The same screen again (e.g. after deleting an item): go one further.
+  if (NAV == before && NAVI > 0) return history.go(dir);
+  APMSG = null;
+  REQ = false;
+  R();
+  window.scrollTo(0, st.y || 0);
+});
+
 function R(keep) {
   // Remember what was opened, for "Recently opened" on Home.
   const rk = openKey();
@@ -771,6 +847,7 @@ function R(keep) {
     toast("Only admins can open the logs.", false);
   }
   actTrack();
+  navSync();
   if (T == "x") {
     h = XV();
   } else if (T == "log") {

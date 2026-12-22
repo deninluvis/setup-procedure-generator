@@ -9,6 +9,7 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 - Data is stored in the browser (IndexedDB, typically hundreds of MB or more); a storage meter in Settings shows space used and free; export and import backups as .zip files with photos as normal image files
 - Export & import page: tick exactly what to export or import in a tree (everything, company details, lines, products, machines)
 - Backup reminder after 7 days without a backup
+- The browser's Back and Forward buttons move between the screens of the app
 - High-quality photos (up to 2000 px) so the PDF can be zoomed on a phone or computer
 - Safety equipment (PPE) printed as safety signs at the top of the PDF
 - Works offline: everything it needs is in the repository, and it can be installed as an app
