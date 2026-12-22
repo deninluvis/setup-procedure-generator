@@ -7,6 +7,15 @@ Version numbers are `MAJOR.MINOR.PATCH` (shown in Settings → About):
 - **MAJOR** (1.x → 2.0.0): changes that need action from users (for example a new
   backup format, or approvals that no longer match).
 
+## 1.14.0 · 2026-12-22
+
+- Spare parts: each product now has its own parts list. Give a part one or more line tags, and products on those lines can add it. Products keep the parts they had.
+- Machines can add any spare part, with or without a line tag.
+- Spare parts: up to 5 photos for each part (they do not print on PDFs).
+- Products: a Notes box under the product code and revision. The notes print at the top of the PDF.
+- Products: a table with your own heading, rows and columns, in place of Machine settings. Settings that a product already had show in the table.
+- User guide updated.
+
 ## 1.13.1 · 2026-12-04
 
 - Settings → About and the What's new box show only the changes of the newest version, with an Earlier versions link to the full list online.

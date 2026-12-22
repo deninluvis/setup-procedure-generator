@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup Procedures user guide (STE)</title>
+<link rel="stylesheet" href="../../vendor/fonts/fonts.css">
+<style>
+:root { font-size: 10.5pt; }
+@page { size: A4; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #111; font: 10.5pt/1.48 "IBM Plex Sans", sans-serif; }
+h2 { font-size: 18pt; line-height: 1.3; margin: 0 0 13pt; padding-bottom: 6pt; border-bottom: 1.5pt solid #111; break-before: page; }
+h3 { font-size: 12.5pt; margin: 18pt 0 6pt; }
+h4 { font-size: 11pt; margin: 13pt 0 5pt; }
+h2, h3, h4, p:has(+ ol, + ul, + table) { break-after: avoid; }
+p { margin: 8pt 0; }
+ol, ul { margin: 5pt 0 9pt; padding-left: 16pt; }
+li { margin: 2.5pt 0; }
+code { font: 9.5pt "DejaVu Sans Mono", monospace; }
+table { width: calc(100% - 1px); border-collapse: collapse; margin: 9pt 0; }
+th, td { border: 0.75pt solid #bbb; padding: 5.5pt 9pt; text-align: left; vertical-align: top; }
+th { background: #f0f0f0; }
+table, tr, figure, .note, .caution, .pair { break-inside: avoid; }
+.note, .caution { margin: 10pt 0; padding: 8pt 11pt; background: #f5f5f5; border-left: 2.5pt solid #111; }
+.caution { background: #fff4e8; border-color: #c25e00; }
+figure { margin: 10pt auto; text-align: center; }
+figure img { width: 100%; border: 0.75pt solid #ccc; border-radius: 6pt; }
+figcaption { font-size: 9pt; color: #555; margin-top: 3pt; }
+body > figure figcaption { display: flex; justify-content: center; white-space: nowrap; }
+.pair { display: flex; gap: 9pt; margin: 10pt 0; }
+.pair figure { flex: 1; margin: 0; }
+.cover { padding-top: 110pt; }
+.cover img { width: 46pt; }
+.cover .k { color: #666; letter-spacing: 2pt; margin: 18pt 0 0; }
+.cover h1 { font-size: 36pt; line-height: 1.2; margin: 6pt 0; }
+.cover .s { font-size: 13pt; color: #444; }
+.cover table { width: 87%; margin: 28pt 0; }
+.cover .v { font-size: 9.5pt; color: #555; }
+</style>
+</head>
+<body>
+<div class="cover">
+<img src="../../icons/icon.svg" alt="">
+<p class="k">USER GUIDE</p>
+<h1>Setup Procedures</h1>
+<p class="s">How to write, approve and print setup procedures for products and machines.</p>
+<table>
+<tr><th>Your role</th><th>Read these sections</th></tr>
+<tr><td><b>Author</b>: you write procedures</td><td>1 and 2</td></tr>
+<tr><td><b>Approver</b>: you examine and approve procedures</td><td>1 and 3</td></tr>
+<tr><td><b>Admin</b>: you manage the app</td><td>1, 2 and 4</td></tr>
+</table>
+<p class="v">For app version 1.14.0 and later. Refer to Settings → About for the version of your app.<br>This guide is written in ASD-STE100 Simplified Technical English (STE).</p>
+</div>
+
+<h2>Contents</h2>
+<ol>
+<li>Getting started (all users)</li>
+<li>Authors: write a procedure, make a PDF, get approval, make a backup, spare parts, daily reports</li>
+<li>Approvers: examine and sign a request</li>
+<li>Admins: logs, codes and PDF references</li>
+<li>Troubleshooting</li>
+</ol>
+
+<h3>Words in this guide</h3>
+<table>
+<tr><th>Word</th><th>Meaning in this guide</th></tr>
+<tr><td><b>Select</b></td><td>Click with the mouse, or touch with your finger.</td></tr>
+<tr><td><b>Type</b></td><td>Write with the keyboard.</td></tr>
+<tr><td><b>Procedure</b></td><td>The setup procedure of one product or one machine.</td></tr>
+<tr><td>⋮ <b>menu</b></td><td>The button with three dots. It opens a list of more actions.</td></tr>
+<tr><td><b>Badge</b></td><td>The coloured label next to the name of a procedure. It shows the approval status.</td></tr>
+<tr><td><b>Code</b></td><td>Your personal access code. It gives access to the app.</td></tr>
+</table>
+
+<h2>1 Getting started</h2>
+
+<h3>1.1 Open the app</h3>
+<ol>
+<li>Open the web address of the app in Chrome, Edge, Firefox or Safari.</li>
+<li>If you have the app files, open the file <code>index.html</code>.</li>
+</ol>
+<p>After you open the app one time, it also works without an internet connection.</p>
+<p>You can install the app. Then it opens from its own icon, without the browser bars. The icon is a gear with step lines.</p>
+
+<h4>Install the app</h4>
+<ol>
+<li>Open the app from its web address.</li>
+<li>Select ⚙ in the top bar.</li>
+<li>Go to <b>Install as an app</b>.</li>
+<li>Do the instructions for your device. The table below gives them.</li>
+</ol>
+<table>
+<tr><th>Device</th><th>Instructions</th></tr>
+<tr><td>Chrome or Edge (computer or Android)</td><td>Select <b>Install app</b>. Then select <b>Install</b> in the box from the browser.</td></tr>
+<tr><td>iPhone or iPad (Safari)</td><td>Select <b>Share</b>. Then select <b>Add to Home Screen</b>.</td></tr>
+<tr><td>Other browsers</td><td>Open the browser menu. Select <b>Install app</b> or <b>Add to Home screen</b>.</td></tr>
+</table>
+<div class="note"><b>NOTE:</b> If you open the file <code>index.html</code>, you cannot install the app. When the app is installed, Settings shows "Installed".</div>
+<div class="caution"><b>CAUTION:</b> On an iPhone or iPad, the installed app keeps its own data. It does not show the data from Safari. Before you start, export a full backup in Safari. Then import it in the installed app.</div>
+<figure style="width: 60%"><img src="img/03-1a.png" alt=""><figcaption>Settings: Install as an app</figcaption></figure>
+<div class="note"><b>NOTE:</b> The app keeps your data in this browser only. The app saves your work while you type. All persons who use this browser see the same procedures. Refer to 2.10 for backups.</div>
+
+<h3>1.2 Log in</h3>
+<ol>
+<li>Type your code.</li>
+<li>Select <b>Log in</b>.</li>
+<li>On the <b>Who are you?</b> page, type your name.</li>
+<li>If the device is only for you, select <b>This is my own device</b>.</li>
+<li>Select <b>Continue</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> Capital letters, spaces and dashes in the code are not important. The app shows your name at the top of each page. The app records your name with your work.</div>
+<div class="caution"><b>CAUTION:</b> Do not select <b>This is my own device</b> on a shared computer. If you do, other persons can use your login.</div>
+<div class="pair"><figure><img src="img/04-1a.png" alt="" style="width: 98%"><figcaption>Log in with your code</figcaption></figure><figure><img src="img/04-1b.png" alt="" style="width: 98%"><figcaption>Type your name</figcaption></figure></div>
+
+<h3>1.3 Pages for each code</h3>
+<table>
+<tr><th>Code</th><th>First page</th><th>You can</th></tr>
+<tr><td><b>Access code</b> (author)</td><td>Home page</td><td>Write procedures. Make PDFs. Request approvals. Make backups.</td></tr>
+<tr><td><b>Admin code</b></td><td>Home page</td><td>Do all the tasks of an author. Open the logs. Clear all saved data.</td></tr>
+<tr><td><b>Approver code</b></td><td>Approvals page</td><td>Examine approval requests. Sign decisions.</td></tr>
+</table>
+
+<h3>1.4 The top bar</h3>
+<table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td><b>Company logo</b> (or company name)</td><td>Opens the Home page. If there is no logo, the company name shows. If there is no company name, "Setup Procedures" shows.</td></tr>
+<tr><td>✓ <b>Saved</b></td><td>Shows that the app saved your work. "Not saved" in red shows that the storage is full.</td></tr>
+<tr><td>⚙</td><td>Opens Settings: company details, backup, an overview of the procedures, appearance (light or dark), keyboard shortcuts, the version of the app, help, storage and logs.</td></tr>
+<tr><td><b>Button with your initials</b></td><td>Shows your name and role. Contains <b>Log out</b>.</td></tr>
+</table>
+<figure style="width: 100%"><img src="img/05-1a.png" alt=""><figcaption>The top bar with the menu of your initials</figcaption></figure>
+
+<h3>1.5 Log out</h3>
+<ol>
+<li>Select the button with your initials.</li>
+<li>Select <b>Log out</b>.</li>
+</ol>
+<p>Always log out when you stop work on a shared computer.</p>
+<div class="note"><b>NOTE:</b> After 30 minutes without activity, the app logs you out automatically. One minute before, a message shows. Select <b>Stay logged in</b> to continue. The app keeps all your work.</div>
+<div class="pair"><figure><img src="img/06-1a.png" alt="" style="width: 98%"><figcaption>The message before the automatic log-out</figcaption></figure><figure><img src="img/06-1b.png" alt="" style="width: 98%"><figcaption>The login page after the automatic log-out</figcaption></figure></div>
+<p>Do not give your code to other persons. The app records your code with all your work and all your PDFs.</p>
+
+<h2>2 Authors</h2>
+
+<h3>2.1 Set up the company (first time only)</h3>
+<p>The first person who logs in on a computer sets up the company. The company details show on each PDF.</p>
+<ol>
+<li>Select ＋ <b>Add logo</b>.</li>
+<li>Select the image file of the company logo.</li>
+<li>Type the company name.</li>
+<li>Type the name of a department.</li>
+<li>To add more departments, select ＋ <b>Add department</b>.</li>
+<li>Select <b>Continue</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> To change the company details later, select ⚙, then <b>Edit company details</b>.</div>
+<figure style="width: 78%"><img src="img/07-1a.png" alt=""><figcaption>Company setup</figcaption></figure>
+
+<h3>2.2 The Home page</h3>
+<p>The Home page has a search box and four buttons: <b>Products</b>, <b>Machines</b>, <b>Daily reports</b> and <b>Spare parts</b>.</p>
+<p>If procedures wait for approval or are rejected, a line shows at the top, for example "1 waiting". Select <b>Open approvals</b> to open the Approvals page.</p>
+<p>If you must make a backup, a line shows at the top, for example "Last backup: 9 days ago". Select <b>Back up now</b> to make the backup.</p>
+<p>If you write daily reports and the report of yesterday is not there, a line shows at the top. Select <b>Write it</b> to write that report.</p>
+<p>To find a procedure or a spare part:</p>
+<ol>
+<li>Type a part of the name, code, line, department, part number or location in the search box.</li>
+<li>Select a result. Or, push Enter to open the first result.</li>
+</ol>
+<div class="note"><b>NOTE:</b> To clear the search box, select ✕.</div>
+<p><b>Recently opened</b> is below the four cards. It shows the last five products, machines and spare parts that you opened in this browser. Select one to open it.</p>
+<ul>
+<li>To see up to ten items, select <b>Show all</b>.</li>
+<li>To remove all items from the list, select <b>Clear</b>.</li>
+</ul>
+<p>To keep a procedure or spare part on the Home page:</p>
+<ol>
+<li>Open the procedure or the spare part.</li>
+<li>Select ⋮.</li>
+<li>Select <b>Pin to Home</b>.</li>
+</ol>
+<p>The item shows below <b>Pinned</b>, above <b>Recently opened</b>. To remove it, select ⋮ → <b>Unpin from Home</b>.</p>
+<div class="note"><b>NOTE:</b> Each browser keeps its own pinned and recently opened items.</div>
+<figure style="width: 70%"><img src="img/08-1a.png" alt=""><figcaption>Home: Pinned and Recently opened</figcaption></figure>
+<div class="pair"><figure><img src="img/09-1a.png" alt="" style="width: 56%"><figcaption>The Home page</figcaption></figure><figure><img src="img/09-1b.png" alt="" style="width: 98%"><figcaption>Home: ✓ Saved and the reminder for yesterday</figcaption></figure></div>
+
+<h3>2.3 Add a product or a machine</h3>
+<p>To add a product:</p>
+<ol>
+<li>On the Home page, select <b>Products</b>.</li>
+<li>Select ⋮ → ＋ <b>New line</b>. A box opens.</li>
+<li>Type the name of the line, for example "Line 3".</li>
+<li>Select <b>Add</b>. The new line opens.</li>
+<li>Select ⋮ → ＋ <b>New product</b>. The product page opens.</li>
+<li>Type the name of the product in <b>Product name</b>.</li>
+</ol>
+<p>Result: the app keeps the product. <b>Prepared by</b> shows your name.</p>
+<div class="note"><b>NOTE:</b> If the line name is empty or already in use, the box shows a message. Change the name, or select <b>Cancel</b>.</div>
+<div class="note"><b>NOTE:</b> Use the same line names on all computers. When you import products, the app puts them in the line with the same name.</div>
+<p>To add a machine:</p>
+<ol>
+<li>On the Home page, select <b>Machines</b>.</li>
+<li>Select ⋮ → ＋ <b>New machine</b>. The machine page opens.</li>
+<li>Type the name of the machine in <b>Machine name</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> If you go back and you did not fill in anything, the app removes the new product or machine. When a list is empty, the ＋ <b>New</b> button is also on the page.</div>
+<div class="pair"><figure><img src="img/10-1a.png" alt="" style="width: 60%"><figcaption>New line: the name box</figcaption></figure><figure><img src="img/10-1b.png" alt="" style="width: 60%"><figcaption>A new product page</figcaption></figure></div>
+<figure style="width: 36%"><img src="img/10-2a.png" alt=""><figcaption>Line page: ⋮ menu</figcaption></figure>
+
+<h4>Change the order of the lists</h4>
+<p>The lists of lines, products and machines have an order. Select ⋮ on the list page. Then select one of these items:</p>
+<table>
+<tr><th>Menu item</th><th>Function</th></tr>
+<tr><td><b>Manual</b></td><td>Shows the list in your order.</td></tr>
+<tr><td><b>Name A–Z</b></td><td>Shows the list by name. "Line 2" comes before "Line 10". Your manual order does not change.</td></tr>
+<tr><td><b>Edit order…</b></td><td>Lets you move the cards. The order changes to <b>Manual</b>.</td></tr>
+</table>
+<p>To change the manual order:</p>
+<ol>
+<li>Select ⋮ → <b>Edit order…</b>.</li>
+<li>Hold the ⠿ handle of a card.</li>
+<li>Drag the card to its new position.</li>
+<li>Release the card.</li>
+<li>Select <b>Done</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> You can also move a card with its up and down buttons. Each list keeps its order choice in this browser. The Export &amp; import page and <b>Download all PDFs (ZIP)</b> use the same order.</div>
+<div class="pair"><figure><img src="img/11-1a.png" alt="" style="width: 58%"><figcaption>Edit order: drag a card</figcaption></figure><figure><img src="img/11-1b.png" alt="" style="width: 58%"><figcaption>Machines: ⋮ menu</figcaption></figure></div>
+
+<h3>2.4 The procedure page</h3>
+<p>These items show next to the name of the procedure:</p>
+<table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td><b>Badge</b></td><td>Shows the approval status: Draft, Waiting, Approved or Rejected. Select the badge to see the details.</td></tr>
+<tr><td><b>?</b></td><td>Opens a short help.</td></tr>
+<tr><td>⋮</td><td>Opens the menu: PDF, approval, duplicate, export and delete.</td></tr>
+</table>
+<p>The page has sections. Select the title of a section to close it or to open it. The number at the right shows the quantity of items in the section. The app keeps closed sections closed on this computer.</p>
+<figure style="width: 80%"><img src="img/12-1a.png" alt=""><figcaption>The top of a product page</figcaption></figure>
+
+<h3>2.5 Fill in the procedure</h3>
+
+<h4>2.5.1 Details</h4>
+<ol>
+<li>Make sure that the name is correct.</li>
+<li>Select the department.</li>
+<li>Type the product code. For a machine, type the machine ID or asset number.</li>
+<li>Type the revision.</li>
+<li>For a product, type general information in <b>Notes</b>, if necessary.</li>
+</ol>
+<div class="note"><b>NOTE:</b> Increase the revision number each time that you change the procedure. Then, the operators can identify the printed copies. The notes print at the top of the PDF.</div>
+
+<h4>2.5.2 Photos</h4>
+<ol>
+<li>In <b>Product photos</b>, select ＋ <b>Add photo</b>.</li>
+<li>Select one or more images.</li>
+<li>Do steps 1 and 2 again for <b>Packaging photos</b>.</li>
+</ol>
+<p>To remove a photo, select ✕ on the photo.</p>
+<div class="note"><b>NOTE:</b> For a machine, the sections are <b>Machine photos</b> and <b>Control panel / nameplate photos</b>.</div>
+
+<h4>2.5.3 Safety equipment</h4>
+<ol>
+<li>Select each item of safety equipment that the operator must wear.</li>
+<li>If necessary, type other items in <b>Other safety equipment</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> Each item prints as a safety sign at the top of the PDF.</div>
+
+<h4>2.5.4 Tools</h4>
+<ol>
+<li>Select ＋ <b>Add tool</b>.</li>
+<li>Type the name of the tool.</li>
+<li>Type the size or the specification.</li>
+<li>To add the next tool, push Enter.</li>
+</ol>
+<p>To remove a tool, select ✕ on its row.</p>
+
+<h4>2.5.5 Machine settings (machines only)</h4>
+<ol>
+<li>Select ＋ <b>Add setting</b>.</li>
+<li>Type the name of the parameter, for example "Stroke rate".</li>
+<li>Type the value, for example "60".</li>
+<li>Type the unit, for example "strokes/min".</li>
+<li>To add the next setting, push Enter.</li>
+</ol>
+<div class="note"><b>NOTE:</b> The settings print as a table after the tools.</div>
+
+<h4>2.5.6 Table (products only)</h4>
+<p>A product can have one table with your own heading, columns and rows. Use it for machine settings, sizes or speeds.</p>
+<ol>
+<li>Select ＋ <b>Add table</b>.</li>
+<li>Type the heading of the table.</li>
+<li>Type a heading for each column.</li>
+<li>Type the values in the cells. To go to the cell below, push Enter.</li>
+<li>To add a row, select ＋ <b>Add row</b>.</li>
+<li>To add a column, select ＋ <b>Add column</b>. A table can have a maximum of 6 columns.</li>
+</ol>
+<p>To remove a row or a column, select ✕ next to it. To remove all of the table, select <b>Remove table</b>.</p>
+<div class="note"><b>NOTE:</b> The table prints after the tools. Empty rows do not print. If a product had machine settings before version 1.14.0, they show in this table.</div>
+<figure style="width: 67%"><img src="img/14-1a.png" alt=""><figcaption>Safety equipment, tools and the table of a product</figcaption></figure>
+
+<h4>2.5.7 Steps</h4>
+<p>Write one step for each action.</p>
+<ol>
+<li>Type a short headline. The headline is optional.</li>
+<li>Type the description of the action.</li>
+<li>Include the values in the description, for example the torque or the program number.</li>
+<li>To add photos to the step, select ＋ <b>Add photo</b>.</li>
+<li>To add the next step, select ＋ <b>Add step</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> A step can have a maximum of 3 photos. The app changes the step numbers automatically. On a computer, you can also drag a step by its handle ⠿ to a different position.</div>
+<p>The ⋮ menu of a step has these items:</p>
+<table>
+<tr><th>Item</th><th>Function</th></tr>
+<tr><td><b>Move up</b> / <b>Move down</b></td><td>Moves the step one position.</td></tr>
+<tr><td><b>Insert step below</b></td><td>Adds a new step after this step.</td></tr>
+<tr><td><b>Add sub-step</b></td><td>Adds a sub-step (for example 2.1) in this step.</td></tr>
+<tr><td><b>Add warning or note</b></td><td>Adds a box for a warning, a caution or a note.</td></tr>
+<tr><td><b>Delete step</b></td><td>Removes the step.</td></tr>
+</table>
+<div class="note"><b>NOTE:</b> Each sub-step has a ⋮ menu also: <b>Move up</b>, <b>Move down</b>, <b>Add warning or note</b> and <b>Delete sub-step</b>.</div>
+<figure style="width: 80%"><img src="img/15-1a.png" alt=""><figcaption>The ⋮ menu of a step</figcaption></figure>
+<p>To add a warning, a caution or a note:</p>
+<ol>
+<li>Select ⋮ on the step.</li>
+<li>Select <b>Add warning or note</b>.</li>
+<li>Select the type.</li>
+<li>Type the text.</li>
+</ol>
+<table>
+<tr><th>Type</th><th>Colour</th><th>Use it for</th></tr>
+<tr><td><b>Warning</b></td><td>Red</td><td>A risk of injury to persons.</td></tr>
+<tr><td><b>Caution</b></td><td>Orange</td><td>A risk of damage to the machine, the tool or the part.</td></tr>
+<tr><td><b>Note</b></td><td>Blue</td><td>Useful information.</td></tr>
+</table>
+<figure style="width: 19%"><img src="img/16-1a.png" alt=""><figcaption>Steps with a warning, a caution, sub-steps and photos</figcaption></figure>
+<p>To see a step photo in a large size, select it. Then you can:</p>
+<ul>
+<li>Select ✎ <b>Mark up</b> to draw on the photo (refer to 2.6).</li>
+<li>Select <b>Remove</b> to remove the photo.</li>
+<li>Select ◀ <b>Move left</b> or <b>Move right</b> ▶ to change the print order of the photos.</li>
+<li>Select <b>Close</b>.</li>
+</ul>
+<figure style="width: 35%"><img src="img/17-1a.png" alt=""><figcaption>A step photo in a large size (phone)</figcaption></figure>
+
+<h4>2.5.8 Sign-off</h4>
+<ol>
+<li>Type the time required, in hours and minutes.</li>
+<li>Type the number of technicians.</li>
+</ol>
+<div class="note"><b>NOTE:</b> If you keep these boxes empty, you can write the values by hand on the printed PDF. The app fills in <b>Approved by</b> after the approval.</div>
+<figure style="width: 80%"><img src="img/17-2a.png" alt=""><figcaption>Sign-off</figcaption></figure>
+
+<h3>2.6 Mark up a photo</h3>
+<ol>
+<li>Open the photo:
+<ul>
+<li>For a product or packaging photo, select ✎ on the photo.</li>
+<li>For a step photo, select the photo, then select ✎ <b>Mark up</b>.</li>
+</ul></li>
+<li>Select a tool: <b>Arrow</b>, <b>Circle</b> or <b>Number</b>.</li>
+<li>Select a colour.</li>
+<li>Draw the mark. For an arrow, drag from the start to the point. For a circle, drag across the part.</li>
+<li>For a number, select the position. The numbers go up by one each time.</li>
+<li>Select <b>Save</b>.</li>
+</ol>
+<div class="note"><b>NOTE: Undo</b> removes the last mark. <b>Clear</b> removes all marks. <b>Cancel</b> closes the editor without changes.</div>
+<figure style="width: 80%"><img src="img/18-1a.png" alt=""><figcaption>The markup editor</figcaption></figure>
+
+<h3>2.7 Make a PDF</h3>
+<figure style="width: 80%"><img src="img/19-1a.png" alt=""><figcaption>The ⋮ menu of a procedure</figcaption></figure>
+<ol>
+<li>Make sure that <b>Prepared by</b> has a name.</li>
+<li>Select ⋮ next to the name of the procedure.</li>
+<li>If necessary, select <b>Add watermark to the PDF</b>.</li>
+<li>If necessary, select the <b>DRAFT mark</b>: large, small or none.</li>
+<li>Select the photo size.</li>
+<li>Select <b>Download PDF</b>.</li>
+<li>If a list of missing items shows, read the list.</li>
+<li>Select <b>OK</b> to make the PDF. Or, select <b>Cancel</b> and correct the procedure.</li>
+</ol>
+<div class="note"><b>NOTE:</b> Until the approval, the PDF has a red DRAFT watermark. With <b>DRAFT mark</b>, you can make it small, in the header, or remove it. The file name, the footer and the <b>Approved by</b> box always show that the PDF is a draft.</div>
+<p>To make the PDFs of all products in a line:</p>
+<ol>
+<li>Open the line.</li>
+<li>Select ⋮.</li>
+<li>Select <b>Download all PDFs (ZIP)</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> The ⋮ menu of the Machines page has the same item for all machines. The file name of a PDF shows the name, code, revision and date, for example "Widget A - WA-100-B - Rev 4 - 2026-11-27.pdf". A draft also shows "DRAFT".</div>
+<div class="pair"><figure><img src="img/20-1a.png" alt="" style="width: 96%"><figcaption>Draft PDF, page 1</figcaption></figure><figure><img src="img/20-1b.png" alt="" style="width: 96%"><figcaption>Draft PDF, page 2</figcaption></figure><figure><img src="img/20-1c.png" alt="" style="width: 96%"><figcaption>Approved PDF: sign-off</figcaption></figure></div>
+
+<h3>2.8 Get approval</h3>
+<p>To request approval:</p>
+<ol>
+<li>Select ⋮.</li>
+<li>Select <b>Request approval</b>.</li>
+<li>Select the approver.</li>
+<li>Type the email address of the approver.</li>
+<li>Make sure that your name is correct.</li>
+<li>Type your email address.</li>
+<li>Select <b>Save request and open email</b>.</li>
+<li>Attach the saved file to the email. The file is in your Downloads folder.</li>
+<li>Send the email.</li>
+</ol>
+<p>Result: the badge shows <b>Waiting</b>.</p>
+<div class="pair"><figure><img src="img/21-1a.png" alt="" style="width: 98%"><figcaption>Request approval</figcaption></figure><figure><img src="img/21-1b.png" alt="" style="width: 98%"><figcaption>Waiting for approval</figcaption></figure></div>
+<p>When the approver sends the reply:</p>
+<ol>
+<li>Save the .json file from the email.</li>
+<li>Open the procedure.</li>
+<li>Select ⋮.</li>
+<li>Select <b>Import approval file</b>.</li>
+<li>Select the .json file.</li>
+</ol>
+<div class="note"><b>NOTE:</b> You can also import the file on the Approvals page. Select ⚙, then <b>Open approvals</b>.</div>
+<p>Result:</p>
+<ul>
+<li><b>Approved</b>: the PDF has no watermark. The PDF shows the name of the approver and "digital signature checked".</li>
+<li><b>Rejected</b>: select the badge and read the comment. Correct the procedure. Then request approval again.</li>
+</ul>
+<div class="pair"><figure><img src="img/21-2a.png" alt="" style="width: 98%"><figcaption>Rejected, with the comment</figcaption></figure><figure><img src="img/21-2b.png" alt="" style="width: 98%"><figcaption>Approved</figcaption></figure></div>
+<div class="note"><b>NOTE:</b> If you change an approved procedure, it becomes a draft again. This includes the text, the photos, the notes, the tools, the table, the settings and the revision. Undo the change, or request approval again.</div>
+
+<h4>Revision history</h4>
+<p>When you import an approval, the app keeps a full copy of the approved revision. The copy includes the photos and the signed approval. The app keeps the last 20 revisions.</p>
+<p>The <b>Revision history</b> section is at the bottom of the procedure page. Each revision has these buttons:</p>
+<table>
+<tr><th>Button</th><th>Function</th></tr>
+<tr><td><b>PDF</b></td><td>Downloads the PDF of that revision, as it was approved.</td></tr>
+<tr><td><b>Changes</b></td><td>Shows the changes from that revision to the next revision. For the newest revision, it shows the changes since the approval.</td></tr>
+</table>
+<p>The badge <b>In use</b> shows the revision that agrees with the procedure now.</p>
+<div class="note"><b>NOTE:</b> Backups keep the revision history. Approval requests do not include it.</div>
+<figure style="width: 50%"><img src="img/22-1a.png" alt=""><figcaption>Revision history</figcaption></figure>
+
+<h3>2.9 Questions, undo and shortcuts</h3>
+<p>Before the app deletes or replaces data, it asks a question in a box. Select the main button to continue. Select <b>Cancel</b> to stop.</p>
+<p>After you remove or replace an item, an <b>Undo</b> button shows at the bottom of the page for 10 seconds.</p>
+<ol>
+<li>To cancel the last change, select <b>Undo</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> On a computer, Ctrl+Z (⌘Z on a Mac) also does an undo when you do not type in a box. If you made more changes after it, the app asks before the undo.</div>
+<p>Keyboard shortcuts on a computer (on a Mac, use ⌘ instead of Ctrl):</p>
+<table>
+<tr><th>Keys</th><th>Function</th></tr>
+<tr><td>Ctrl + P</td><td>Makes the PDF of the open product or machine.</td></tr>
+<tr><td>Ctrl + Enter</td><td>Adds a step after the step that you edit.</td></tr>
+<tr><td>Ctrl + Z</td><td>Undoes the last removal.</td></tr>
+<tr><td>Ctrl + S</td><td>Shows that the app saved your work.</td></tr>
+<tr><td>Esc</td><td>Closes a menu, a photo or a question.</td></tr>
+</table>
+
+<h3>2.10 Backup, export and import</h3>
+<p>To make a full backup:</p>
+<ol>
+<li>Select ⚙.</li>
+<li>Select <b>Quick full backup</b>.</li>
+<li>Keep the .zip file in a safe location.</li>
+</ol>
+<div class="note"><b>NOTE:</b> If you do not make a backup for 7 days, a reminder shows on the Home page.</div>
+<p>To export some procedures:</p>
+<ol>
+<li>Select ⚙.</li>
+<li>Select <b>Export &amp; import</b>.</li>
+<li>On the <b>Export</b> tab, select the items to export.</li>
+<li>Select the export button.</li>
+</ol>
+<p>To import procedures:</p>
+<ol>
+<li>Select ⚙.</li>
+<li>Select <b>Export &amp; import</b>.</li>
+<li>Select the <b>Import</b> tab.</li>
+<li>Select <b>Choose files</b>.</li>
+<li>Select the .zip file.</li>
+<li>Select the items to import.</li>
+<li>Select <b>Import selected</b>.</li>
+</ol>
+<div class="caution"><b>CAUTION:</b> Do not change, rename or move the files in the .zip file. If you do, the app cannot find the photos.</div>
+<div class="pair"><figure><img src="img/24-1a.png" alt="" style="width: 98%"><figcaption>Export</figcaption></figure><figure><img src="img/24-1b.png" alt="" style="width: 98%"><figcaption>Import preview</figcaption></figure></div>
+
+<h3>2.11 Settings</h3>
+<p>Select ⚙ in the top bar to open Settings.</p>
+<table>
+<tr><th>Section</th><th>Function</th></tr>
+<tr><td><b>Company</b></td><td>Change the logo, the company name and the departments.</td></tr>
+<tr><td><b>Backup and sharing</b></td><td>Make a backup. Export or import procedures.</td></tr>
+<tr><td><b>Overview</b></td><td>Shows how many procedures are approved, waiting, rejected or draft. It shows the numbers for each line, for the machines and for each department.</td></tr>
+<tr><td><b>Approvals</b></td><td>Opens the Approvals page. Import the approval files from approvers there.</td></tr>
+<tr><td><b>Appearance</b></td><td>Select <b>Same as the device</b>, <b>Light</b> or <b>Dark</b>.</td></tr>
+<tr><td><b>Install as an app</b></td><td>Installs the app on your device. Refer to 1.1.</td></tr>
+<tr><td><b>Keyboard shortcuts</b></td><td>Shows the shortcuts. This section shows only on a computer.</td></tr>
+<tr><td><b>About</b></td><td>Shows the version of the app and its date, for example "Version 1.0.0". Below the version, <b>What's new in this version</b> shows the changes. To see the changes in earlier versions, select <b>Earlier versions</b>. This link needs an internet connection.</td></tr>
+<tr><td><b>Help</b></td><td>Opens this user guide.</td></tr>
+<tr><td><b>Storage</b></td><td>Shows how much space your data uses.</td></tr>
+</table>
+<figure style="width: 51%"><img src="img/25-1a.png" alt=""><figcaption>Settings</figcaption></figure>
+<figure style="width: 50%"><img src="img/25-2a.png" alt=""><figcaption>Settings: Approvals</figcaption></figure>
+<div class="note"><b>NOTE:</b> In the <b>Overview</b>, "Draft" also includes approved procedures that somebody changed after the approval.</div>
+<figure style="width: 80%"><img src="img/26-1a.png" alt=""><figcaption>Settings: Overview</figcaption></figure>
+<p>After an update, the app shows the <b>What's new</b> box one time. It shows the changes in the new version. Select <b>OK</b> to close it.</p>
+<div class="pair"><figure><img src="img/26-2a.png" alt="" style="width: 98%"><figcaption>The What's new box after an update</figcaption></figure><figure><img src="img/26-2b.png" alt="" style="width: 98%"><figcaption>Settings → About: What's new in this version</figcaption></figure></div>
+
+<h3>2.12 Copy procedures and change lines</h3>
+<table>
+<tr><th>Menu item</th><th>Function</th></tr>
+<tr><td>⋮ → <b>Duplicate</b></td><td>Makes a copy with the name "Name (copy)". The copy opens. The copy is a draft.</td></tr>
+<tr><td>⋮ → <b>Duplicate to another line…</b></td><td>Puts the copy in the line that you select. If the name is free in that line, the copy keeps the same name.</td></tr>
+<tr><td>⋮ → ＋ <b>New product</b> (line page)</td><td>Adds a product to this line. Refer to 2.3.</td></tr>
+<tr><td>⋮ → <b>Use as template</b></td><td>Marks the procedure as a template. Its card shows <b>Template</b>.</td></tr>
+<tr><td>⋮ → ＋ <b>New from template…</b> (line page or Machines page)</td><td>Makes a new procedure from the template that you select. Refer to the steps below.</td></tr>
+<tr><td>⋮ → <b>Rename line</b> (line page)</td><td>Changes the name of the line.</td></tr>
+<tr><td>⋮ → <b>Merge into another line…</b> (line page)</td><td>Moves all products of this line into the line that you select. Then the app removes this line.</td></tr>
+</table>
+<div class="note"><b>NOTE:</b> If a product name is already in the other line, the app adds the old line name, for example "Widget A (Line 2)". <b>Undo</b> is available for these changes.</div>
+<div class="pair"><figure><img src="img/27-1a.png" alt="" style="width: 54%"><figcaption>Duplicate into which line?</figcaption></figure><figure><img src="img/27-1b.png" alt="" style="width: 54%"><figcaption>Merge into which line?</figcaption></figure></div>
+
+<h4>Start a procedure from a template</h4>
+<ol>
+<li>Open the product or machine that you want to use again.</li>
+<li>Select ⋮ → <b>Use as template</b>.</li>
+<li>Open the line page or the Machines page.</li>
+<li>Select ⋮ → ＋ <b>New from template…</b>.</li>
+<li>Select the template. The new procedure opens.</li>
+<li>Type the name of the new procedure.</li>
+</ol>
+<p>Result: the new procedure has the content of the template, for example the steps, the photos, the tools and the spare parts. The name, the code and the approval are empty. The revision is 1.</p>
+<div class="note"><b>NOTE:</b> If you go back and you did not change anything, the app removes the new procedure.</div>
+<figure style="width: 36%"><img src="img/28-1a.png" alt=""><figcaption>Start from which template?</figcaption></figure>
+
+<h3>2.13 Spare parts</h3>
+<p>The <b>Spare parts</b> page keeps one list of spare parts. You make all spare parts there. Each product and each machine then has its own list of parts from this page.</p>
+<p>To make a spare part:</p>
+<ol>
+<li>On the Home page, select <b>Spare parts</b>.</li>
+<li>Select ＋ <b>New part</b>. The part page opens.</li>
+<li>Type the name of the part, for example "Bearing 6204".</li>
+<li>Type the part number.</li>
+<li>To add photos, select ＋ <b>Add photo</b>. A part can have a maximum of 5 photos.</li>
+<li>Type the location, for example "Store 2, rack B, shelf 3".</li>
+<li>If the part is in more locations, select ＋ <b>Add location</b>.</li>
+<li>In <b>Add a line tag</b>, select each line that can use the part.</li>
+</ol>
+<div class="note"><b>NOTE:</b> The app shows the locations that you typed before. Select one to write it the same way. The photos of a part do not print on PDFs.</div>
+<div class="pair"><figure><img src="img/29-1a.png" alt="" style="width: 66%"><figcaption>The Spare parts page</figcaption></figure><figure><img src="img/29-1b.png" alt="" style="width: 60%"><figcaption>A spare part: photos, line tags and Used in</figcaption></figure></div>
+<p>To add a part to a product or a machine:</p>
+<ol>
+<li>Open the product or the machine.</li>
+<li>Open the section <b>Spare parts</b>.</li>
+<li>In <b>Add a spare part</b>, select the part.</li>
+</ol>
+<table>
+<tr><th>Page</th><th>Parts that you can add</th></tr>
+<tr><td><b>Product</b></td><td>The parts that have the tag of its line.</td></tr>
+<tr><td><b>Machine</b></td><td>All parts, with or without a line tag.</td></tr>
+</table>
+<p>A line tag does not add the part to the products. Add the part to each product that uses it. <b>Used in</b> on the part page shows these products and machines.</p>
+<div class="note"><b>NOTE:</b> If you remove a line tag, the products that have the part keep it. Before version 1.14.0, all products of a line had the same parts. These products keep their parts.</div>
+<p>When a part moves, change its location one time. All products and machines show the new location. The activity log keeps the old location.</p>
+<p>The PDF shows the spare parts in a table. To remove the location column from the PDF:</p>
+<ol>
+<li>Select ⋮.</li>
+<li>Clear <b>Print spare part locations</b>.</li>
+</ol>
+<div class="pair"><figure><img src="img/30-1a.png" alt="" style="width: 98%"><figcaption>Spare parts on a product page</figcaption></figure><figure><img src="img/30-1b.png" alt="" style="width: 74%"><figcaption>The PDF options</figcaption></figure></div>
+<p>To find a part, type its name, part number or location in the search box of the Home page. To download the list for Excel, select ⋮ on the Spare parts page. Then select <b>Download the list</b>.</p>
+<div class="note"><b>NOTE:</b> Spare parts are not part of approvals. A change to a part does not change the approval status of a procedure.</div>
+
+<h3>2.14 Daily reports</h3>
+<p>A daily report records the work that you did on one day. Each person has one report for each day.</p>
+<p>To write the report of today:</p>
+<ol>
+<li>On the Home page, select <b>Daily reports</b>.</li>
+<li>Select ＋ <b>Today's report</b>.</li>
+<li>Select <b>Work day</b>, <b>Day off</b> or <b>Vacation</b>.</li>
+</ol>
+<div class="note"><b>NOTE:</b> If the report of today is already there, the app opens it.</div>
+<table>
+<tr><th>Type of day</th><th>What you fill in</th></tr>
+<tr><td><b>Work day</b></td><td>The shift, the work orders that you completed and the other work.</td></tr>
+<tr><td><b>Day off</b></td><td>Nothing. The report shows "Day off".</td></tr>
+<tr><td><b>Vacation</b></td><td>A description, for example "Annual leave, approved by the manager".</td></tr>
+</table>
+<p>To add a work order:</p>
+<ol>
+<li>Select ＋ <b>Add work order</b>.</li>
+<li>Type the W/O number.</li>
+<li>Select the line or the machine.</li>
+<li>Type the description and the remarks.</li>
+<li>Type the time in hours and minutes.</li>
+</ol>
+<p>To add other work, select ＋ <b>Add other work</b>. Type the description, the remarks and the time. The app shows the total time of the day.</p>
+<div class="pair"><figure><img src="img/31-1a.png" alt="" style="width: 50%"><figcaption>The Daily reports page</figcaption></figure><figure><img src="img/31-1b.png" alt="" style="width: 44%"><figcaption>A work day</figcaption></figure></div>
+<div class="pair"><figure><img src="img/32-1a.png" alt="" style="width: 86%"><figcaption>Vacation</figcaption></figure><figure><img src="img/32-1b.png" alt="" style="width: 90%"><figcaption>Day off</figcaption></figure></div>
+<div class="note"><b>NOTE:</b> If you change a work day to a day off or vacation, the app keeps the work orders. The app does not show them. Select <b>Work day</b> again to see them.</div>
+<p>To use a report in an official document:</p>
+<ol>
+<li>Open the report.</li>
+<li>Select <b>Copy report</b>.</li>
+<li>Paste the report into Word or an email.</li>
+</ol>
+<p>The pasted report has a title, the details, numbered tables and the total time.</p>
+<figure style="width: 80%"><img src="img/33-1a.png" alt=""><figcaption>A report pasted into a document</figcaption></figure>
+<table>
+<tr><th>Task</th><th>Procedure</th></tr>
+<tr><td>Make a PDF of one day</td><td>Open the report. Select ⋮, then <b>Download PDF</b>.</td></tr>
+<tr><td>Find a report</td><td>Type a W/O number, a word or a machine in the search box.</td></tr>
+<tr><td>Copy a week or a month</td><td>Set the <b>From</b> and <b>To</b> dates. Select ⋮, then <b>Copy the reports shown</b>.</td></tr>
+<tr><td>Make a file for Excel</td><td>Set the dates. Select ⋮, then <b>Download the reports shown</b>.</td></tr>
+</table>
+<p>The list shows one section for each month. Select the title of a month to open it or to close it. The newest month is open. The title shows the days and the total time of the month.</p>
+<div class="note"><b>NOTE:</b> When you search or set dates, all months are open.</div>
+<figure style="width: 26%"><img src="img/34-1a.png" alt=""><figcaption>The reports in months</figcaption></figure>
+<p>If you change the date of a report to a date that already has a report, the app asks a question. Select <b>Open that report</b> to go to that report. The first report keeps its date.</p>
+<figure style="width: 39%"><img src="img/35-1a.png" alt=""><figcaption>The date already has a report</figcaption></figure>
+<div class="note"><b>NOTE:</b> You see only your own reports. Admins see the reports of all persons on this computer.</div>
+
+<h4>2.14.1 Monthly summary</h4>
+<p>The monthly summary shows the days, the work and the time for each line or machine in one month.</p>
+<ol>
+<li>On the Daily reports page, select <b>Monthly summary</b>.</li>
+<li>Select the month.</li>
+<li>To use the summary in a document, select <b>Copy summary</b>.</li>
+<li>Paste the summary into Word or an email.</li>
+</ol>
+<div class="note"><b>NOTE:</b> You can also select <b>Monthly summary of …</b> at the end of each month in the list.</div>
+<p>"Days not written" shows the days of the month without a report. Mark the days without work as <b>Day off</b>.</p>
+<div class="pair"><figure><img src="img/36-1a.png" alt="" style="width: 54%"><figcaption>The monthly summary</figcaption></figure><figure><img src="img/36-1b.png" alt="" style="width: 98%"><figcaption>The summary pasted into a document</figcaption></figure></div>
+
+<h2>3 Approvers</h2>
+<p>You examine procedures and approve or reject them. Your approver code is your signature. Without the code, nobody can make or change an approval.</p>
+<ol>
+<li>Save the request file (Approval request - … .zip) from the email of the author.</li>
+<li>Log in with your approver code.</li>
+<li>Type your name.</li>
+<li>On the <b>Approvals</b> page, select <b>Choose request file</b>.</li>
+<li>Select the .zip file.</li>
+<li>Select <b>Download PDF to review</b>.</li>
+<li>Examine the procedure in the PDF.</li>
+<li>Select <b>Approve</b> or <b>Reject</b>.</li>
+<li>If you reject the procedure, type a comment. Tell the author what to change.</li>
+<li>Make sure that your name is correct. The PDF shows this name in "Approved by".</li>
+<li>Select <b>Sign and save decision</b>.</li>
+<li>Attach the saved .json file to the email that opens.</li>
+<li>Send the email to the author.</li>
+</ol>
+<div class="note"><b>NOTE:</b> The app only opens the request file to examine it. The app does not save the procedure on your computer. If you load the page again, the app asks for your code again before you sign.</div>
+<p>Do not send your approver code by email. Log out when you finish.</p>
+<div class="pair"><figure><img src="img/37-1a.png" alt="" style="width: 98%"><figcaption>Examine a request</figcaption></figure><figure><img src="img/37-1b.png" alt="" style="width: 98%"><figcaption>Decision saved: attach the file to the email</figcaption></figure></div>
+
+<h2>4 Admins</h2>
+<p>Admins can do all the tasks of an author. Admins can also open the logs and clear all saved data. These items are in ⚙ <b>Settings</b>.</p>
+<figure style="width: 51%"><img src="img/38-1a.png" alt=""><figcaption>Settings (admin)</figcaption></figure>
+
+<h3>4.1 Logs</h3>
+<ol>
+<li>Select ⚙.</li>
+<li>Select <b>Open logs</b>.</li>
+<li>Select a tab.</li>
+</ol>
+<table>
+<tr><th>Tab</th><th>Contents</th></tr>
+<tr><td><b>Activity</b></td><td>Logins, log-outs and failed logins. New and changed procedures, with the changes. Approvals, deletions, exports and imports. Changes to the PDF options: watermark, DRAFT mark, photo size and spare part locations.</td></tr>
+<tr><td><b>Print log</b></td><td>Each PDF: date, procedure, revision, status and the person who made it. The status shows the DRAFT mark, for example "Draft (no mark)". To show only some PDFs, select <b>All</b>, <b>Approved</b>, <b>Drafts</b> or <b>No mark</b>.</td></tr>
+<tr><td><b>Code usage</b></td><td>For each code: logins, last login, PDFs and the names used with the code.</td></tr>
+</table>
+<div class="note"><b>NOTE:</b> Each computer keeps its own logs. Each tab has a filter and a <b>Download (Excel / CSV)</b> button.</div>
+<figure style="width: 45%"><img src="img/39-1a.png" alt=""><figcaption>Activity log</figcaption></figure>
+<div class="pair"><figure><img src="img/39-2a.png" alt="" style="width: 98%"><figcaption>Print log</figcaption></figure><figure><img src="img/39-2b.png" alt="" style="width: 62%"><figcaption>Code usage</figcaption></figure></div>
+
+<h3>4.2 Manage codes</h3>
+<ul>
+<li>To add, remove or change codes, use <code>npm run code</code>, <code>npm run admin</code> or <code>npm run approver</code> in the project folder. Then publish the change.</li>
+<li>A removed code stops working. Approvals signed with a removed approver code are not valid.</li>
+<li>Give each person only his or her own code. Use the handout cards.</li>
+</ul>
+
+<h3>4.3 Find the code that made a PDF</h3>
+<p>Each PDF has a hidden reference to the code that made it. Approved PDFs also have a reference to the approver code. The reference is in three locations:</p>
+<ul>
+<li>In the file properties (Keywords).</li>
+<li>As hidden text. Search the PDF for "Ref".</li>
+<li>As small tracking dots at the top and bottom of each page. The dots stay on printed copies.</li>
+</ul>
+<p>The codes PDF tells you how to read the references.</p>
+
+<h2>5 Troubleshooting</h2>
+<table>
+<tr><th>Problem</th><th>Possible cause</th><th>Action</th></tr>
+<tr><td>"That code is not right"</td><td>The code is not correct.</td><td>Type the code again. If the problem continues, speak to an admin.</td></tr>
+<tr><td>"Your code no longer works"</td><td>An admin removed the code.</td><td>Get a new code from an admin.</td></tr>
+<tr><td>The app logged you out</td><td>30 minutes without activity.</td><td>Log in again. The app kept your work.</td></tr>
+<tr><td>The PDF shows DRAFT</td><td>The procedure is not approved, or somebody changed it after the approval.</td><td>Select the badge and read the details. To change the large DRAFT, select a different <b>DRAFT mark</b> in the ⋮ menu.</td></tr>
+<tr><td>"This approval is for … but it has been changed since"</td><td>Somebody changed the procedure after the request.</td><td>Request approval again.</td></tr>
+<tr><td>"This approval file has been changed since it was signed"</td><td>Somebody changed the file.</td><td>Ask the approver to send the file again.</td></tr>
+<tr><td>"…not (or no longer) on the list of approvers"</td><td>An admin removed the approver code.</td><td>Speak to an admin.</td></tr>
+<tr><td>The email has no attachment</td><td>The app cannot attach files.</td><td>Attach the saved file from your Downloads folder.</td></tr>
+<tr><td>Photos are missing after an import</td><td>Somebody changed the files in the .zip file.</td><td>Read the list of missing photos. Use the original .zip file.</td></tr>
+<tr><td>You cannot find Log out, Backup, Approvals or Logs</td><td>These items moved in the new layout.</td><td>Log out: select your initials. Backup, approvals and logs: select ⚙. PDF and approval: select ⋮.</td></tr>
+<tr><td>"Storage is full"</td><td>The browser has no more space.</td><td>Make a backup. Then remove photos or old procedures.</td></tr>
+<tr><td>The installed app on an iPhone has no data</td><td>The installed app keeps its own data, separate from Safari.</td><td>Export a full backup in Safari. Import it in the installed app.</td></tr>
+<tr><td>The procedures are not there</td><td>You use a different browser or computer.</td><td>Use the same browser and computer. Or, import your last backup.</td></tr>
+</table>
+</body>
+</html>
