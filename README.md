@@ -256,7 +256,7 @@ panels (**?**). When the app changes, update both.
    On a machine, under **Machine settings**, press **＋ Add setting** for each parameter,
    value and unit (for example "Mould temperature · 220 · °C"). They print as a table after
    the tools. A product has a free **Table** instead: press **＋ Add table**, give it a
-   heading, then use **＋ Add row** and **＋ Add column** (up to 6 columns; Enter goes to the
+   heading, then use **＋ Add row** and **＋ Add column** (up to 10 columns; Enter goes to the
    cell below). Machine settings that a product already had show in this table. A product
    also has a **Notes** box under the code and revision; it prints at the top of the PDF.
    Under **Spare parts** you see the parts of this product or machine and where they are

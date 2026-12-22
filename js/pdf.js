@@ -414,11 +414,38 @@ async function mkPdf(o) {
     });
     y += 4;
   }
+  // Column widths for a table with many columns: each fits its longest word,
+  // and the rest of the page width is shared. If that is too wide, all
+  // columns shrink in proportion (long words then break).
+  const fitCols = (rows, n, hs, bs, pad) => {
+    const w = Array(n).fill(8);
+    rows.forEach((r, i) => {
+      d.setFont("helvetica", i ? "normal" : "bold");
+      d.setFontSize(i ? bs : hs);
+      r.forEach((v, c) =>
+        String(v || "")
+          .split(/\s+/)
+          .forEach(
+            (t) => (w[c] = Math.max(w[c], d.getTextWidth(t) + 2 * pad + 0.2)),
+          ),
+      );
+    });
+    const sum = w.reduce((a, b) => a + b, 0);
+    return w.map((x) => (sum > CW ? (x * CW) / sum : x + (CW - sum) / n));
+  };
   // A table under its own heading. heads: null = no heading row; bold: the
   // column in bold.
   const grid = (title, heads, cols, rows, bold) => {
     sec(title);
-    const split = (v, c) => d.splitTextToSize(v, cols[c] - 4);
+    // More than 6 columns: smaller text, so words still fit.
+    const small = cols.length > 6,
+      pad = small ? 1.2 : 2,
+      hs = small ? 7.5 : 9,
+      bs = small ? 8 : 10,
+      hstep = small ? 3.4 : 4,
+      bstep = small ? 3.7 : 4.6;
+    if (small) cols = fitCols([heads || [], ...rows], cols.length, hs, bs, pad);
+    const split = (v, c) => d.splitTextToSize(v, cols[c] - 2 * pad);
     const line = (cells, h, size, step, style) => {
       let x = M;
       d.setDrawColor(...K);
@@ -429,7 +456,7 @@ async function mkPdf(o) {
         d.rect(x, y, cols[c], h);
         d.setFont("helvetica", style(c));
         lines.forEach((l, k) =>
-          d.text(l, x + 2, y + (size == 9 ? 5.4 : 5.8) + k * step),
+          d.text(l, x + pad, y + (size == hs ? 5.4 : 5.8) + k * step),
         );
         x += cols[c];
       });
@@ -440,24 +467,25 @@ async function mkPdf(o) {
       hh = 0;
     if (heads) {
       d.setFont("helvetica", "bold");
-      d.setFontSize(9);
+      d.setFontSize(hs);
       hd = heads.map(split);
-      hh = most(hd) * 4 + 4;
+      hh = most(hd) * hstep + 4;
     }
-    const header = () => hd && line(hd, hh, 9, 4, () => "bold");
+    const header = () => hd && line(hd, hh, hs, hstep, () => "bold");
     need(hh + 9 + 2);
     header();
     rows.forEach((r) => {
       d.setFont("helvetica", "normal");
-      d.setFontSize(10);
+      d.setFontSize(bs);
       const cells = r.map((v, c) => split(String(v || "").trim(), c)),
-        rh = Math.max(9, most(cells) * 4.6 + 4.4);
+        rh = Math.max(9, most(cells) * bstep + 4.4);
       if (y + rh > B) {
         d.addPage();
         y = M + 4;
         header();
+        d.setFontSize(bs);
       }
-      line(cells, rh, 10, 4.6, (c) => (c == bold ? "bold" : "normal"));
+      line(cells, rh, bs, bstep, (c) => (c == bold ? "bold" : "normal"));
     });
     y += 4;
   };

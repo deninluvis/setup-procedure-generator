@@ -110,7 +110,7 @@ const settingsOf = (p) =>
 // r: [[cell, …], …] }. Returns a clean copy, or null when there is none.
 // Products made before 1.14.0 have machine settings (p.set) instead: shown as
 // a table, and changed into p.tbl at the first edit (so approvals still match).
-const MAX_COLS = 6;
+const MAX_COLS = 10;
 const tableOf = (p) => {
   const s = (v) => String(v ?? ""),
     list = (v) => (Array.isArray(v) ? v : []);

@@ -1021,6 +1021,13 @@ test("product table and notes: older settings, printing, approvals, changes", as
     ],
   });
   assert.equal(U.printTable({ tbl: { h: "x" } }), null); // damaged or empty
+  // At most 10 columns.
+  const wide = Array.from({ length: 12 }, (_, i) => `C${i + 1}`);
+  assert.deepEqual(U.printTable({ tbl: { h: "x", c: wide, r: [wide] } }), {
+    h: "x",
+    c: wide.slice(0, 10),
+    r: [wide.slice(0, 10)],
+  });
   // Empty notes and tables leave the approval as it is; filled ones change it.
   assert.equal(
     await fp({ ...base, note: " ", tbl: { h: "", c: [""], r: [[""]] } }),
