@@ -17,15 +17,13 @@ const MK_TOOLS = [
 let MK = null;
 
 // The photo a markup button points at: k = "prod" / "pack" (gallery photo i),
-// "step" (photo n of step i) or "sub" (photo n of sub-step j of step i).
-const mkStep = (k, i, j) =>
-  k == "step" ? P().steps[i] : k == "sub" ? P().steps[i].subs[j] : null;
+// or photo n of a step, sub-step or spare part (see photoOwner).
 const mkGet = (k, i, j, n = 0) => {
-  const o = mkStep(k, i, j);
+  const o = photoOwner(k, i, j);
   return o ? photosOf(o)[n] : P()[k][i];
 };
 const mkSet = (k, i, j, n, v) => {
-  const o = mkStep(k, i, j);
+  const o = photoOwner(k, i, j);
   if (!o) return (P()[k][i] = v);
   const a = photosOf(o);
   a[n] = v;

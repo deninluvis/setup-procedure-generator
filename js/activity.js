@@ -152,7 +152,7 @@ function newCheck() {
       const arr = f.l ? f.l.products : S.machines;
       arr.splice(arr.indexOf(f.p), 1);
       for (const x of S.parts)
-        x.at = (x.at || []).filter((k) => k != "m:" + n.id);
+        x.at = (x.at || []).filter((k) => k != itemKey(f.p, !f.l));
       if (ACT_ITEM && ACT_ITEM.id == n.id) ACT_ITEM = null;
     } else {
       logAct("change", `Created ${itemLabel(f.p, f.kind, f.l)}`);

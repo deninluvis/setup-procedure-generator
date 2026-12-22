@@ -42,6 +42,7 @@ function initState(data) {
   S.parts = S.parts || [];
   S.reports = S.reports || [];
   S.co = normCo(S.co);
+  splitParts(S);
   if (!S.co.done && !S.co.depts.length) S.co.depts = [{ id: id(), name: "" }];
   T = S.co.done ? "h" : "co";
 }

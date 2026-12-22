@@ -16,7 +16,7 @@ Browser-based tool for writing work setup procedures, per product (grouped by li
 - Mark up photos with arrows, circles and numbers
 - Logs for admins: activity (logins, changes, approvals, deletions, exports), print log and code usage
 - Approvals by email: drafts print with a DRAFT watermark until an approver signs them off
-- Spare parts: one list of where each part is kept, linked to the lines and machines that use it
+- Spare parts: one list of where each part is kept, with photos, and a parts list for each product and machine
 - Daily reports: work orders completed and other works per day, with time, as PDF or CSV
 
 ## Project structure
@@ -254,8 +254,9 @@ panels (**?**). When the app changes, update both.
    procedure.
    Under **Machine settings**, press **＋ Add setting** for each parameter, value and
    unit (for example "Mould temperature · 220 · °C"). They print as a table after the tools.
-   Under **Spare parts** you see the parts of this machine (or of the product's line) and
-   where they are kept; choose one in **Add a spare part** to link it. They print as a table
+   Under **Spare parts** you see the parts of this product or machine and where they are
+   kept; choose one in **Add a spare part** to add it (a product: the parts with its line's
+   tag; a machine: any part). They print as a table
    after the machine settings; untick **Print spare part locations** in the **⋮** menu to
    leave the Location column out.
 7. Add steps. Each step has an optional headline, a description and up to 3 photos
@@ -444,15 +445,22 @@ added, except a second report for a person and date already written (the one her
 2. Fill in the **Part number**, the **Locations** (for example "Store 2, rack B, shelf 3";
    press **＋ Add location** or Enter when the part is kept in more than one place;
    locations you used before are suggested) and an optional **Note**.
-3. Under **Used in**, choose each product line and machine that uses the part.
-4. When a part moves, change its location once: every line and machine shows the new one.
+3. Add up to 5 **Photos** (tap one to open, move, mark up or remove it). They are kept in
+   backups and exports, but do not print on PDFs.
+4. Under **Line tags**, choose each product line whose products may use the part.
+5. Open a product on that line and choose the part in **Add a spare part**. Each product has
+   its own list; removing a line tag later leaves the lists as they are. Machines can add any
+   part, with or without a tag. **Used in** on the part's page shows them all.
+6. When a part moves, change its location once: every product and machine shows the new one.
    The activity log (admins) keeps where it was. In the PDF, each location starts on its own line.
 
 Find a part from the Home search (name, part number or location) or the search box on
 the Spare parts page. **⋮ → Download the list** saves a CSV for Excel. Parts are not
 part of approvals, so changing a part or its location never changes an approval.
 Backups include all parts; exporting products or machines includes their parts, and
-importing matches parts by part number (or name), keeping the locations already there.
+importing matches parts by part number (or name), keeping the locations and photos already
+there. In data and files from before version 1.14.0, a part linked to a line is put in the
+list of every product of that line once, so nothing changes on their PDFs.
 
 ## Storage
 

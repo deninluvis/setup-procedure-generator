@@ -210,8 +210,8 @@ document.addEventListener("click", async (e) => {
     c.appr = "";
     if (to) list.push(c);
     else list.splice(list.indexOf(p) + 1, 0, c);
-    // A copied machine uses the same spare parts.
-    if (mm) for (const x of partsOfKey(S, "m:" + p.id)) x.at.push("m:" + c.id);
+    // The copy uses the same spare parts.
+    for (const x of partsOfKey(S, itemKey(p, mm))) x.at.push(itemKey(c, mm));
     logAct(
       "change",
       `Duplicated ${itemLabel(p, mm ? "machine" : "product", mm ? null : L())} as "${name}"${to ? ` in line "${to.name}"` : ""}`,
@@ -293,9 +293,8 @@ document.addEventListener("click", async (e) => {
     };
     for (const k of ["ap", "tpl", "hist"]) delete c[k];
     (mm ? S.machines : L().products).push(c);
-    // A machine from a template uses the same spare parts.
-    if (mm)
-      for (const x of partsOfKey(S, "m:" + src.id)) x.at.push("m:" + c.id);
+    // It uses the same spare parts as the template.
+    for (const x of partsOfKey(S, itemKey(src, mm))) x.at.push(itemKey(c, mm));
     newItem(c, mm ? "machine" : "product", true);
     if (mm) MID = c.id;
     else V.p = c.id;
@@ -329,7 +328,7 @@ document.addEventListener("click", async (e) => {
       dst.products.push(p);
     }
     S.lines = S.lines.filter((x) => x.id != src.id);
-    // Spare parts of the old line now belong to the line it merged into.
+    // The old line's tag on spare parts becomes the tag of the line it merged into.
     for (const x of S.parts)
       if ((x.at || []).includes("l:" + src.id))
         x.at = [
@@ -338,9 +337,8 @@ document.addEventListener("click", async (e) => {
     logAct("change", `Line "${src.name}" merged into "${dst.name}"`);
     V = { l: dst.id, p: null };
   } else if (a == "phMv") {
-    // Move a step photo left or right (the viewer follows it).
-    const st = P().steps[i],
-      o = t.dataset.k == "sub" ? st.subs[j] : st,
+    // Move a photo left or right (the viewer follows it).
+    const o = photoOwner(t.dataset.k, i, j),
       arr = photosOf(o),
       n = +t.dataset.n,
       m = n + +t.dataset.d;
@@ -443,6 +441,13 @@ document.addEventListener("click", async (e) => {
     setPhotos(
       s,
       photosOf(s).filter((x, n) => n != (+t.dataset.n || 0)),
+    );
+  } else if (a == "rmPI") {
+    const x = photoOwner("part");
+    remember(`Photo removed from part "${x.name}"`);
+    setPhotos(
+      x,
+      photosOf(x).filter((_, n) => n != (+t.dataset.n || 0)),
     );
   } else if (a == "up" && i > 0) {
     const s = P().steps;
@@ -772,7 +777,7 @@ document.addEventListener("click", async (e) => {
     const x = S.parts.find((y) => y.id == PID);
     if (
       !(await ask(
-        `"${x.name || "Untitled part"}" is removed from the list and from ${count(partUses(S, x).length, "line or machine", "lines and machines")}. You can undo this until you close or reload the page.`,
+        `"${x.name || "Untitled part"}" is removed from the list and from ${count(partUsers(S, x).length, "product or machine", "products and machines")}. You can undo this until you close or reload the page.`,
         { title: "Delete this part?", ok: "Delete part", danger: true },
       ))
     )
@@ -786,11 +791,16 @@ document.addEventListener("click", async (e) => {
     const x = S.parts.find((y) => y.id == (t.dataset.id || PID)),
       k = t.dataset.k,
       u = partUses(S, x).find((v) => v.key == k);
-    remember(`"${x.name}" removed from ${u ? useName(u) : "the list"}`);
+    const tag = k.startsWith("l:");
+    remember(
+      tag
+        ? `Line tag "${u.name}" removed from "${x.name}"`
+        : `"${x.name}" removed from ${u ? useName(u) : "the list"}`,
+    );
     x.at = (x.at || []).filter((v) => v != k);
     logAct(
       "change",
-      `Spare part "${x.name}" no longer used in ${u ? useName(u) : "a removed line or machine"}`,
+      `Spare part "${x.name}" ${tag ? "no longer has the line tag" : "no longer used in"} ${useName(u)}`,
     );
     save();
     return R(true);
@@ -801,8 +811,10 @@ document.addEventListener("click", async (e) => {
       T = "m";
       MID = key;
     } else {
+      const pr = k.startsWith("p:"),
+        l = pr && S.lines.find((x) => x.products.some((p) => p.id == key));
       T = "p";
-      V = { l: key, p: null };
+      V = pr ? { l: l.id, p: key } : { l: key, p: null };
     }
   } else if (a == "partsCsv") {
     csvFile(`spare-parts-${dateStamp()}.csv`, partsRows(S)).then(() => R(true));
@@ -870,6 +882,7 @@ document.addEventListener("click", async (e) => {
       lines: [],
       machines: [],
       parts: [],
+      partLists: true,
       reports: [],
       co: { name: "", depts: [{ id: id(), name: "" }] },
       log: S.log,
@@ -884,7 +897,7 @@ document.addEventListener("click", async (e) => {
   }
   save();
   R(
-    /^(sortSet|ordEdit|ordDone|ordMv|rmPh|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
+    /^(sortSet|ordEdit|ordDone|ordMv|rmPh|rmPI|phMv|addS|insS|rmS|rmSI|up|dn|addSub|rmSub|rmSubI|subUp|subDn|addW|rmW|addTool|rmTool)$/.test(
       a,
     ),
   );
@@ -1068,8 +1081,8 @@ document.addEventListener("change", async (e) => {
     t.defaultValue = t.value;
     return;
   }
-  // Link a part to a line or machine: on the part page (data-use = key) or
-  // on a product/machine page (data-addpart = key, value = part id).
+  // Link a part: a line tag or a machine on the part page (data-use, value =
+  // key), or on a product/machine page (data-addpart = key, value = part id).
   if (t.dataset.use || t.dataset.addpart) {
     const k = t.dataset.addpart || t.value,
       x = S.parts.find((y) => y.id == (t.dataset.addpart ? t.value : PID));
@@ -1078,11 +1091,13 @@ document.addEventListener("change", async (e) => {
     const u = partUses(S, x).find((v) => v.key == k);
     logAct(
       "change",
-      `Spare part "${x.name}" used in ${u ? useName(u) : "a line or machine"}`,
+      `Spare part "${x.name}" ${u.kind == "line" ? "has the line tag" : "used in"} ${useName(u)}`,
     );
     save();
     R(true);
-    const el = $(t.dataset.use ? "[data-use]" : "[data-addpart]");
+    const el = $(
+      t.dataset.use ? `[data-use="${t.dataset.use}"]` : "[data-addpart]",
+    );
     if (el) el.focus();
     return;
   }
@@ -1134,15 +1149,16 @@ document.addEventListener("change", async (e) => {
     k = t.dataset.up,
     si = +t.dataset.i,
     sj = +t.dataset.j,
-    o0 = k == "step" ? p.steps[si] : k == "sub" ? p.steps[si].subs[sj] : null;
+    o = photoOwner(k, si, sj);
   let files = [...t.files];
   t.value = "";
-  // A step or sub-step holds at most MAX_STEP_PHOTOS photos.
-  if (o0) {
-    const room = Math.max(0, MAX_STEP_PHOTOS - photosOf(o0).length);
+  // A step, sub-step or spare part holds only a few photos.
+  if (o) {
+    const max = maxPhotos(k),
+      room = Math.max(0, max - photosOf(o).length);
     if (files.length > room) {
       alert(
-        `A step can have up to ${MAX_STEP_PHOTOS} photos. ${room ? `Only the first ${count(room, "photo", "photos")} you picked ${room == 1 ? "was" : "were"} added.` : "Remove one to add another."}`,
+        `A ${k == "part" ? "part" : "step"} can have up to ${max} photos. ${room ? `Only the first ${count(room, "photo", "photos")} you picked ${room == 1 ? "was" : "were"} added.` : "Remove one to add another."}`,
       );
       files = files.slice(0, room);
     }
@@ -1155,10 +1171,8 @@ document.addEventListener("change", async (e) => {
       alert(BAD_IMG);
       continue;
     }
-    // Step and sub-step photos are added after the ones already there.
-    const o =
-        k == "step" ? p.steps[si] : k == "sub" ? p.steps[si].subs[sj] : null,
-      before = o && photosOf(o);
+    // Added after the ones already there.
+    const before = o && photosOf(o);
     if (o) setPhotos(o, [...before, d]);
     else p[k].push(d);
     if (!(await writeNow())) {

@@ -1950,7 +1950,7 @@ test("undo warns before also undoing later changes", async () => {
   await ctx.close();
 });
 
-test("spare parts: list, locations, used in lines and machines, search, PDF, CSV, export", async () => {
+test("spare parts: list, locations, line tags, own lists, photos, search, PDF, CSV, export", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await newProduct(page); // Line 1 / Widget A
@@ -1967,21 +1967,70 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await page.press('[data-ploc="0"]', "Enter"); // a second location box
   await page.fill('[data-ploc="1"]', "Line 1 cabinet");
   await page.press('[data-ploc="1"]', "Tab"); // change event
-  // Used in: a line and a machine.
-  const opts = await page.locator("[data-use] option").allTextContents();
-  assert.deepEqual(opts, ["Choose…", "Line 1", "Machine Press 2"]);
-  await page.selectOption("[data-use]", { label: "Line 1" });
-  await page.selectOption("[data-use]", { label: "Machine Press 2" });
-  assert.match(await page.textContent(".uses"), /Line 1.*Machine Press 2/);
+  // The name shows once: in its box, not in the heading.
+  assert.equal(await page.textContent("h1"), "Spare part");
+  // Photos: at most 5; open one, move it, remove it.
+  await page.setInputFiles('[data-up="part"]', [
+    PHOTO,
+    PHOTO2,
+    PHOTO,
+    PHOTO2,
+    PHOTO,
+    PHOTO2,
+  ]);
+  await page.waitForFunction(() =>
+    /5 photos is the most/.test($("#app").textContent),
+  );
+  assert.equal(await page.locator(".simg").count(), 5);
+  const first = () => page.evaluate(() => photosOf(S.parts[0])[0]);
+  const was = await first();
+  await page.click('[data-a=view][data-k=part][data-n="0"]');
+  await page.click('#pv [data-a=phMv][data-d="1"]');
+  assert.notEqual(await first(), was);
+  await page.click("#pv [data-a=mk]"); // the photo editor opens for it
+  await page.click("#mk [data-mkx=cancel]");
+  await page.click('[data-a=view][data-k=part][data-n="4"]');
+  await page.click("#pv [data-a=rmPI]");
+  assert.equal(await page.locator(".simg").count(), 4);
+  await page.waitForSelector('[data-up="part"]', { state: "attached" });
+  // Only a line tag so far: Widget A can add the part, but does not have it.
+  assert.deepEqual(
+    await page.locator('[data-use="line"] option').allTextContents(),
+    ["Choose…", "Line 1"],
+  );
+  await page.selectOption('[data-use="line"]', { label: "Line 1" });
+  assert.match(await page.textContent(".uses"), /Line 1/);
+  // A second part without a tag.
+  await page.click("[data-a=partsHome]");
+  await addNew(page, "addPart", "Belt");
+  await page.click("[data-a=partsHome]");
+  // A machine can add any part, also one without a line tag.
+  await page.click("[data-a=goHome]");
+  await page.click("[data-a=tab][data-t=m]");
+  await page.click("[data-a=openM]");
+  assert.deepEqual(
+    await page.locator("[data-addpart] option").allTextContents(),
+    ["Choose…", "Bearing 6204 · SKF-6204", "Belt"],
+  );
+  await page.selectOption("[data-addpart]", { index: 1 });
+  assert.equal(await page.locator('[data-sec="parts"] .prow').count(), 1);
   // The location change is in the activity log.
   assert.ok(
     await page.evaluate(() =>
       S.act.some((e) => /location added: "Store 2, rack B"/.test(e.text)),
     ),
   );
-  // Product page shows the parts of its line, with the location.
-  await page.click('[data-a=openUse][data-k^="l:"]');
+  // The product adds a part with its line's tag; it shows with the location.
+  await page.click("[data-a=goHome]");
+  await page.click("[data-a=tab][data-t=p]");
+  await page.click("[data-a=openL]");
   await page.click("[data-a=openP]");
+  assert.equal(await page.locator('[data-sec="parts"] .prow').count(), 0);
+  assert.deepEqual(
+    await page.locator("[data-addpart] option").allTextContents(),
+    ["Choose…", "Bearing 6204 · SKF-6204"],
+  );
+  await page.selectOption("[data-addpart]", { index: 1 });
   assert.match(
     await page.textContent('[data-sec="parts"]'),
     /Bearing 6204.*SKF-6204.*Locations: Store 2, rack B; Line 1 cabinet/,
@@ -2015,7 +2064,7 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   assert.match(csv.name, /^spare-parts-.*\.csv$/);
   assert.match(
     csv.bytes.toString("utf8"),
-    /"Bearing 6204","SKF-6204","Store 2, rack B; Line 1 cabinet","Line 1; Machine Press 2"/,
+    /"Bearing 6204","SKF-6204","Store 2, rack B; Line 1 cabinet","Line 1","Machine Press 2; Widget A \(Line 1\)"/,
   );
   // Removing a link from the product page; Undo puts it back.
   await page.click("[data-a=goHome]");
@@ -2028,7 +2077,8 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   assert.equal(await page.locator('[data-sec="parts"] .prow').count(), 1);
   await ctx.close();
 
-  // A fresh browser: importing the product brings the part, linked to Line 1.
+  // A fresh browser: importing the product brings the part, with its photos,
+  // tagged with Line 1 and used in the product.
   const B = await open();
   await setupCompany(B.page);
   const f = path.join(
@@ -2043,10 +2093,20 @@ test("spare parts: list, locations, used in lines and machines, search, PDF, CSV
   await B.page.waitForFunction(() => !IMP);
   assert.match(await B.page.textContent("#app"), /1 spare part added/);
   const parts = await B.page.evaluate(() =>
-    S.parts.map((x) => [x.name, x.locs, partUses(S, x).map((u) => u.name)]),
+    S.parts.map((x) => [
+      x.name,
+      x.locs,
+      partUses(S, x).map((u) => u.name),
+      photosOf(x).filter(isImgData).length,
+    ]),
   );
   assert.deepEqual(parts, [
-    ["Bearing 6204", ["Store 2, rack B", "Line 1 cabinet"], ["Line 1"]],
+    [
+      "Bearing 6204",
+      ["Store 2, rack B", "Line 1 cabinet"],
+      ["Line 1", "Widget A"],
+      4,
+    ],
   ]);
   await B.ctx.close();
   assert.deepEqual(errors, []);

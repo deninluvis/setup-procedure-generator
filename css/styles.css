@@ -1452,16 +1452,24 @@ kbd {
   padding: 2px 2px 2px 12px;
 }
 .prow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 4px 10px;
+  gap: 2px 10px;
   padding: 8px 0;
   border-bottom: 1px solid var(--bd);
 }
-.prow .m {
-  flex: 1;
+.prow .lk {
+  justify-self: start;
   margin: 0;
+  text-align: left;
+}
+.prow .m {
+  grid-row: 2;
+  margin: 0;
+}
+.prow .sm {
+  grid-area: 1 / 2 / 3;
 }
 /* Daily reports: search and date filters in one wrapping row; total time. */
 .rpbar {

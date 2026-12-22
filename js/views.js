@@ -195,18 +195,24 @@ const ordCards = (k, arr, html) =>
 // A section of the product/machine page that can be closed (remembered).
 const sec = (k, title, sum, body) =>
   `<details class="sec" data-sec="${k}"${SECS.has(k) ? "" : " open"}><summary><span class="stt">${title}</span><span class="m">${sum}</span></summary>${body}</details>`;
-// Full-screen photo of a step or sub-step: VIEW = { k, i, j, n }.
+// What the photos of kind k belong to: step i, its sub-step j, or the open
+// spare part (null for the product/machine galleries).
+const photoOwner = (k, i, j) => {
+  if (k == "part") return S.parts.find((x) => x.id == PID);
+  const st = /^(step|sub)$/.test(k) ? P().steps[i] : null;
+  return st && k == "sub" ? (st.subs || [])[j] : st;
+};
+// Full-screen photo of a step, sub-step or spare part: VIEW = { k, i, j, n }.
 let VIEW = null;
 function viewerHtml() {
   if (!VIEW) return "";
   const { k, i, j, n } = VIEW,
-    st = P().steps[i],
-    o = st && (k == "step" ? st : (st.subs || [])[j]),
+    o = photoOwner(k, i, j),
     src = o && photosOf(o)[n];
   if (!src) return (VIEW = null), "";
   const at = `data-k="${k}" data-i="${i}"${k == "sub" ? ` data-j="${j}"` : ""} data-n="${n}"`,
     last = photosOf(o).length - 1;
-  return `<div id="pv" role="dialog" aria-modal="true" aria-label="Photo ${n + 1} of ${k == "step" ? `step ${i + 1}` : `sub-step ${i + 1}.${j + 1}`}" data-a="vClose"><img src="${src}" alt=""><div class="pvbar">${n > 0 ? `<button class="b2" data-a="phMv" data-d="-1" ${at}>${IC.left} Move left</button>` : ""}${n < last ? `<button class="b2" data-a="phMv" data-d="1" ${at}>Move right ${IC.right}</button>` : ""}</div><div class="pvbar"><button class="b2" data-a="mk" ${at}>${IC.pen} Mark up</button><button class="b2 d" data-a="${k == "step" ? "rmSI" : "rmSubI"}" ${at}>Remove</button><button class="b" data-a="vClose">Close</button></div></div>`;
+  return `<div id="pv" role="dialog" aria-modal="true" aria-label="Photo ${n + 1} of ${k == "part" ? "the spare part" : k == "step" ? `step ${i + 1}` : `sub-step ${i + 1}.${j + 1}`}" data-a="vClose"><img src="${src}" alt=""><div class="pvbar">${n > 0 ? `<button class="b2" data-a="phMv" data-d="-1" ${at}>${IC.left} Move left</button>` : ""}${n < last ? `<button class="b2" data-a="phMv" data-d="1" ${at}>Move right ${IC.right}</button>` : ""}</div><div class="pvbar"><button class="b2" data-a="mk" ${at}>${IC.pen} Mark up</button><button class="b2 d" data-a="${{ part: "rmPI", step: "rmSI", sub: "rmSubI" }[k]}" ${at}>Remove</button><button class="b" data-a="vClose">Close</button></div></div>`;
 }
 const gal = (arr, k) =>
   `<div class="g">${arr.map((s, i) => `<div class="th"><img src="${s}" alt=""><button data-a="rmPh" data-k="${k}" data-i="${i}" aria-label="Remove photo">${IC.x}</button><button class="mk" data-a="mk" data-k="${k}" data-i="${i}" aria-label="Mark up photo" title="Mark up">${IC.pen}</button></div>`).join("")}</div><label class="b2">＋ Add photo<input type="file" accept="image/*" multiple hidden data-up="${k}"></label>`;
@@ -402,7 +408,8 @@ const deptSel = (p) => {
 // One step on the product/machine page, with its sub-steps (3.1, 3.2, …).
 // Most photos on one step or sub-step.
 const MAX_STEP_PHOTOS = 3;
-// Photos of a step or sub-step (o.img, then o.more): each with Mark up and
+const maxPhotos = (k) => (k == "part" ? MAX_PART_PHOTOS : MAX_STEP_PHOTOS);
+// Photos of a step, sub-step or spare part (o.img, then o.more): each with Mark up and
 // Remove; "Add photo" takes one or several at once. at = data-i (and data-j).
 // Tap a photo to open it (Mark up, Remove).
 const photoBtn = (o, rm, k, at) => {
@@ -418,8 +425,8 @@ const photoBtn = (o, rm, k, at) => {
           .join("")}</div>`
       : "") +
     `<div class="row acts">${
-      list.length >= MAX_STEP_PHOTOS
-        ? `<p class="m">${MAX_STEP_PHOTOS} photos is the most for one step. Remove one to add another.</p>`
+      list.length >= maxPhotos(k)
+        ? `<p class="m">${maxPhotos(k)} photos is the most for one ${k == "part" ? "part" : "step"}. Remove one to add another.</p>`
         : `<label class="b2">＋ ${list.length ? "Add another photo" : "Add photo"}<input type="file" accept="image/*" multiple hidden data-up="${k}" ${at}></label>`
     }</div>`
   );
@@ -604,7 +611,7 @@ function PartsV() {
   const q = PQ.trim().toLowerCase(),
     list = S.parts.filter((x) => !q || partHit(x, q));
   return (
-    `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Spare parts", () => `<button data-a="partsCsv">Download the list (CSV for Excel)</button>`)}<p class="m">Where each spare part is kept, and the lines and machines that use it.</p>` +
+    `<button class="lk" data-a="goHome">← Home</button>${titleMenu("Spare parts", () => `<button data-a="partsCsv">Download the list (CSV for Excel)</button>`)}<p class="m">Where each spare part is kept, and the products and machines that use it.</p>` +
     (S.parts.length
       ? sbox(
           `<input type="search" data-pq="1" value="${esc(PQ)}" placeholder="Search parts, numbers, locations" aria-label="Search spare parts">`,
@@ -618,62 +625,78 @@ function PartsV() {
         : "") +
     list
       .map((x) => {
-        const uses = partUses(S, x);
-        return `<div class="card" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${uses.length ? `<br>Used in: ${uses.map((u) => esc(useName(u))).join(", ")}` : ""}</span></div>`;
+        const tags = partTags(S, x),
+          uses = partUsers(S, x),
+          np = uses.filter((u) => u.kind == "product").length,
+          sub = [
+            tags.length && "Line tags: " + tags.map(useName).join(", "),
+            np && "Used in " + count(np, "product", "products"),
+            uses.length - np &&
+              "Used in " + count(uses.length - np, "machine", "machines"),
+          ].filter(Boolean);
+        return `<div class="card" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b><span class="m">${partLine(x) || "No location yet"}${sub.length ? `<br>${esc(sub.join(" · "))}` : ""}</span></div>`;
       })
       .join("") +
     `<button class="b2" data-a="addPart">＋ New part</button>`
   );
 }
-// One part: name, number, location, note, and where it is used.
+// One part: name, number, photos, locations, note, line tags, and the
+// products and machines that use it.
 function PartV(x) {
-  const uses = partUses(S, x),
-    have = new Set(uses.map((u) => u.key)),
+  const tags = partTags(S, x),
+    uses = partUsers(S, x),
+    have = new Set(x.at || []),
     locs = [...new Set(S.parts.flatMap(partLocs))].sort(),
-    free = [
-      ...S.lines.map((l) => [
-        "l:" + l.id,
-        useName({ kind: "line", name: l.name }),
-      ]),
-      ...S.machines.map((m) => [
-        "m:" + m.id,
-        useName({ kind: "machine", name: m.name }),
-      ]),
-    ].filter(([k]) => !have.has(k));
+    chips = (list) =>
+      `<div class="uses">${list.map((u) => `<span class="use"><button class="lk" data-a="openUse" data-k="${esc(u.key)}">${esc(useName(u))}</button><button class="sm" data-a="rmUse" data-k="${esc(u.key)}" aria-label="Remove ${esc(useName(u))}">${IC.x}</button></span>`).join("")}</div>`,
+    // Lines or machines not linked yet.
+    add = (label, pre, kind, all) => {
+      const free = all.filter((o) => !have.has(pre + o.id));
+      return free.length
+        ? `<label class="f">${label}<select data-use="${kind}"><option value="">Choose…</option>${free.map((o) => `<option value="${esc(pre + o.id)}">${esc(useName({ kind, name: o.name }))}</option>`).join("")}</select></label>`
+        : "";
+    };
   return (
-    `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu(esc(x.name) || "New part", () => `${pinBtn()}<button class="d" data-a="delPart">Delete part</button>`)}
+    `<button class="lk" data-a="partsHome">← All parts</button>${titleMenu("Spare part", () => `${pinBtn()}<button class="d" data-a="delPart">Delete part</button>`)}
 <label class="f">Part name<input data-pf="name" value="${esc(x.name)}"></label>
 <label class="f">Part number<input data-pf="no" value="${esc(x.no)}" placeholder="e.g. SKF 6204-2RS"></label>
+<span class="f">Photos</span><p class="m">Up to ${MAX_PART_PHOTOS} photos. They do not print on PDFs.</p>${photoBtn(x, "rmPI", "part", "")}
 <span class="f">Locations</span><p class="m">Add each place where this part is kept.</p>${(x.locs && x.locs.length ? x.locs : [""]).map((v, i) => `<div class="drow"><input data-ploc="${i}" list="partLocs" value="${esc(v)}" placeholder="${i ? "e.g. Line 1 cabinet, drawer 2" : "e.g. Store 2, rack B, shelf 3"}" aria-label="Location ${i + 1}"><button class="sm" data-a="rmLoc" data-i="${i}" aria-label="Remove location ${i + 1}">${IC.x}</button></div>`).join("")}<button class="b2" data-a="addLoc">＋ Add location</button><datalist id="partLocs">${locs.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
 <label class="f">Note<textarea data-pf="note" rows="2" placeholder="e.g. Order from the supplier when 2 are left">${esc(x.note)}</textarea></label>
-<h2>Used in</h2><p class="m">The product lines and machines that use this part.</p>` +
-    (uses.length
-      ? `<div class="uses">${uses.map((u) => `<span class="use"><button class="lk" data-a="openUse" data-k="${esc(u.key)}">${esc(useName(u))}</button><button class="sm" data-a="rmUse" data-k="${esc(u.key)}" aria-label="Remove ${esc(useName(u))}">${IC.x}</button></span>`).join("")}</div>`
-      : `<p class="empty">Not linked yet. Choose a line or machine below.</p>`) +
-    (free.length
-      ? `<label class="f">Add a line or machine<select data-use="1"><option value="">Choose…</option>${free.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></label>`
-      : S.lines.length || S.machines.length
-        ? ""
-        : `<p class="m">Add product lines or machines first.</p>`)
+<h2>Line tags</h2><p class="m">Products on these lines can add this part to their list. Machines do not need a tag.</p>` +
+    (tags.length ? chips(tags) : `<p class="empty">No line tags yet.</p>`) +
+    (S.lines.length
+      ? add("Add a line tag", "l:", "line", S.lines)
+      : `<p class="m">Add product lines first.</p>`) +
+    `<h2>Used in</h2><p class="m">The products and machines that have this part in their list. Add it to a product on the product's page.</p>` +
+    (uses.length ? chips(uses) : `<p class="empty">Not used yet.</p>`) +
+    add("Add a machine", "m:", "machine", S.machines)
   );
 }
-// "Spare parts" section on a product page (parts of its line) or machine page.
+// "Spare parts" section on a product or machine page: its own list. A product
+// can add parts with its line's tag; a machine can add any part.
 function itemPartsHtml(p, mm) {
-  const key = itemKey(S, p, mm),
+  const key = itemKey(p, mm),
     list = partsOfKey(S, key),
-    free = S.parts.filter((x) => !list.includes(x)),
-    where = mm ? "this machine" : `the line "${esc(L().name)}"`;
+    can = mm ? S.parts : partsOfKey(S, "l:" + L().id),
+    free = can.filter((x) => !list.includes(x)),
+    page = `<button class="lk" data-a="tab" data-t="pt">Spare parts</button> page`,
+    where = mm ? "this machine" : "this product";
   return (
-    `<p class="m">Spare parts for ${where}, and where they are kept. Change a location on the <button class="lk" data-a="tab" data-t="pt">Spare parts</button> page.</p>` +
+    `<p class="m">Spare parts for ${where}, and where they are kept. ${mm ? "You can add any spare part." : `You can add the parts tagged with the line "${esc(L().name)}".`}</p>` +
     list
       .map(
         (x) =>
-          `<div class="prow"><button class="lk" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b></button><span class="m">${partLine(x) || "No location yet"}</span><button class="sm" data-a="rmUse" data-id="${esc(x.id)}" data-k="${esc(key)}" aria-label="Remove ${esc(x.name)} from ${mm ? "this machine" : "this line"}">${IC.x}</button></div>`,
+          `<div class="prow"><button class="lk" data-a="openPart" data-id="${esc(x.id)}"><b>${esc(x.name || "Untitled part")}</b></button><span class="m">${partLine(x) || "No location yet"}</span><button class="sm" data-a="rmUse" data-id="${esc(x.id)}" data-k="${esc(key)}" aria-label="Remove ${esc(x.name)} from ${where}">${IC.x}</button></div>`,
       )
       .join("") +
     (free.length
-      ? `<label class="f">Add a spare part<select data-addpart="${esc(key)}"><option value="">Choose…</option>${free.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.no ? " · " + esc(x.no) : ""}</option>`).join("")}</select></label>`
-      : `<p class="m">${S.parts.length ? "All spare parts are added." : "No spare parts yet."} Add new parts on the <button class="lk" data-a="tab" data-t="pt">Spare parts</button> page.</p>`)
+      ? `<label class="f">Add a spare part<select data-addpart="${esc(key)}"><option value="">Choose…</option>${free.map((x) => `<option value="${esc(x.id)}">${esc(x.name || "Untitled part")}${x.no ? " · " + esc(x.no) : ""}</option>`).join("")}</select></label>`
+      : !S.parts.length
+        ? `<p class="m">No spare parts yet. Create them on the ${page}.</p>`
+        : can.length
+          ? `<p class="m">All ${mm ? "spare parts" : "parts of this line"} are added.</p>`
+          : `<p class="m">No spare part has this line's tag. Add the line tag to a part on the ${page}.</p>`)
   );
 }
 // A selector for an element in #app built from its data-* attributes, so the
@@ -815,7 +838,7 @@ ${sec("pack", mm ? "Control panel / nameplate photos" : "Packaging photos", coun
 ${sec("ppe", "Safety equipment (PPE)", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "item", "items"), ppeHtml(p))}
 ${sec("tools", "Tools required", count((p.tools || []).filter((t) => String(t.n || "").trim()).length, "tool", "tools"), toolsHtml(p))}
 ${sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p))}
-${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(S, p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}
+${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}
 ${sec(
   "steps",
   "Steps",

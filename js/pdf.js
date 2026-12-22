@@ -29,7 +29,7 @@ const psBox = () =>
 // Print the Location column in the spare parts table (only shown when the
 // procedure has spare parts).
 const plBox = (p, mm) =>
-  partsOfKey(S, itemKey(S, p, mm)).length
+  partsOfKey(S, itemKey(p, mm)).length
     ? `<label class="chk"><input type="checkbox" data-pl="1"${PL ? " checked" : ""}> <span>Print spare part locations</span></label>`
     : "";
 
@@ -463,7 +463,7 @@ async function mkPdf(o) {
   }
   // Spare parts: Part | Part no. (| Location, when "Print spare part
   // locations" is ticked). Not for an approver's review copy.
-  const spares = own ? partsOfKey(S, itemKey(S, p, mm)) : [];
+  const spares = own ? partsOfKey(S, itemKey(p, mm)) : [];
   if (spares.length) {
     sec("Spare parts");
     const cols = PL ? [CW - 115, 45, 70] : [CW - 60, 60],

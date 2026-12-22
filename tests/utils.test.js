@@ -889,11 +889,14 @@ test("parseChangelog and verNewer", () => {
   assert.ok(!verNewer("1.2.0", "1.2.0"));
 });
 
-test("spare parts: links, export by name, import and merge", () => {
+test("spare parts: line tags, own lists, export by name, import and merge", () => {
   const U = require("../js/utils.js");
+  const IMG = "data:image/jpeg;base64,AAAA";
   const p1 = { id: "p1", name: "Widget" },
+    p2 = { id: "p2", name: "Gadget" },
     S = {
-      lines: [{ id: "l1", name: "Line 1", products: [p1] }],
+      partLists: true,
+      lines: [{ id: "l1", name: "Line 1", products: [p1, p2] }],
       machines: [{ id: "m1", name: "Press" }],
       parts: [
         {
@@ -901,69 +904,134 @@ test("spare parts: links, export by name, import and merge", () => {
           name: "Bearing",
           no: "6204",
           locs: ["Rack B", " ", "Line 1 cabinet"],
-          at: ["l:l1", "m:m1", "m:gone"],
+          img: IMG,
+          at: ["l:l1", "p:p1", "m:m1", "m:gone", "p:gone"],
         },
         { id: "b", name: "Belt", no: "", locs: ["Shelf 2"], at: ["m:m1"] },
-        { id: "c", name: "Spring", no: "S1", locs: [], at: [] },
+        { id: "c", name: "Spring", no: "S1", locs: [], at: ["l:l1"] },
       ],
     };
-  // Deleted machines are skipped; products use their line's parts.
+  // Deleted products and machines are skipped; tags and uses are separate.
   assert.deepEqual(
-    U.partUses(S, S.parts[0]).map((u) => u.key),
-    ["l:l1", "m:m1"],
+    U.partTags(S, S.parts[0]).map((u) => u.key),
+    ["l:l1"],
   );
-  assert.equal(U.itemKey(S, p1, false), "l:l1");
-  assert.deepEqual(
-    U.partsOfKey(S, U.itemKey(S, p1, false)).map((x) => x.id),
-    ["a"],
-  );
-  // Export of the product: only its parts, links as names.
-  const out = U.partsForItems(S, [{ p: p1, kind: "product", line: "Line 1" }]);
+  assert.deepEqual(U.partUsers(S, S.parts[0]).map(U.useName), [
+    "Widget (Line 1)",
+    "Machine Press",
+  ]);
+  // A tag alone does not put the part in a product's list.
+  const ids = (key) => U.partsOfKey(S, key).map((x) => x.id);
+  assert.deepEqual(ids(U.itemKey(p1, false)), ["a"]);
+  assert.deepEqual(ids(U.itemKey(p2, false)), []);
+  // Export of the product: only its parts, links as names, with photos.
+  const list = [{ p: p1, kind: "product", line: "Line 1" }],
+    out = U.partsForItems(S, list);
   assert.deepEqual(out, [
     {
       name: "Bearing",
       no: "6204",
       locs: ["Rack B", "Line 1 cabinet"],
       note: "",
-      at: [{ line: "Line 1" }, { machine: "Press" }],
+      img: IMG,
+      at: [
+        { line: "Line 1" },
+        { product: "Widget", line: "Line 1" },
+        { machine: "Press" },
+      ],
     },
   ]);
-  // Import into another browser: new ids, links found by name.
+  const plan = U.planItems(list, null, out);
+  assert.equal(
+    plan.data.parts[0].img,
+    "photos/Spare parts/Bearing/photo-1.jpg",
+  );
+  assert.deepEqual(plan.files, [[plan.data.parts[0].img, IMG]]);
+  assert.equal(U.imgRefs(plan.data)[0].kind, "part");
+  assert.equal(
+    U.restoreImgs(plan.data, new Map(plan.files)).data.parts[0].img,
+    IMG,
+  );
+  // Import into another browser: the line tag by name, and only the chosen
+  // product (which may have got another name there) uses the part.
   const T = {
-    lines: [{ id: "x1", name: "line 1", products: [] }],
-    machines: [],
+    lines: [{ id: "x1", name: "line 1", products: [{ id: "n1" }] }],
+    machines: [{ id: "n2", name: "Press" }],
     parts: [
       { id: "k", name: "Bearing 6204", no: "6204", locs: ["Store 1"], at: [] },
     ],
   };
-  const both = U.partsOut(S, S.parts);
-  // Only parts of the chosen items come along.
-  assert.deepEqual(
-    U.partsForPacks(both, [{ kind: "product", line: "Line 1", item: {} }]).map(
-      (x) => x.name,
-    ),
-    ["Bearing"],
-  );
-  assert.equal(U.mergeParts(T, both), 2); // Belt and Spring are new
-  const k = T.parts.find((x) => x.id == "k");
-  assert.deepEqual(k.locs, ["Store 1"], "an existing location is kept");
-  assert.deepEqual(k.at, ["l:x1"], "Press does not exist here");
-  assert.equal(T.parts.length, 3);
-  // Importing again adds nothing.
-  assert.equal(U.mergeParts(T, both), 0);
-  assert.equal(T.parts.length, 3);
-  // Full backups carry the parts as names too.
-  assert.equal(
-    U.fileContents({ ...S, co: {} }).parts[0].at[1].machine,
-    "Press",
-  );
+  const packs = [
+      {
+        kind: "product",
+        line: "Line 1",
+        item: { name: "Widget" },
+        key: "p:n1",
+      },
+    ],
+    mine = U.partsForPacks(U.partsOut(S, S.parts), packs);
+  assert.equal(U.mergeParts(T, mine), 0);
+  assert.deepEqual(T.parts, [
+    {
+      id: "k",
+      name: "Bearing 6204",
+      no: "6204",
+      locs: ["Store 1"], // an existing location is kept
+      note: "",
+      img: IMG, // it had no photos
+      at: ["l:x1", "p:n1"],
+    },
+  ]);
+  U.mergeParts(T, mine); // importing again adds nothing
+  assert.deepEqual(T.parts[0].at, ["l:x1", "p:n1"]);
   // CSV rows.
   assert.deepEqual(U.partsRows(S)[1], [
     "Bearing",
     "6204",
     "Rack B; Line 1 cabinet",
-    "Line 1; Machine Press",
+    "Line 1",
+    "Widget (Line 1); Machine Press",
     undefined,
+  ]);
+});
+
+test("spare parts: older data and files keep the parts of every product", () => {
+  const U = require("../js/utils.js");
+  const old = () => ({
+    co: {},
+    lines: [
+      { id: "l1", name: "Line 1", products: [{ id: "p1" }, { id: "p2" }] },
+      { id: "l2", name: "Line 2", products: [{ id: "p3" }] },
+    ],
+    machines: [],
+    parts: [{ id: "a", name: "Belt", at: ["l:l1"] }],
+  });
+  const S = old();
+  U.splitParts(S);
+  assert.deepEqual(S.parts[0].at, ["l:l1", "p:p1", "p:p2"]);
+  // Only once: a part removed from a product stays removed.
+  S.parts[0].at = ["l:l1", "p:p1"];
+  U.splitParts(S);
+  assert.deepEqual(S.parts[0].at, ["l:l1", "p:p1"]);
+  // Backups: an older one is changed on import, a new one is not.
+  assert.deepEqual(U.fileContents(old()).full.parts[0].at, [
+    "l:l1",
+    "p:p1",
+    "p:p2",
+  ]);
+  assert.deepEqual(U.fileContents(S).full.parts[0].at, ["l:l1", "p:p1"]);
+  // Item files: the same.
+  const file = {
+    format: "setup-procedures-items",
+    items: [{ kind: "product", line: "Line 1", item: { name: "Widget" } }],
+    parts: [{ name: "Belt", at: [{ line: "Line 1" }] }],
+  };
+  assert.deepEqual(U.fileContents(file).parts[0].at, [
+    { line: "Line 1" },
+    { product: "Widget", line: "Line 1" },
+  ]);
+  assert.deepEqual(U.fileContents({ ...file, partLists: true }).parts[0].at, [
+    { line: "Line 1" },
   ]);
 });
 
