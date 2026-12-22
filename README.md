@@ -245,7 +245,7 @@ panels (**?**). When the app changes, update both.
    to fold it away; the number on the right says what is inside, and folded sections
    stay folded on this computer.
    Pick the **Department**, then fill in the code or asset number, the revision and photos.
-5. Under **Safety equipment (PPE)**, tick what must be worn: safety glasses, gloves,
+5. Open **Safety equipment (PPE)** (closed at first), then tick what must be worn: safety glasses, gloves,
    ear protection, safety shoes, hard hat, hi-vis vest, face shield or dust mask. Each one
    prints as a blue safety sign with its name under the header of the PDF. Type anything
    else in **Other safety equipment**; it prints under the signs.

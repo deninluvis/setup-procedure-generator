@@ -104,6 +104,13 @@ async function newProduct(page, name = "Widget A") {
   await addNew(page, "addP", name);
 }
 
+// Tick a safety sign; its section starts closed.
+async function tickPpe(page, key) {
+  if (!(await page.locator("[data-sec=ppe][open]").count()))
+    await page.click("[data-sec=ppe] > summary");
+  await page.check(`[data-ppe="${key}"]`);
+}
+
 // Save a download and return its bytes as a latin1 string (jsPDF writes
 // text uncompressed, so printed text can be searched for directly).
 async function download(page, click) {
@@ -186,9 +193,9 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await page.waitForSelector(".g img");
 
   // Safety equipment
-  await page.check('[data-ppe="glasses"]');
-  await page.check('[data-ppe="gloves"]');
-  await page.check('[data-ppe="shoes"]');
+  await tickPpe(page, "glasses");
+  await tickPpe(page, "gloves");
+  await tickPpe(page, "shoes");
   await page.fill("[data-f=ppeo]", "Cut-resistant sleeves");
   assert.equal(await page.locator(".pp.on").count(), 3);
 
@@ -280,7 +287,7 @@ test("changes are kept after reloading the page", async () => {
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await newProduct(page);
-  await page.check('[data-ppe="ear"]');
+  await tickPpe(page, "ear");
   await page.fill('[data-s="0"]', "Saved text");
   await page.waitForTimeout(300);
   await page.reload();
@@ -592,10 +599,12 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   assert.equal(await page.locator("#pv [data-a=mk]").count(), 1);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#pv").count(), 0);
+  // Safety equipment starts closed; the other sections start open.
+  assert.equal(await page.locator("[data-sec=ppe]:not([open])").count(), 1);
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");
   await page.waitForFunction(() =>
-    /"sec":\["tools"\]/.test(localStorage.getItem("sp-view")),
+    /"sec":\["ppe","tools"\]/.test(localStorage.getItem("sp-view")),
   ); // saved
   await page.waitForTimeout(300); // and not undone by a late event
   // Read the saved settings again and redraw (a full reload of a file://
@@ -923,7 +932,7 @@ test("templates, recently opened on Home, and lists in the chosen order", async 
   const { ctx, page, errors } = await open();
   await setupCompany(page);
   await newProduct(page, "Widget A");
-  await page.check('[data-ppe="ear"]');
+  await tickPpe(page, "ear");
   await page.fill('[data-s="0"]', "Clamp the mould.");
   // ⋮ → Use as template: a Template badge on its card.
   await menuClick(page, "[data-a=tplSet]");
@@ -1085,7 +1094,7 @@ test("a machine prints to PDF", async () => {
   await setupCompany(page);
   await page.click("[data-a=tab][data-t=m]");
   await addNew(page, "addM", "Press 3");
-  await page.check('[data-ppe="helmet"]');
+  await tickPpe(page, "helmet");
   await page.fill('[data-s="0"]', "Switch off the main power.");
   await page.fill("[data-f=by]", "Alex");
   const { bytes } = await download(page, () => menuClick(page, "[data-a=pdf]"));
@@ -1105,7 +1114,7 @@ test("a full backup exports and imports into another browser, with photos and PP
   const a = await open();
   await setupCompany(a.page);
   await newProduct(a.page);
-  await a.page.check('[data-ppe="mask"]');
+  await tickPpe(a.page, "mask");
   await a.page.setInputFiles('[data-up="step"][data-i="0"]', PHOTO);
   await a.page.waitForSelector('[data-a=view][data-k=step][data-i="0"]');
   await a.page.click("[data-a=openL]");
@@ -1245,7 +1254,7 @@ test("from a web address the app works offline after the first visit", async () 
     assert.match(await page.textContent("h1"), /Welcome/);
     await setupCompany(page);
     await newProduct(page);
-    await page.check('[data-ppe="vest"]');
+    await tickPpe(page, "vest");
     await page.fill("[data-f=by]", "Alex");
     const { bytes } = await download(page, () =>
       menuClick(page, "[data-a=pdf]"),
@@ -1853,7 +1862,7 @@ test("admins see activity, print log and code usage; authors' names fill in Prep
     );
     await page.fill('[data-s="0"]', "Tighten the clamps.");
     await page.fill("[data-f=rev]", "2");
-    await page.check('[data-ppe="gloves"]');
+    await tickPpe(page, "gloves");
     await download(page, () => menuClick(page, "[data-a=pdf]"));
     await page.fill('[data-s="0"]', "Tighten the clamps to 25 Nm.");
     await page.click("[data-a=openL]"); // leave the product: the edit is recorded
