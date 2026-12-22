@@ -931,7 +931,7 @@ ${deptSel(p)}
 <div class="two"><label class="f">${mm ? "Machine ID / asset no." : "Product code"}<input data-f="code" value="${esc(p.code)}"></label><label class="f">Revision<input data-f="rev" value="${esc(p.rev)}"></label></div>${mm ? "" : `<label class="f">Notes<textarea data-f="note" rows="3">${esc(p.note)}</textarea></label>`}
 ${sec("prod", mm ? "Machine photos" : "Product photos", count(p.prod.length, "photo", "photos"), gal(p.prod, "prod"))}
 ${sec("pack", mm ? "Control panel / nameplate photos" : "Packaging photos", count(p.pack.length, "photo", "photos"), gal(p.pack, "pack"))}
-${sec("ppe", "Safety equipment (PPE)", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "item", "items"), ppeHtml(p))}
+${sec("ppe", "Safety signs", count((p.ppe || []).length + (String(p.ppeo || "").trim() ? 1 : 0), "sign", "signs"), ppeHtml(p))}
 ${sec("tools", "Tools required", count((p.tools || []).filter((t) => String(t.n || "").trim()).length, "tool", "tools"), toolsHtml(p))}
 ${mm ? sec("set", "Machine settings", count(settingsOf(p).length, "setting", "settings"), settingsHtml(p)) : sec("tbl", "Table", tableSum(p), tableHtml(p))}
 ${sec("parts", "Spare parts", count(partsOfKey(S, itemKey(p, mm)).length, "part", "parts"), itemPartsHtml(p, mm))}

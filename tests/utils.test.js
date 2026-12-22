@@ -663,7 +663,7 @@ test("itemDiff describes what changed in plain words", () => {
     'Revision "3" → "4"',
     'Department "Press" → "Assembly"',
     "Product photos 1 → 2",
-    "Safety equipment",
+    "Safety signs",
     "Tools required",
     "Steps 2 → 3",
     "Step 2 changed",
@@ -808,6 +808,12 @@ test("pdfChecks lists what is missing before printing", () => {
   assert.ok(
     pdfChecks({ steps: [] }, "product").includes("There are no steps."),
   );
+  // Hazards and actions alone are not safety equipment.
+  const none = "No safety equipment is ticked.";
+  assert.ok(
+    pdfChecks({ ppe: ["w_elec", "m_guard"] }, "product").includes(none),
+  );
+  assert.ok(!pdfChecks({ ppe: ["w_elec", "ear"] }, "product").includes(none));
 });
 
 test("machine settings count for approvals and change history only when there are some", async () => {

@@ -328,36 +328,42 @@ async function mkPdf(o) {
     para(String(p.note).trim(), M, CW, 10, 0);
     y += 2;
   }
-  // Safety equipment: a row of safety signs with their names, then any
-  // other equipment as text.
+  // Safety signs, a heading for each group: hazards, equipment to wear (with
+  // any other equipment as text), then actions.
   const ppe = ppeOf(p),
-    ppeo = String(p.ppeo || "").trim();
-  if (ppe.length || ppeo) {
-    sec("Safety equipment required");
-    const pngs = await Promise.all(ppe.map(ppePng)),
-      sz = 14,
-      cell = 26,
-      per = Math.max(1, Math.floor(CW / cell));
-    ppe.forEach((x, i) => {
-      const col = i % per;
-      if (col == 0 && i) y += sz + 10;
-      if (col == 0) need(sz + 10);
-      const cx = M + col * cell + cell / 2;
-      if (pngs[i]) d.addImage(pngs[i], "PNG", cx - sz / 2, y, sz, sz);
-      else {
-        d.setFillColor(31, 90, 166);
-        d.circle(cx, y + sz / 2, sz / 2, "F");
-      }
-      d.setFont("helvetica", "bold");
-      d.setFontSize(7.5);
-      tc(K);
-      d.text(d.splitTextToSize(x.n, cell - 2).slice(0, 2), cx, y + sz + 3.6, {
-        align: "center",
+    ppeo = String(p.ppeo || "").trim(),
+    signs = async (list) => {
+      const pngs = await Promise.all(list.map(ppePng)),
+        sz = 14,
+        cell = 26,
+        per = Math.max(1, Math.floor(CW / cell));
+      list.forEach((x, i) => {
+        const col = i % per;
+        if (col == 0 && i) y += sz + 10;
+        if (col == 0) need(sz + 10);
+        const cx = M + col * cell + cell / 2;
+        if (pngs[i]) d.addImage(pngs[i], "PNG", cx - sz / 2, y, sz, sz);
+        else {
+          d.setFillColor(...(x.g == "haz" ? [255, 204, 0] : [31, 90, 166]));
+          d.circle(cx, y + sz / 2, sz / 2, "F");
+        }
+        d.setFont("helvetica", "bold");
+        d.setFontSize(7.5);
+        tc(K);
+        d.text(d.splitTextToSize(x.n, cell - 2).slice(0, 2), cx, y + sz + 3.6, {
+          align: "center",
+        });
       });
-    });
-    if (ppe.length) y += sz + 10;
-    if (ppeo) {
-      para("Also required: " + ppeo, M, CW, 10, 0);
+      if (list.length) y += sz + 10;
+    };
+  for (const g of ["haz", "", "do"]) {
+    const list = ppe.filter((x) => (x.g || "") == g),
+      other = g == "" ? ppeo : "";
+    if (!list.length && !other) continue;
+    sec(PPE_GROUPS.find((x) => x[0] == g)[2]);
+    await signs(list);
+    if (other) {
+      para("Also required: " + other, M, CW, 10, 0);
       y += 2;
     }
   }

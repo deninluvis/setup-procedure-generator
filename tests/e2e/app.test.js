@@ -203,8 +203,10 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await tickPpe(page, "glasses");
   await tickPpe(page, "gloves");
   await tickPpe(page, "shoes");
+  await tickPpe(page, "m_lockout");
+  await tickPpe(page, "w_elec");
   await page.fill("[data-f=ppeo]", "Cut-resistant sleeves");
-  assert.equal(await page.locator(".pp.on").count(), 3);
+  assert.equal(await page.locator(".pp.on").count(), 5);
 
   // Tools
   await page.click("[data-a=addTool]");
@@ -252,6 +254,10 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   for (const t of [
     "Widget A",
     "Safety equipment required",
+    "Safety actions required",
+    "Lock out the", // "power" is on the next line
+    "Hazards",
+    "Electrical hazard",
     "Safety glasses",
     "Gloves",
     "Safety shoes",
@@ -615,12 +621,21 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   );
   // Safety equipment: the search hides what does not match.
   await openSec(page, "ppe");
-  await page.fill("[data-ppq]", "glasses");
+  await page.fill("[data-ppq]", "hard hat");
   assert.equal(await page.locator(".pp:visible").count(), 1);
   await page.fill("[data-ppq]", "zzz");
   assert.ok(await page.isVisible("#ppenone"));
   await page.click('[data-sec=ppe] [data-a="sClear"]');
   assert.ok((await page.locator(".pp:visible").count()) > 7);
+  // Every sign has its own key and name, and a picture for the PDF.
+  assert.deepEqual(
+    await page.evaluate(async () => [
+      new Set(PPE.map((x) => x.k)).size - PPE.length,
+      new Set(PPE.map((x) => x.n)).size - PPE.length,
+      (await Promise.all(PPE.map(ppePng))).filter((x) => !x).length,
+    ]),
+    [0, 0, 0],
+  );
   await page.click("[data-sec=ppe] > summary");
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");
