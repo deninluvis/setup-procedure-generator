@@ -77,8 +77,14 @@ h2 {
   margin: 8px 0;
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  /* A long name keeps the full width; the details then go below it. */
+  flex-wrap: wrap;
+  gap: 2px 12px;
   cursor: pointer;
+}
+.card > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .box {
   background: var(--card);
@@ -252,6 +258,7 @@ textarea {
 .sph.many {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 4px 12px;
 }
 .sph.many > .simgb {
@@ -297,7 +304,7 @@ textarea {
   margin: 0;
 }
 .cohead .m {
-  margin: 2px 0 0;
+  margin: 2px 0 8px;
 }
 .opts {
   display: grid;
@@ -380,7 +387,7 @@ input[type="radio"] {
 }
 .tr {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
   min-height: 40px;
 }
@@ -390,8 +397,21 @@ input[type="radio"] {
   flex-wrap: wrap;
   gap: 4px 8px;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  padding: 4px 0;
+  position: relative;
+  padding: 4px 0 4px 30px;
+}
+.tr label > * {
+  min-width: 0;
+}
+/* The tick box stays beside the name when a long name wraps. */
+.tr label > input {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  margin: 0;
 }
 .tg {
   width: 24px;
@@ -675,7 +695,7 @@ input[type="radio"] {
 .tb th,
 .tb td {
   padding: 2px;
-  min-width: 140px;
+  min-width: 160px;
 }
 .tb td:last-child {
   width: 38px;
@@ -1235,6 +1255,20 @@ body.mkopen {
   font-size: 13px;
   padding: 4px 10px;
 }
+/* Phones: a long name takes the full width; the badge and buttons go below it. */
+@media (max-width: 520px) {
+  .hrow:has(> .apb) {
+    flex-wrap: wrap;
+  }
+  .hrow:has(> .apb) h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hrow .apb {
+    margin-left: auto;
+  }
+}
 .apcar {
   font-size: 12px;
   margin-left: 2px;
@@ -1273,6 +1307,12 @@ body.mkopen {
 }
 .sec > summary .m {
   margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 0 auto;
+  max-width: 60%;
   font-size: 14px;
 }
 /* Step photos open full screen when tapped. */
@@ -1455,11 +1495,6 @@ kbd {
   border-radius: 6px;
   padding: 4px 4px 4px 12px;
   margin: 8px 0 12px;
-  white-space: nowrap;
-}
-.bkbar span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .bkbar .lk {
   margin: 0;
@@ -1478,8 +1513,20 @@ kbd {
   align-items: center;
   gap: 2px;
   border: 1px solid var(--bd);
-  border-radius: 999px;
-  padding: 2px 2px 2px 12px;
+  border-radius: 20px;
+  padding: 2px 4px 2px 14px;
+  max-width: 100%;
+}
+.use .lk {
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.use .sm {
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
 }
 .prow {
   display: grid;
@@ -1582,7 +1629,8 @@ table.rpsum {
   white-space: nowrap;
 }
 .rpmon > summary .m {
-  text-align: right;
+  white-space: normal;
+  flex: 0 1 auto;
 }
 .rpmon > .card:first-of-type {
   margin-top: 8px;
@@ -1610,6 +1658,7 @@ table.rpsum {
   cursor: default;
   align-items: center;
   justify-content: flex-start;
+  flex-wrap: nowrap;
   user-select: none;
 }
 .ordcard > b {
@@ -1629,6 +1678,7 @@ table.rpsum {
   padding: 8px 10px 8px 0;
 }
 .ordcard .ord {
+  flex: none;
   display: flex;
   gap: 4px;
 }
@@ -1716,6 +1766,10 @@ table.rpsum {
 .dash th:first-child {
   width: 30%;
 }
+.dash td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 600px) {
   .dash {
     display: table;
@@ -1737,10 +1791,25 @@ table.rpsum {
     overflow-wrap: anywhere;
   }
   .dash th {
-    font-size: 11px;
+    font-size: 10.5px;
+  }
+  .dash th:first-child {
+    width: 24%;
   }
   .dash td[data-l]::before {
     content: none;
+  }
+}
+@media (max-width: 360px) {
+  .dash th,
+  .dash td {
+    padding: 6px 1px;
+  }
+  .dash th {
+    font-size: 9.5px;
+  }
+  .dash td:first-child {
+    font-size: 12px;
   }
 }
 .dash td:not(:first-child),
