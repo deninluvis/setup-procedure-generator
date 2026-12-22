@@ -1,8 +1,12 @@
 // Safety equipment (PPE). Each product or machine can tick the equipment
 // needed: p.ppe = ["glasses", "gloves", ...] plus optional free text p.ppeo.
 // The pictograms (white on a blue circle, like mandatory safety signs) are
-// drawn here as SVG: shown on the page, and turned into PNG for the PDF.
+// drawn here as SVG (k = key in the data, n = name, a = more search words): shown on the page, and turned into PNG for the PDF.
 const PPE_BLUE = "#1f5aa6";
+// Parts used by more than one sign: a glove, a shoe, and a small round mark
+// in the lower right corner that says what kind it is.
+const PPE_GLOVE = `<rect x="31" y="22" width="8" height="34" rx="4"/><rect x="40.5" y="17" width="8" height="38" rx="4"/><rect x="50" y="18" width="8" height="38" rx="4"/><rect x="59.5" y="24" width="8" height="32" rx="4"/><rect x="31" y="44" width="36.5" height="30" rx="8"/><rect x="62" y="44" width="9" height="24" rx="4.5" transform="rotate(35 66 56)"/><rect x="33" y="76" width="33" height="10" rx="2"/>`;
+const PPE_SHOE = `<path d="M29 22h23v33l19 8c8 3 11 7 11 13v2H29z"/><rect x="27" y="81" width="57" height="7" rx="2"/>`;
 const PPE = [
   {
     k: "glasses",
@@ -12,7 +16,7 @@ const PPE = [
   {
     k: "gloves",
     n: "Gloves",
-    svg: `<rect x="31" y="22" width="8" height="34" rx="4"/><rect x="40.5" y="17" width="8" height="38" rx="4"/><rect x="50" y="18" width="8" height="38" rx="4"/><rect x="59.5" y="24" width="8" height="32" rx="4"/><rect x="31" y="44" width="36.5" height="30" rx="8"/><rect x="62" y="44" width="9" height="24" rx="4.5" transform="rotate(35 66 56)"/><rect x="33" y="76" width="33" height="10" rx="2"/>`,
+    svg: PPE_GLOVE,
   },
   {
     k: "ear",
@@ -22,7 +26,7 @@ const PPE = [
   {
     k: "shoes",
     n: "Safety shoes",
-    svg: `<path d="M29 22h23v33l19 8c8 3 11 7 11 13v2H29z"/><rect x="27" y="81" width="57" height="7" rx="2"/>`,
+    svg: PPE_SHOE,
   },
   {
     k: "helmet",
@@ -53,17 +57,34 @@ const ppeOf = (p) => PPE.filter((x) => (p.ppe || []).includes(x.k));
 const ppeSvg = (x) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="${PPE_BLUE}"/><g fill="#fff">${x.svg}</g></svg>`;
 
-// "Safety equipment" section on the product/machine page.
+// "Safety equipment" section on the product/machine page: a search box and a
+// list that scrolls in its own box. PPQ = search text.
+let PPQ = "";
+const ppeHit = (x, q) =>
+  `${x.n} ${x.a || ""}`.toLowerCase().includes(q.trim().toLowerCase());
 function ppeHtml(p) {
-  const on = new Set(p.ppe || []);
+  const on = new Set(p.ppe || []),
+    ticked = ppeOf(p);
   return (
-    `<p class="m">Tick what must be worn. It prints as safety signs at the top of the PDF.</p><div class="ppe">` +
+    `<p class="m">Tick what must be worn. It prints as safety signs at the top of the PDF.</p>${sbox(`<input type="search" data-ppq="1" value="${esc(PPQ)}" placeholder="Search safety equipment" aria-label="Search safety equipment">`, "ppq")}<div class="ppe" tabindex="-1">` +
     PPE.map(
       (x) =>
-        `<label class="pp${on.has(x.k) ? " on" : ""}"><input type="checkbox" data-ppe="${x.k}"${on.has(x.k) ? " checked" : ""}>${ppeSvg(x)}<span>${x.n}</span></label>`,
+        `<label class="pp${on.has(x.k) ? " on" : ""}"${ppeHit(x, PPQ) ? "" : " hidden"}><input type="checkbox" data-ppe="${x.k}"${on.has(x.k) ? " checked" : ""}>${ppeSvg(x)}<span>${x.n}</span></label>`,
     ).join("") +
-    `</div><label class="f">Other safety equipment (optional)<input data-f="ppeo" value="${esc(p.ppeo || "")}" placeholder="e.g. Cut-resistant sleeves, welding apron"></label>`
+    `</div><p class="m" id="ppenone"${PPE.some((x) => ppeHit(x, PPQ)) ? " hidden" : ""}>Nothing matches. Type it under "Other safety equipment".</p>` +
+    (ticked.length
+      ? `<p class="m">Ticked: ${ticked.map((x) => x.n).join(", ")}</p>`
+      : "") +
+    `<label class="f">Other safety equipment (optional)<input data-f="ppeo" value="${esc(p.ppeo || "")}" placeholder="e.g. Respirator type, extra clothing"></label>`
   );
+}
+// Typing in the search box: hide what does not match, without a redraw.
+function ppeSearch(q) {
+  PPQ = q;
+  PPE.forEach(
+    (x) => ($(`[data-ppe="${x.k}"]`).closest("label").hidden = !ppeHit(x, q)),
+  );
+  $("#ppenone").hidden = PPE.some((x) => ppeHit(x, q));
 }
 
 // PNG copies of the pictograms for the PDF (jsPDF cannot draw SVG).

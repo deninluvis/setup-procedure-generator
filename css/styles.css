@@ -759,6 +759,15 @@ input[type="radio"] {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
   margin: 8px 0 12px;
+  /* About two and a half rows; the rest scrolls inside the box. */
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+}
+.pp[hidden] {
+  display: none;
 }
 .pp {
   display: flex;

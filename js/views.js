@@ -751,6 +751,7 @@ function navSync() {
   const nav = navNow(),
     k = JSON.stringify(nav);
   if (k == NAV) return;
+  PPQ = "";
   try {
     if (NAV === null) {
       history.scrollRestoration = "manual";
@@ -956,10 +957,12 @@ ${sec(
 ${histHtml(p)}
 <p class="m">Download PDF, approval, duplicate, export and delete: in the <b>⋮</b> menu at the top right.</p>`;
   }
+  const ppeTop = keep && $(".ppe") ? $(".ppe").scrollTop : 0;
   $("#app").innerHTML = userBar() + h + (VIEW ? viewerHtml() : "");
   document
     .querySelectorAll("[data-ind]")
     .forEach((e) => (e.indeterminate = true));
+  if (ppeTop && $(".ppe")) $(".ppe").scrollTop = ppeTop; // its own scroll position
   if (!keep) window.scrollTo(0, 0);
   if (fsel) {
     const el = $(fsel);

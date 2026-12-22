@@ -183,6 +183,11 @@ async function mkPdf(o) {
     own = !o || batch || !!o.hist; // o.hist: an earlier approved revision
   if (!o && !String(P().by || "").trim()) {
     alert('Enter "Prepared by" before downloading.');
+    // It is in Sign-off, which may be closed.
+    SECS.delete("sign");
+    MENU = "";
+    R(true);
+    $("[data-f=by]").focus();
     return;
   }
   const c = o || {

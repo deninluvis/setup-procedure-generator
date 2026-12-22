@@ -104,10 +104,17 @@ async function newProduct(page, name = "Widget A") {
   await addNew(page, "addP", name);
 }
 
-// Tick a safety sign; its section starts closed.
+// Open a section that starts closed.
+async function openSec(page, k) {
+  if (!(await page.locator(`[data-sec=${k}][open]`).count()))
+    await page.click(`[data-sec=${k}] > summary`);
+}
+async function fillBy(page, name) {
+  await openSec(page, "sign");
+  await page.fill("[data-f=by]", name);
+}
 async function tickPpe(page, key) {
-  if (!(await page.locator("[data-sec=ppe][open]").count()))
-    await page.click("[data-sec=ppe] > summary");
+  await openSec(page, "ppe");
   await page.check(`[data-ppe="${key}"]`);
 }
 
@@ -220,7 +227,7 @@ test("a full product prints to PDF with PPE signs, tools, steps and notes, witho
   await page.click("[data-a=addS]");
   await page.fill('[data-s="1"]', "Run one test part.");
 
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await openMenu(page);
   await page.check("[data-wm]");
   await page.selectOption("[data-ps]", "large");
@@ -407,7 +414,7 @@ test("empty, validation, success and no-results states", async () => {
     /No products in this line yet/,
   );
   await addNew(page, "addP", "Widget A");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
   await page.waitForSelector("#toast:not([hidden])");
   assert.match(
@@ -599,12 +606,28 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
   assert.equal(await page.locator("#pv [data-a=mk]").count(), 1);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#pv").count(), 0);
-  // Safety equipment starts closed; the other sections start open.
-  assert.equal(await page.locator("[data-sec=ppe]:not([open])").count(), 1);
+  // These sections start closed; the others start open.
+  assert.deepEqual(
+    await page.$$eval("[data-sec]:not([open])", (l) =>
+      l.map((x) => x.dataset.sec),
+    ),
+    ["pack", "ppe", "sign"],
+  );
+  // Safety equipment: the search hides what does not match.
+  await openSec(page, "ppe");
+  await page.fill("[data-ppq]", "glasses");
+  assert.equal(await page.locator(".pp:visible").count(), 1);
+  await page.fill("[data-ppq]", "zzz");
+  assert.ok(await page.isVisible("#ppenone"));
+  await page.click('[data-sec=ppe] [data-a="sClear"]');
+  assert.ok((await page.locator(".pp:visible").count()) > 7);
+  await page.click("[data-sec=ppe] > summary");
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");
   await page.waitForFunction(() =>
-    /"sec":\["ppe","tools"\]/.test(localStorage.getItem("sp-view")),
+    /"sec":\["pack","sign","ppe","tools"\]/.test(
+      localStorage.getItem("sp-view"),
+    ),
   ); // saved
   await page.waitForTimeout(300); // and not undone by a late event
   // Read the saved settings again and redraw (a full reload of a file://
@@ -688,7 +711,7 @@ test("settings table, photo order, duplicate to a line, merge lines, check befor
   );
   await page.keyboard.press("Escape");
   // Check before printing: empty step text, no tools, no product photo.
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { bytes } = await download(page, () => menuClick(page, "[data-a=pdf]"));
   assert.match(
     await page.evaluate(() => ASKED.pop()),
@@ -846,7 +869,7 @@ test("theme choice, app-styled questions and keyboard shortcuts", async () => {
     await page.textContent("#toast"),
     /saves your work automatically/,
   );
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { name } = await download(page, () => page.keyboard.press("Control+p"));
   assert.match(name, /^Widget A - Rev 1 - .* - DRAFT\.pdf$/);
   assert.deepEqual(errors, []);
@@ -1096,7 +1119,7 @@ test("a machine prints to PDF", async () => {
   await addNew(page, "addM", "Press 3");
   await tickPpe(page, "helmet");
   await page.fill('[data-s="0"]', "Switch off the main power.");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   const { bytes } = await download(page, () => menuClick(page, "[data-a=pdf]"));
   const s = pdfText(bytes);
   for (const t of [
@@ -1255,7 +1278,7 @@ test("from a web address the app works offline after the first visit", async () 
     await setupCompany(page);
     await newProduct(page);
     await tickPpe(page, "vest");
-    await page.fill("[data-f=by]", "Alex");
+    await fillBy(page, "Alex");
     const { bytes } = await download(page, () =>
       menuClick(page, "[data-a=pdf]"),
     );
@@ -1369,7 +1392,7 @@ test("each PDF is listed in the print log, which filters and downloads as CSV", 
   await setupCompany(page);
   await newProduct(page);
   await page.fill("[data-f=code]", "WA-1");
-  await page.fill("[data-f=by]", "Alex");
+  await fillBy(page, "Alex");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
   await page.fill("[data-f=rev]", "2");
   await download(page, () => menuClick(page, "[data-a=pdf]"));
@@ -1446,7 +1469,7 @@ test("approval: request by email, sign with the approver code, import, and draft
     await setupCompany(A.page);
     await newProduct(A.page);
     await A.page.fill('[data-s="0"]', "Tighten the clamps.");
-    await A.page.fill("[data-f=by]", "Alex");
+    await fillBy(A.page, "Alex");
     await A.page.waitForSelector("#apbadge .badge.dr");
     let s = pdfText(
       (await download(A.page, () => menuClick(A.page, "[data-a=pdf]"))).bytes,
