@@ -636,6 +636,28 @@ test("cleaner pages: step menus, photo viewer, folding sections, badge, help, se
     ]),
     [0, 0, 0],
   );
+  // A hazard suggests signs until they are ticked; "either" pairs need one.
+  const hints = () =>
+    page.$$eval("[data-a=ppeAdd]", (l) => l.map((x) => x.dataset.k));
+  assert.deepEqual(await hints(), []);
+  await tickPpe(page, "w_elec");
+  assert.deepEqual(await hints(), ["insgloves", "m_lockout"]);
+  await page.click("[data-a=ppeAdd][data-k=m_lockout]");
+  assert.ok(await page.isChecked("[data-ppe=m_lockout]"));
+  assert.deepEqual(await hints(), ["insgloves"]);
+  await tickPpe(page, "w_noise");
+  assert.deepEqual(await hints(), ["ear", "earplugs", "insgloves"]);
+  await tickPpe(page, "earplugs");
+  assert.deepEqual(await hints(), ["insgloves"]);
+  // Every suggested key is a real sign.
+  assert.deepEqual(
+    await page.evaluate(() =>
+      Object.entries(PPE_HINTS)
+        .flatMap(([k, v]) => [k, ...v.flatMap((x) => x.split("|"))])
+        .filter((k) => !PPE_BY_KEY[k]),
+    ),
+    [],
+  );
   await page.click("[data-sec=ppe] > summary");
   // A folded section stays folded after a reload.
   await page.click("[data-sec=tools] > summary");

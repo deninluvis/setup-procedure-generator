@@ -248,6 +248,8 @@ panels (**?**). When the app changes, update both.
 5. Open **Safety signs** (closed at first), then tick what must be worn (gloves, safety shoes,
    harness …), what must be done (lock out the power, keep the guards closed …) and the hazards
    (electrical, fall from height, moving machine parts …). The search box finds a sign by name.
+   When a hazard is ticked, the app suggests signs for it (for example "Lock out the power" for
+   an electrical hazard); tap one to add it.
    Ticked signs print under the header of the PDF: hazards as yellow triangles, the others as
    blue circles. Type anything else in **Other safety equipment**; it prints under the signs.
 6. Under **Tools required**, press **＋ Add tool** and enter each tool with its size or

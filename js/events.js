@@ -634,6 +634,15 @@ document.addEventListener("click", async (e) => {
   } else if (a == "apMail") {
     if (APMAIL) openMail(APMAIL.to, APMAIL.subject, APMAIL.body);
     return;
+  } else if (a == "ppeAdd") {
+    const p = P(),
+      on = new Set([...(p.ppe || []), t.dataset.k]);
+    p.ppe = PPE.map((x) => x.k).filter((k) => on.has(k));
+    save();
+    R(true);
+    const next = $("[data-a=ppeAdd]") || $("[data-ppq]");
+    next.focus({ preventScroll: true });
+    return;
   } else if (a == "sClear") {
     const k = t.dataset.k;
     if (k == "hs") HS = "";

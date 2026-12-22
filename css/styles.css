@@ -813,6 +813,31 @@ input[type="radio"] {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
 }
+/* Signs suggested for the ticked hazards. */
+.pphint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.pphint .m {
+  width: 100%;
+  margin: 0;
+}
+.pphint .b2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 12px 6px 8px;
+  font-size: 14px;
+  text-align: left;
+}
+.pphint svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
 /* Access code screen. */
 .lock {
   max-width: 360px;
